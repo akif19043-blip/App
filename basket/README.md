@@ -1,7 +1,7 @@
 # Mahalle Potası
 
 Tarayıcıda çalışan 3B sokak basketbolu oyunu. Dörtyol'dan bağımsızdır.
-Çizim Three.js r160 (MIT), canlandırma GSAP 3.15.1 (standart ücretsiz lisans). Fizik, modeller, dokular ve sesler kodun içinde üretilir.
+Çizim Three.js r160 (MIT), canlandırma GSAP 3.15.1 (standart ücretsiz lisans). Fizik, saha, dokular ve sesler kodun içinde üretilir. Seyircilerin modelleri ve hareketleri [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) arşivinden (MIT, `LISANS-rocketbox.md`); yalnız kızın tişört rengi değiştirildi, dosyalar küçültüldü.
 
 Çalıştırmak için: `python3 -m http.server -d basket` ve ardından <http://localhost:8000>.
 
@@ -12,7 +12,9 @@ Tarayıcıda çalışan 3B sokak basketbolu oyunu. Dörtyol'dan bağımsızdır.
 | --- | --- |
 | `fizik.js` | Top, çember, pano, engel ve rüzgâr; çizimden bağımsız |
 | `bolumler.js` | Mahalle turunun bölümleri |
-| `sahne.js` | Mahalle, pota, file, toplar, seyirciler |
+| `sahne.js` | Mahalle, pota, file, toplar, kedi |
+| `insan.js` | Seyirciler: kim nerede durur, topa bakma, sevinme |
+| `insanlar.js` | Seyirci modelleri ve hareket verisi (üretilmiş dosya, elle düzenlenmez) |
 | `oyun.js` | Modlar, girdi, kamera, ses, kayıt |
 | `index.html` | Arayüz |
 

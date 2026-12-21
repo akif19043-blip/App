@@ -97,17 +97,17 @@ let ipT = null; function ipucu(ac) { const e = $('ipucu'); if (ipT) { ipT.kill()
 /* ───────── Atış sonucu ───────── */
 function sonuclandi(t, girdi) {
   t.bitti = true; const p = V(S.pota.position.x, 2.7, 0);
-  if (girdi) { kayit.sayi++; S.agSavur(); Ses.seyirci(true); S.sevin(t.b.deliksiz ? 1.5 : 1); if (!sakin) sars = .12; }
+  if (girdi) { kayit.sayi++; S.agSavur(); Ses.seyirci(true); Insan.sevin(t.b.deliksiz ? 1.5 : 1); if (!sakin) sars = .12; }
   if (G.mod === 'sure') {
     if (girdi) { G.seri++; const kat = G.seri >= 4 ? 2 : 1, s = (t.uzak >= 6.75 ? 3 : 2) * kat + (t.b.deliksiz ? 1 : 0); G.skor += s; G.basket++; konfeti(p, t.b.deliksiz ? 26 : 12); G.seri === 3 ? laf('Alev aldın! x2', true) : laf(`${t.b.deliksiz ? 'Deliksiz' : t.b.pano ? 'Panyadan' : 'Basket'} +${s}`, t.b.deliksiz, .4); if (G.seri === 3) Ses.ton(300, .5, .2, 'sawtooth', 1200); kayma = 1; }
     else { if (G.seri >= 3) laf('Alev söndü', false, .4); G.seri = 0; if (!t.b.cember && !t.b.pano) Ses.seyirci(false); } hud();
   } else if (G.mod === 'tur') {
     const B = Bolumler[bol]; if (girdi && G.basket < B.hedef) { G.basket++; konfeti(p, t.b.deliksiz ? 34 : 18); laf(t.b.deliksiz ? 'Deliksiz!' : t.b.lastik ? 'Lastikten geçti!' : t.b.pano ? 'Panyadan!' : 'Basket!', t.b.deliksiz, .5); hud(); if (G.basket >= B.hedef) return bolumBitti(true); kayma = 1; }
-    else if (!girdi) { S.uzul(); if (t.b.sayi) laf(B.kosul === 'panya' ? 'Panyaya çarpmadı' : 'Lastikten geçmedi', false, .7); else laf(t.b.cember ? 'Çemberden döndü' : t.b.pano ? 'Panyadan sekti' : t.b.lastikC ? 'Lastiğe takıldı' : 'Hava!', false, .4); }
+    else if (!girdi) { Insan.uzul(); if (t.b.sayi) laf(B.kosul === 'panya' ? 'Panyaya çarpmadı' : 'Lastikten geçmedi', false, .7); else laf(t.b.cember ? 'Çemberden döndü' : t.b.pano ? 'Panyadan sekti' : t.b.lastikC ? 'Lastiğe takıldı' : 'Hava!', false, .4); }
     if (G.kalan <= 0 && !toplar.some(x => !x.bitti) && G.basket < B.hedef) bolumBitti(false);
   } else if (E) esekSonuc(girdi, t);
 }
-const olay = t => (ad, k, e) => { if (t.demo && ad !== 'basket') return; if (G.mod !== 'menu') Ses.olay(ad, k); if (ad === 'basket') { S.agSavur(); if (t.demo) S.sevin(); } if (e && e.ad === 'lastik') t.b.lastikC = true; };
+const olay = t => (ad, k, e) => { if (t.demo && ad !== 'basket') return; if (G.mod !== 'menu') Ses.olay(ad, k); if (ad === 'basket') { S.agSavur(); if (t.demo) Insan.sevin(); } if (e && e.ad === 'lastik') t.b.lastikC = true; };
 
 /* ───────── 60 saniye ───────── */
 function sure60() {
@@ -115,7 +115,7 @@ function sure60() {
   yerDegis([0, EL, 4.2], .8); yeniTop(); hud(); if (!kayit.sayi) ipucu(true); Ses.ton(880, .25, .2, 'square');
 }
 function sureYeri() { const s = G.skor, d = rnd(3, 3.8 + min(4.4, s * .11)), a = rnd(-1.15, 1.15); return [sin(a) * d, EL, cos(a) * d]; }
-function sureBitti() { const t = tur; G.mod = 'bitti'; G.atabilir = false; if (elde) { sahne.remove(elde.m); elde = null; } nisan = null; noktaM.visible = false; $('guc').hidden = true; Ses.ton(220, .9, .35, 'square'); laf('Süre doldu', true, 1); const rek = G.skor > kayit.en; if (rek) kayit.en = G.skor; yaz(); if (rek) { konfeti(V(0, 3.4, 1), 70, 4); S.sevin(2); } gsap.delayedCall(1.5, () => { if (tur !== t) return; bitis(rek ? 'Yeni rekor!' : 'Süre doldu', null, rek ? 'Mahallenin en iyisi sensin.' : `Rekorun ${kayit.en}. Üst üste üç basketten sonra sayılar ikiye katlanır.`, [[G.skor, 'sayı'], [G.basket, 'basket'], [kayit.en, 'rekor']], null, null, sure60); }); }
+function sureBitti() { const t = tur; G.mod = 'bitti'; G.atabilir = false; if (elde) { sahne.remove(elde.m); elde = null; } nisan = null; noktaM.visible = false; $('guc').hidden = true; Ses.ton(220, .9, .35, 'square'); laf('Süre doldu', true, 1); const rek = G.skor > kayit.en; if (rek) kayit.en = G.skor; yaz(); if (rek) { konfeti(V(0, 3.4, 1), 70, 4); Insan.sevin(2); } gsap.delayedCall(1.5, () => { if (tur !== t) return; bitis(rek ? 'Yeni rekor!' : 'Süre doldu', null, rek ? 'Mahallenin en iyisi sensin.' : `Rekorun ${kayit.en}. Üst üste üç basketten sonra sayılar ikiye katlanır.`, [[G.skor, 'sayı'], [G.basket, 'basket'], [kayit.en, 'rekor']], null, null, sure60); }); }
 
 /* ───────── Mahalle turu ───────── */
 function bolum(i) {
@@ -124,7 +124,7 @@ function bolum(i) {
 const yerAl = i => { const y = Bolumler[bol].yer, q = y[i % y.length]; return [q[0], EL + (q[2] || 0), q[1]]; };
 function bolumBitti(ok) {
   const t = tur, B = Bolumler[bol], iska = B.top - G.kalan - G.basket, y = ok ? iska <= 1 ? 3 : iska <= 3 ? 2 : 1 : 0; G.mod = 'bitti'; G.atabilir = false; if (elde) { sahne.remove(elde.m); elde = null; } nisan = null; noktaM.visible = false; not('');
-  if (ok) { kayit.yil[bol] = max(kayit.yil[bol] || 0, y); konfeti(V(S.pota.position.x, 3.4, .6), 80, 4.2); S.sevin(2); [523, 659, 784, 1047].forEach((f, i) => gsap.delayedCall(i * .11, () => Ses.ton(f, .4, .16, 'triangle'))); } else S.uzul(); yaz(); const sonB = bol === Bolumler.length - 1, i = bol;
+  if (ok) { kayit.yil[bol] = max(kayit.yil[bol] || 0, y); konfeti(V(S.pota.position.x, 3.4, .6), 80, 4.2); Insan.sevin(2); [523, 659, 784, 1047].forEach((f, i) => gsap.delayedCall(i * .11, () => Ses.ton(f, .4, .16, 'triangle'))); } else Insan.uzul(); yaz(); const sonB = bol === Bolumler.length - 1, i = bol;
   gsap.delayedCall(ok ? 1.5 : 1, () => { if (tur !== t) return; bitis(ok ? (sonB ? 'Mahallenin kralı!' : 'Bölüm geçildi') : 'Olmadı', ok ? y : 0, ok ? (iska ? `${iska} top kaçırdın.` : 'Hiç top kaçırmadın.') : `${G.basket} basket attın, ${B.hedef} gerekiyordu. ${B.not}`, null, ok ? (sonB ? 'Bölümlere dön' : `Sıradaki: ${Bolumler[i + 1].ad}`) : null, ok ? (sonB ? turEkran : () => bolum(i + 1)) : null, () => bolum(i)); });
 }
 
@@ -138,11 +138,11 @@ function esekSec() {   // öndeki oyuncu yer seçer
 function isaretKoy(x, z) { x = kis(x, -6.6, 6.6); z = kis(z, 1.1, 11); const d = hypot(x, z); if (d < 2) { x *= 2 / d; z *= 2 / d; } E.yer = [x, EL, z]; gsap.to(isaret.position, { x, z, duration: .25, ease: 'power2.out' }); if (E.faz === 'sec' && !(E.pc && E.lider === 1)) not(`${hypot(x, z).toFixed(1).replace('.', ',')} metre`); }
 function esekAt() { if (E.faz !== 'sec' && E.faz !== 'takip') return; E.faz = E.faz === 'sec' ? 'lider' : 'takipAt'; isaret.visible = false; goster('hud'); esekHud(); yerDegis(E.yer, .9); yeniTop(); const pc = E.pc && E.sira === 1; not(pc ? 'Bilgisayar atıyor' : E.pc ? 'Sen at' : `${E.ad[E.sira]} atıyor`); if (pc) { G.atabilir = false; const t = tur; gsap.delayedCall(1.7, () => { if (tur !== t || !elde) return; const c = G.cz, z = .009 + E.harf[0] * .0005; at({ v: c.v * (1.003 + gaus() * z), a: c.a + gaus() * z * 1.4, th: c.th }, 1); }); } }
 function esekSonuc(girdi, t) {
-  const s = E.sira, k = 1 - s, tr = tur; if (girdi) { konfeti(V(0, 2.8, 0), 20); laf(t.b.deliksiz ? 'Deliksiz!' : t.b.pano ? 'Panyadan!' : 'Basket!', t.b.deliksiz, .5); } else S.uzul();
+  const s = E.sira, k = 1 - s, tr = tur; if (girdi) { konfeti(V(0, 2.8, 0), 20); laf(t.b.deliksiz ? 'Deliksiz!' : t.b.pano ? 'Panyadan!' : 'Basket!', t.b.deliksiz, .5); } else Insan.uzul();
   const sonra = (sn, f) => gsap.delayedCall(sn, () => tur === tr && f());
   if (E.faz === 'lider') { if (girdi) sonra(1.2, () => { E.sira = k; E.faz = 'takip'; laf(E.pc ? (k ? 'Bilgisayarın sırası' : 'Şimdi sen at') : `${E.ad[k]}`, true, .8); esekAt(); }); else { laf('Kaçtı, sıra değişti', false, .7); sonra(1.3, () => { E.lider = k; esekSec(); }); } }
   else if (girdi) sonra(1.2, esekSec);
-  else { E.harf[s]++; Ses.seyirci(false); [233, 185].forEach((f, i) => gsap.delayedCall(i * .18, () => Ses.ton(f, .3, .2, 'sawtooth'))); laf('EŞEK'.slice(0, E.harf[s]), false, 1); esekHud(); if (E.harf[s] >= 4) { G.mod = 'bitti'; sonra(1.6, () => { const pc = E.pc, kz = E.ad[k]; if (!pc || k === 0) { konfeti(V(0, 3.2, 1), 80, 4); S.sevin(2); } bitis(pc ? (k === 0 ? 'Kazandın!' : 'Eşek oldun') : `${kz} kazandı`, null, pc ? (k === 0 ? 'Bilgisayar eşek oldu.' : 'Bir daha dene, uzaktan at ki zorlansın.') : `${E.ad[s]} eşek oldu.`, null, null, null, () => esekBasla(pc)); }); } else sonra(1.7, esekSec); }
+  else { E.harf[s]++; Ses.seyirci(false); [233, 185].forEach((f, i) => gsap.delayedCall(i * .18, () => Ses.ton(f, .3, .2, 'sawtooth'))); laf('EŞEK'.slice(0, E.harf[s]), false, 1); esekHud(); if (E.harf[s] >= 4) { G.mod = 'bitti'; sonra(1.6, () => { const pc = E.pc, kz = E.ad[k]; if (!pc || k === 0) { konfeti(V(0, 3.2, 1), 80, 4); Insan.sevin(2); } bitis(pc ? (k === 0 ? 'Kazandın!' : 'Eşek oldun') : `${kz} kazandı`, null, pc ? (k === 0 ? 'Bilgisayar eşek oldu.' : 'Bir daha dene, uzaktan at ki zorlansın.') : `${E.ad[s]} eşek oldu.`, null, null, null, () => esekBasla(pc)); }); } else sonra(1.7, esekSec); }
 }
 
 /* ───────── Menü ve sonuç ───────── */
@@ -204,7 +204,7 @@ function ilerle(ham) {
   noktaCiz(); if (isaret.visible) isaret.children[0].scale.setScalar(1 + sin(G.t * 5) * .08);
   for (let i = 0; i < IZ; i++) { const z = iz[i]; z.l = max(0, z.l - dt); o3.position.copy(z.p); o3.scale.setScalar(z.l > 0 ? z.s * z.l / z.m : 0); o3.quaternion.identity(); o3.updateMatrix(); izM.setMatrixAt(i, o3.matrix); } izM.instanceMatrix.needsUpdate = true;
   for (let i = 0; i < KN; i++) { const k = konf[i]; if (k.l > 0) { k.l -= dt; k.v.y -= 4.5 * dt; k.v.multiplyScalar(1 - 1.4 * dt); k.p.addScaledVector(k.v, dt); } o3.position.copy(k.p); o3.rotation.set(k.r + k.l * 7, k.r * 2 + k.l * 4, k.r); o3.scale.setScalar(k.l > 0 ? min(1, k.l * 3) : 0); o3.updateMatrix(); konM.setMatrixAt(i, o3.matrix); } konM.instanceMatrix.needsUpdate = true;
-  S.guncelle(G.t, dt, dunya.ruzgar); Ses.ritim(G.mod === 'sure');
+  S.guncelle(G.t, dt, dunya.ruzgar); { const u = toplar.length ? toplar[toplar.length - 1] : null; Insan.guncelle(dt, u && u.omur < .8 ? u.m.position : elde ? elde.m.position : d9.set(0, 2, 7)); for (const t of toplar) Insan.carp(t.b, F.r); } Ses.ritim(G.mod === 'sure');
 }
 function ciz(dt) {
   kam.position.copy(K.p); kam.up.copy(K.u); if (sars > 0) { sars -= dt; kam.position.add(V(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(max(0, sars) * .12)); }
@@ -213,5 +213,5 @@ function ciz(dt) {
 }
 const hedefK = V(), d9 = V(); let yavasN = 0; boyut(); menu(); menuKam(0); $('yuk').remove(); if (document.fonts) document.fonts.load('40px Bungee', 'MAHLEPOTSIBK').then(S.yaziYenile).catch(() => {});
 gsap.ticker.add((t, ms) => { const h = ms / 1000; if (h < .2) { yavasN = kis(yavasN + (h > .026 ? 1 : -1.5), 0, 90); if (yavasN >= 90) { yavasN = 0; if (oran > 1) { oran = max(1, oran - .4); boyut(); } else if (rend.shadowMap.enabled) { rend.shadowMap.enabled = false; sahne.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); } } } const dt = min(h, .05) * G.hizX; if (G.mod !== 'mola') for (let k = dt; k > 0; k -= .05) ilerle(min(k, .05)); ciz(min(h, .05)); });
-window.potaOyun = { rend, G, kayit, at, bolum, sure60, esekBasla, menu, toplar: () => toplar, E: () => E, elde: () => elde, dunya: () => dunya, nisanAl, hizla(k) { G.hizX = k; gsap.globalTimeline.timeScale(k); } };   // testler için
+window.potaOyun = { rend, kamera, G, kayit, at, bolum, sure60, esekBasla, menu, toplar: () => toplar, E: () => E, elde: () => elde, dunya: () => dunya, nisanAl, hizla(k) { G.hizX = k; gsap.globalTimeline.timeScale(k); } };   // testler için
 }
