@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Filiz ağaç oyunu</title>
+<meta name="claude:search" content="3B ağaç büyütme oyunu. Eski bir taş kulenin etrafına sarılan bir filizi sağa sola yönlendirip göğe büyütürsün; ışık ve su toplar, dikenlerden, böceklerden ve testerelerden kaçarsın. Ormandan bulutlara, günbatımına ve yıldızlara çıkan sonsuz tırmanış; açılabilir ağaç türleri var. Endless climber, tree growing game, Three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--deep:#12352b;--mid:#1f5544;--cream:#fdf6e0;--sun:#ffc93c;--water:#5cc8f2;--danger:#d8344a;
+--t:max(14px,env(safe-area-inset-top,0px));--b:max(18px,env(safe-area-inset-bottom,0px));--l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#8fd0dc;color:var(--deep);font:600 16px/1.45 Nunito,"Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2{font-family:"Lilita One","Cooper Black",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button{font:800 17px/1.2 Nunito,"Trebuchet MS",sans-serif;color:var(--cream);background:var(--deep);border:0;border-radius:16px;min-height:48px;padding:12px 20px;cursor:pointer;touch-action:manipulation;transition:transform .12s,background .15s}
+button:hover{background:var(--mid)}button:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+button.go{background:var(--sun);color:#3a2500;font-size:20px;min-height:60px}
+button.go:hover{background:#ffd766}
+button.ic{width:48px;padding:0;display:grid;place-items:center;border-radius:50%;flex:none}
+svg{display:block}
+[hidden]{display:none!important}
+.ui{position:fixed;inset:0;pointer-events:none;padding:var(--t) var(--r) var(--b) var(--l)}
+.ui button,.sheet{pointer-events:auto}
+/* ana menü */
+#menu{display:flex;flex-direction:column;justify-content:space-between}
+#menu h1{font-size:clamp(76px,21vw,150px);color:var(--cream);text-shadow:0 5px 0 var(--deep),0 0 34px #12352b55;line-height:.95}
+#menu header p{margin:12px 0 0;max-width:17em;font-size:19px;font-weight:800;color:var(--deep);background:var(--cream);padding:6px 14px;border-radius:12px;width:fit-content}
+#menu footer{display:grid;gap:10px;width:100%;max-width:440px}
+.row{display:flex;gap:10px}.row>button:not(.ic){flex:1}
+.stat{display:flex;gap:18px;flex-wrap:wrap;background:var(--deep);color:var(--cream);border-radius:16px;padding:12px 18px;align-items:center}
+.stat b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{display:flex;align-items:center;gap:7px}
+.goal{background:var(--cream);border-radius:16px;padding:11px 18px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.goal b{display:flex;gap:5px;align-items:center;white-space:nowrap}
+.sunic{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,#ffc93c 55%,#f29a1c);flex:none}
+@media(min-width:820px){#menu{justify-content:center;gap:34px;padding-left:max(6vw,var(--l))}}
+@media(max-height:560px){#menu h1{font-size:64px}#menu header p{margin-top:6px}#menu{gap:12px}.goal{padding:7px 16px}.stat{padding:7px 16px}}
+/* oyun içi */
+#hud{display:grid;grid-template-columns:1fr auto;align-content:start;gap:10px}
+#alt{font:400 46px/1 "Lilita One",Georgia,serif;color:var(--cream);text-shadow:0 3px 0 var(--deep),0 0 14px #12352b88;font-variant-numeric:tabular-nums}
+#alt small{font-size:24px}
+#hud .r{display:flex;gap:10px;align-items:center}
+.pill{background:var(--deep);color:var(--cream);border-radius:24px;height:48px;padding:0 16px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
+#wat{grid-column:1/-1;max-width:460px;width:100%;display:flex;align-items:center;gap:10px}
+#wat div{flex:1;height:20px;background:var(--deep);border-radius:12px;padding:4px}
+#wat i{display:block;height:100%;width:100%;border-radius:8px;background:linear-gradient(#a5e6ff,var(--water) 45%,#2f9fd4);transform-origin:0 50%}
+#wat.low i{background:var(--danger)}
+#wat.low{animation:pul .5s infinite alternate}@keyframes pul{to{opacity:.55}}
+#dry{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 110px 20px #d8344a;opacity:0;transition:opacity .3s}
+#toast{position:fixed;left:16px;right:16px;top:25%;text-align:center;font:400 34px/1.1 "Lilita One",Georgia,serif;color:var(--cream);text-shadow:0 3px 0 var(--deep),0 0 18px #12352b;opacity:0;transition:opacity .35s;pointer-events:none}
+#toast.on{opacity:1}
+#hint{position:fixed;left:50%;bottom:calc(var(--b) + 30px);transform:translateX(-50%);width:max-content;max-width:88vw;background:var(--deep);color:var(--cream);padding:12px 20px;border-radius:16px;font-weight:800;text-align:center;pointer-events:none;transition:opacity .4s}
+/* paneller */
+.over{display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--cream);border-radius:26px;padding:22px;width:100%;max-width:460px;max-height:100%;overflow-y:auto;display:grid;gap:14px;user-select:none}
+.sheet h2{font-size:34px}
+.sheet p{margin:0}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nums div{background:#efe4bf;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.25}
+.nums b{display:block;font:400 27px/1.15 "Lilita One",Georgia,serif}
+.badge{background:var(--sun);color:#3a2500;border-radius:12px;padding:8px 14px;font-weight:800;width:fit-content}
+@media(min-width:820px){.over{align-items:center;justify-content:flex-start;padding-left:max(6vw,var(--l))}}
+#list{display:grid;gap:8px}
+#list button{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;text-align:left;background:#efe4bf;color:var(--deep);padding:8px 14px 8px 8px}
+#list button:hover{background:#e6d8a8}
+#list button[aria-pressed=true]{background:var(--deep);color:var(--cream)}
+#list small{display:block;font-weight:600;font-size:14px}
+#list em{font-style:normal;display:flex;gap:5px;align-items:center;font-size:15px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#8fd0dc;color:var(--deep);font:400 34px "Lilita One",Georgia,serif;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Filiz oyun alanı"></canvas>
+<div id="dry"></div>
+
+<section class="ui" id="menu" hidden>
+  <header><h1>Filiz</h1><p>Işığa doğru büyü, dikenlere dokunma.</p></header>
+  <footer>
+    <div class="stat"><span>Rekor <b id="mBest">0 m</b></span><span><i class="sunic"></i>Işık <b id="mSun">0</b></span></div>
+    <div class="goal" id="mGoal"></div>
+    <button class="go" id="bStart">Büyümeye başla</button>
+    <div class="row"><button id="bTrees">Ağaç seç</button><button class="ic" id="bSnd" aria-label="Sesi aç veya kapat"></button></div>
+  </footer>
+</section>
+
+<section class="ui" id="hud" hidden>
+  <div id="alt"><span id="hAlt">0</span><small> m</small></div>
+  <div class="r"><div class="pill" title="Toplanan ışık"><svg id="flower" width="30" height="30" viewBox="-16 -16 32 32" aria-hidden="true"></svg><span id="hSun">0</span></div>
+  <button class="ic" id="bPause" aria-label="Duraklat"><svg width="18" height="20" fill="currentColor" aria-hidden="true"><rect width="6" height="20" rx="2"/><rect x="12" width="6" height="20" rx="2"/></svg></button></div>
+  <div id="wat" role="img" aria-label="Su seviyesi"><svg width="20" height="26" viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1C14 8 19 12 19 17a9 8.5 0 0 1-18 0C1 12 6 8 10 1z" fill="#5cc8f2" stroke="#12352b" stroke-width="2"/></svg><div><i id="hWat"></i></div></div>
+</section>
+<div id="toast" role="status"></div>
+<div id="hint" hidden></div>
+
+<section class="ui over" id="pause" hidden><div class="sheet">
+  <h2>Mola</h2><p id="pGoal"></p>
+  <button class="go" id="bResume">Devam et</button>
+  <div class="row"><button id="bRestart">Baştan başla</button><button id="bQuit">Ana menü</button></div>
+</div></section>
+
+<section class="ui over" id="end" hidden><div class="sheet">
+  <div class="badge" id="eBadge"></div>
+  <h2 id="eTitle"></h2><p id="eWhy"></p>
+  <div class="nums" id="eNums"></div>
+  <p id="eGoal"></p>
+  <button class="go" id="bAgain">Yeni ağaç büyüt</button>
+  <div class="row"><button id="bEndTrees">Ağaç seç</button><button id="bEndMenu">Ana menü</button></div>
+</div></section>
+
+<section class="ui over" id="trees" hidden><div class="sheet">
+  <h2>Ağaçlar</h2><p>Işığın: <b id="tSun">0</b>. Yeni türleri ışıkla açarsın.</p>
+  <div id="list"></div>
+  <button id="bBack">Tamam</button>
+</div></section>
+
+<div id="load">Tohum ekiliyor…</div>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
