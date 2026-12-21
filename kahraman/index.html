@@ -35,6 +35,7 @@ h1,h2,.dela{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line
 .para{height:46px;padding:0 14px;border-radius:13px;background:rgba(11,47,56,.86);display:flex;align-items:center;gap:7px;font:800 20px "Barlow Condensed",sans-serif;color:var(--sari);font-variant-numeric:tabular-nums}
 
 /* Menü */
+#e-menu::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:46%;background:linear-gradient(rgba(24,10,44,.72),rgba(24,10,44,0));pointer-events:none}
 #e-menu{justify-content:space-between}
 #e-menu h1{font-size:clamp(38px,12.4vw,82px);margin-top:54px;color:var(--krem);text-shadow:0 5px 0 #a81c12,0 9px 0 rgba(20,10,20,.35)}
 #e-menu h1 b{display:block;font-weight:400;color:var(--sari);font-size:.79em}
@@ -63,7 +64,7 @@ h1,h2,.dela{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line
 .rk{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;gap:10px;text-align:center}.rk p{font-size:14.5px;color:#c8d8d6}.rk h2{font-size:25px;margin:2px 0 7px}.rk .yv{background:var(--gece2)}
 #hZor{display:flex;gap:5px;justify-content:center}#hZor i{width:26px;height:7px;border-radius:4px;background:#1f4f5a}#hZor .d{background:var(--kizil)}
 .mod{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:13px;background:#071f26}.mod button{min-height:44px;border-radius:10px;font:800 19px/1 "Barlow Condensed",sans-serif;color:#c8d8d6}.mod [aria-pressed=true]{background:var(--krem);color:#17262b}.teke #t-pas{display:none}
-.kadro{display:flex;justify-content:center;gap:9px}.kadro .kart{flex:0 1 calc((100% - 18px)/3);min-width:0}.kart{border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--r) 34%,#0b2f38);display:grid;justify-items:center;padding-bottom:7px;text-align:center}.kart img{width:100%;height:72px;object-fit:cover;object-position:50% 34%}.kart b{font:800 18px/1.1 "Barlow Condensed",sans-serif}.kart span{font-size:13px;color:#e4ece8}button.kart span{text-decoration:underline;text-underline-offset:2px}
+.kadro{display:flex;justify-content:center;gap:9px}.kadro .kart{flex:0 1 calc((100% - 18px)/3);min-width:0}.kart{border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--r) 34%,#0b2f38);display:grid;justify-items:center;padding-bottom:7px;text-align:center}.kart img{width:100%;height:72px;object-fit:cover;object-position:50% 38%}.kart b{font:800 18px/1.1 "Barlow Condensed",sans-serif}.kart span{font-size:13px;color:#e4ece8}button.kart span{text-decoration:underline;text-underline-offset:2px}
 .kadro+.kadro{margin-top:0}.et{font:800 17px "Barlow Condensed",sans-serif;margin-bottom:-6px}#hNot{font-size:14px;color:#c8d8d6}#hNot:empty{display:none}
 
 /* Maç */
@@ -91,10 +92,10 @@ h1,h2,.dela{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line
 #t-sut{width:88px;height:88px;right:72px;bottom:76px;background:#ff5a1c;font-size:34px}#t-sut span{font-size:17px}#t-pas{right:163px;bottom:64px}#t-cal{right:143px;bottom:130px}#t-g1{right:84px;bottom:167px;background:var(--r);color:#14191c}#t-g2{right:38px;bottom:210px;background:var(--r);color:#14191c}
 #t-g1 span,#t-g2 span{max-width:56px}.tus em{position:absolute;inset:0;display:grid;place-items:center;z-index:2;font:800 27px "Barlow Condensed",sans-serif;font-style:normal;color:#fff}.tus.bek svg,.tus.bek span{opacity:.35}.sonuk{opacity:.6}
 #t-au{width:164px;height:46px;border-radius:14px;right:176px;bottom:203px;background:linear-gradient(90deg,var(--r) var(--d,0%),#1b4853 0);font-size:17px;transform:translate(50%,50%);grid-auto-flow:column;align-items:center;gap:7px;color:#fff;padding:0 6px}#t-au::before{display:none}#t-au span{font-size:17px;margin:0;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.75)}#t-au svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}#t-au.dolu{border-color:#fff;animation:nabiz .8s infinite alternate}@keyframes nabiz{to{box-shadow:0 0 0 6px color-mix(in srgb,var(--r) 60%,transparent)}}
-.pc #kol{display:none}.pc .tus kbd{display:block;position:absolute;z-index:3;right:0;top:0}.pc .tus{overflow:visible}.pc #t-g1 kbd,.pc #t-g2 kbd,.pc #t-cal kbd,.pc #t-pas kbd{right:auto;left:0;transform:translate(-25%,-25%)}.sinema #e-mac>:not(#alan){opacity:0}.pc .tus kbd{min-width:23px;height:22px;padding:0 6px;border-radius:7px;background:var(--krem);color:#17262b;font:800 14px/22px "Barlow Condensed",sans-serif;text-align:center;transform:translate(25%,-25%)}
+.pc #kol{display:none}.pc .tus kbd{display:block;position:absolute;z-index:3;right:0;top:0}.pc .tus{overflow:visible}.pc #t-g1 kbd,.pc #t-g2 kbd,.pc #t-cal kbd,.pc #t-pas kbd{right:auto;left:0;transform:translate(-25%,-25%)}.sinema #e-mac>:not(#alan),.bitti #tuslar,.bitti #kol,.bitti #ipucu{opacity:0}.bitti #tuslar{pointer-events:none}.pc .tus kbd{min-width:23px;height:22px;padding:0 6px;border-radius:7px;background:var(--krem);color:#17262b;font:800 14px/22px "Barlow Condensed",sans-serif;text-align:center;transform:translate(25%,-25%)}
 #afis{position:fixed;left:0;right:0;top:25%;text-align:center;pointer-events:none;z-index:6}#afis div{animation:afis 1.5s cubic-bezier(.2,1.4,.4,1) both}#afis b{display:block;font:400 clamp(34px,min(9.6vw,13vh),84px)/1 "Dela Gothic One",sans-serif;color:var(--r);-webkit-text-stroke:10px #10262d;paint-order:stroke fill}#afis span{display:inline-block;margin-top:6px;padding:2px 14px;border-radius:9px;background:var(--krem);color:#17262b;font:800 25px "Barlow Condensed",sans-serif}@keyframes afis{0%{transform:scale(.4);opacity:0}14%{transform:scale(1.08);opacity:1}22%,72%{transform:scale(1);opacity:1}100%{transform:translateY(-26px);opacity:0}}
 #perde{position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden}#perde::before,#perde::after{content:"";position:absolute;left:-10%;right:-10%;height:19%;background:var(--gece)}#perde::before{top:-3%;transform:rotate(-2deg)}#perde::after{bottom:-3%;transform:rotate(-2deg)}#perde b{position:absolute;z-index:1;left:0;right:0;bottom:19%;text-align:center;font:400 clamp(42px,13vw,104px)/1 "Dela Gothic One",sans-serif;color:var(--r);-webkit-text-stroke:12px #10262d;paint-order:stroke fill}.oyna b{animation:kay .5s cubic-bezier(.1,.9,.2,1) both}@keyframes kay{from{transform:translateX(70%) skewX(-18deg);opacity:0}}
-#dur{position:fixed;inset:0;background:rgba(8,32,39,.86);z-index:8;display:grid;place-content:center;gap:13px;text-align:center;padding:20px;overflow-y:auto}#dur h2{font-size:36px;margin-bottom:6px}#dur .dg{min-width:260px}
+#dur{position:fixed;inset:0;background:rgba(8,32,39,.86);z-index:8;display:grid;place-content:center;gap:13px;text-align:center;padding:20px;overflow-y:auto}#dur h2{font-size:36px;margin-bottom:6px}.dur2{display:grid;gap:13px}#dur .dg{min-width:260px}
 .tusl{display:none;grid-template-columns:auto auto;gap:4px 16px;text-align:left;margin:4px auto 0;font-size:15px}.pc .tusl{display:grid}.tusl b{font:800 16px "Barlow Condensed",sans-serif;color:var(--sari);text-align:right}
 
 /* Sonuç */
@@ -112,7 +113,7 @@ h1,h2,.dela{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line
  .pano{padding:10px 15px;gap:7px}.mod button{min-height:36px}#e-hazir .kart img{height:38px}#e-hazir .kart{padding-bottom:4px}#kListe button{height:46px}.kart img{height:46px}.kadro{gap:7px}.et{display:none}.rk h2{font-size:21px;margin:0 0 5px}
  #ipucu{top:calc(65px + var(--sa));padding:5px 13px}#afis{top:20%}#afis b{font-size:52px}#perde b{font-size:60px}
  #t-au{right:300px;bottom:36px}#metre{height:118px}
- #dur{gap:9px}#dur h2{font-size:28px;margin:0}.dur2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ #dur{gap:9px}#dur h2{font-size:28px;margin:0}.dur2{display:grid;grid-template-columns:1fr 1fr;gap:9px}#dur .dur2 .dg{min-width:200px}#dGrafik{grid-column:1/-1}
  #e-son>div{max-width:680px;gap:8px;padding-top:6px}#nBas{font-size:27px}#nSkor{font-size:44px}#nIst{grid-template-columns:repeat(6,1fr)}#nRk{margin-top:-4px}
 }
 @media (max-height:700px) and (orientation:portrait){.kart img{height:54px}#e-hazir .pano{gap:9px;padding-top:11px}.pano{max-height:64vh}#t-au{width:148px;right:calc(100vw - 92px);bottom:156px}}
@@ -154,7 +155,7 @@ h1,h2,.dela{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line
 <div id="etiketler" hidden></div>
 <div id="afis" role="status"></div>
 <div id="perde" hidden><b id="perdeAd"></b></div>
-<div id="dur" hidden><h2>Mola</h2><button class="dg ana" id="dDevam">Devam et</button><div class="dur2" style="display:grid;gap:13px"><button class="dg" id="dTekrar">Baştan başla</button><button class="dg" id="dCik">Menüye dön</button></div><div class="tusl"><b>W A S D</b><span>Koş</span><b>Boşluk / sol tık</b><span>Şut, savunmada blok</span><b>E</b><span>Çalım, savunmada top çalma</span><b>R / sağ tık</b><span>Pas, top arkadaştayken iste</span><b>Q ve F</b><span>Özel güçler</span><b>T</b><span>Aura</span></div></div>
+<div id="dur" hidden><h2>Mola</h2><button class="dg ana" id="dDevam">Devam et</button><div class="dur2"><button class="dg" id="dTekrar">Baştan başla</button><button class="dg" id="dCik">Menüye dön</button><button class="dg" id="dGrafik">Grafik: Otomatik</button></div><div class="tusl"><b>W A S D</b><span>Koş</span><b>Boşluk / sol tık</b><span>Şut, savunmada blok</span><b>E</b><span>Çalım, savunmada top çalma</span><b>R / sağ tık</b><span>Pas, top arkadaştayken iste</span><b>Q ve F</b><span>Özel güçler</span><b>T</b><span>Aura</span></div></div>
 
 <section class="ekran" id="e-son" hidden><div><h2 id="nBas"></h2><p id="nSkor"></p><p id="nRk"></p><ul id="nIst"></ul><div class="kz"><p id="nPara"></p><p id="nSev"></p><p id="nYeni"></p></div><button class="dg ana" id="nDevam"></button><button class="dg" id="nMenu">Menü</button></div></section>
 
@@ -162,7 +163,7 @@ h1,h2,.dela{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line
 (async () => {
   const y = s => new Promise((ok, no) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = () => no(s); document.body.append(e); });
   const font = Promise.race([Promise.all(['40px "Dela Gothic One"', '800 20px "Barlow Condensed"'].map(f => document.fonts.load(f, 'İSTANBULığşç'))), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
-  try { await y('three.min.js'); await font; for (const s of ['mac.js', 'kahramanlar.js', 'ai.js', 'model.js', 'arena.js', 'efekt.js', 'ses.js', 'ikon.js', 'oyun.js']) await y(s); } catch (e) { document.getElementById('yukle').textContent = 'Oyun yüklenemedi. Sayfayı yenileyip tekrar dener misin?'; console.error(e); }
+  try { await y('three.min.js'); await font; for (const s of ['mac.js', 'kahramanlar.js', 'ai.js', 'gorsel.js', 'model.js', 'arena.js', 'efekt.js', 'ses.js', 'ikon.js', 'oyun.js']) await y(s); } catch (e) { document.getElementById('yukle').textContent = 'Oyun yüklenemedi. Sayfayı yenileyip tekrar dener misin?'; console.error(e); }
 })();
 </script>
 </body>
