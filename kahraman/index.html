@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pota Kahramanları</title>
-<meta name="claude:search" content="Tarayıcıda oynanan 3B basket oyunu: özel güçlü kahramanlarla çatı sahasında 3'e 3 maç. Işınlanma, alev smacı, buz, deprem, hortum, gölge; aura, lig, kahraman açma. Telefon ve bilgisayar.">
+<meta name="claude:search" content="Tarayıcıda oynanan 3B basket oyunu: özel güçlü kahramanlarla çatı sahasında 3'e 3, 2'ye 2 ve 1'e 1 maç. Işınlanma, alev smacı, buz, deprem, hortum, gölge; aura, lig, kahraman açma. Telefon ve bilgisayar.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0b2f38">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,7 +62,8 @@ h1,h2,.dela{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line
 #e-hazir .pano{--r:var(--mavi);max-height:80vh;overflow-y:auto}
 .rk{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;gap:10px;text-align:center}.rk p{font-size:14.5px;color:#c8d8d6}.rk h2{font-size:25px;margin:2px 0 7px}.rk .yv{background:var(--gece2)}
 #hZor{display:flex;gap:5px;justify-content:center}#hZor i{width:26px;height:7px;border-radius:4px;background:#1f4f5a}#hZor .d{background:var(--kizil)}
-.kadro{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.kart{border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--r) 34%,#0b2f38);display:grid;justify-items:center;padding-bottom:7px;text-align:center}.kart img{width:100%;height:72px;object-fit:cover;object-position:50% 34%}.kart b{font:800 18px/1.1 "Barlow Condensed",sans-serif}.kart span{font-size:13px;color:#e4ece8}button.kart span{text-decoration:underline;text-underline-offset:2px}
+.mod{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:13px;background:#071f26}.mod button{min-height:44px;border-radius:10px;font:800 19px/1 "Barlow Condensed",sans-serif;color:#c8d8d6}.mod [aria-pressed=true]{background:var(--krem);color:#17262b}.teke #t-pas{display:none}
+.kadro{display:flex;justify-content:center;gap:9px}.kadro .kart{flex:0 1 calc((100% - 18px)/3);min-width:0}.kart{border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--r) 34%,#0b2f38);display:grid;justify-items:center;padding-bottom:7px;text-align:center}.kart img{width:100%;height:72px;object-fit:cover;object-position:50% 34%}.kart b{font:800 18px/1.1 "Barlow Condensed",sans-serif}.kart span{font-size:13px;color:#e4ece8}button.kart span{text-decoration:underline;text-underline-offset:2px}
 .kadro+.kadro{margin-top:0}.et{font:800 17px "Barlow Condensed",sans-serif;margin-bottom:-6px}#hNot{font-size:14px;color:#c8d8d6}#hNot:empty{display:none}
 
 /* Maç */
@@ -108,7 +109,7 @@ h1,h2,.dela{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line
 }
 @media (max-height:480px) and (orientation:landscape){
  #e-menu h1{font-size:46px}#bOyna{padding:9px 20px;font-size:26px}.alt{gap:9px}.dg{min-height:46px}
- .pano{padding:11px 15px;gap:9px}#kListe button{height:46px}.kart img{height:46px}.kadro{gap:7px}.et{display:none}.rk h2{font-size:21px;margin:0 0 5px}
+ .pano{padding:10px 15px;gap:7px}.mod button{min-height:36px}#e-hazir .kart img{height:38px}#e-hazir .kart{padding-bottom:4px}#kListe button{height:46px}.kart img{height:46px}.kadro{gap:7px}.et{display:none}.rk h2{font-size:21px;margin:0 0 5px}
  #ipucu{top:calc(65px + var(--sa));padding:5px 13px}#afis{top:20%}#afis b{font-size:52px}#perde b{font-size:60px}
  #t-au{right:300px;bottom:36px}#metre{height:118px}
  #dur{gap:9px}#dur h2{font-size:28px;margin:0}.dur2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -138,7 +139,7 @@ h1,h2,.dela{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line
 
 <section class="ekran" id="e-hazir" hidden>
   <button class="yv" id="hGeri" data-ik="Geri" aria-label="Geri"></button>
-  <div class="pano"><div class="rk"><button class="yv" id="hOnce" data-ik="Geri" aria-label="Önceki rakip"></button><div><p id="hSira"></p><h2 id="hAd"></h2><div id="hZor" role="img" aria-label="Zorluk"></div></div><button class="yv" id="hSonra" data-ik="Ileri" aria-label="Sonraki rakip"></button></div><div class="kadro" id="hRakip"></div><p class="et">Senin takımın</p><div class="kadro" id="hBiz"></div><p id="hNot"></p><button class="dg ana" id="hBasla">Başla</button></div>
+  <div class="pano"><div class="rk"><button class="yv" id="hOnce" data-ik="Geri" aria-label="Önceki rakip"></button><div><p id="hSira"></p><h2 id="hAd"></h2><div id="hZor" role="img" aria-label="Zorluk"></div></div><button class="yv" id="hSonra" data-ik="Ileri" aria-label="Sonraki rakip"></button></div><div class="mod" id="hMod" role="group" aria-label="Maç türü"><button data-n="3">3'e 3</button><button data-n="2">2'ye 2</button><button data-n="1">1'e 1</button></div><div class="kadro" id="hRakip"></div><p class="et" id="hEt"></p><div class="kadro" id="hBiz"></div><p id="hNot"></p><button class="dg ana" id="hBasla">Başla</button></div>
 </section>
 
 <section id="e-mac" hidden>

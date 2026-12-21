@@ -1,6 +1,6 @@
 # Pota Kahramanları
 
-Tarayıcıda oynanan, özel güçlü kahramanlarla 3'e 3 basket oyunu. Kurulum yok: `index.html` bir web sunucusundan açılır.
+Tarayıcıda çalışan, özel güçlü kahramanlarla 3'e 3, 2'ye 2 ya da 1'e 1 oynanan basket oyunu. Kurulum yok: `index.html` bir web sunucusundan açılır.
 
 | Dosya | Görevi |
 |---|---|
