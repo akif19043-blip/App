@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Mahalle Potası</title>
+<meta name="claude:search" content="3B sokak basketbolu oyunu. Topu tutup yukarı çekerek bırakır, apartmanların arasındaki mahalle potasına atarsın. 60 saniyelik skor modu, çamaşırlı, minibüslü ve rüzgârlı 12 bölümlük mahalle turu, telefonu elden ele vererek ya da bilgisayara karşı oynanan Eşek modu var. Basketball shooting game, HORSE, trick shots, arcade hoops, Three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;800&family=Bungee&display=swap">
+<style>
+:root{color-scheme:light;--ink:#0f2a2f;--cam:#12777a;--krem:#fff3d6;--tur:#ee5a34;--sari:#ffc93c;
+--t:max(12px,env(safe-area-inset-top,0px));--b:max(16px,env(safe-area-inset-bottom,0px));--l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#bfe0e4;color:var(--ink);font:600 17px/1.4 Barlow,"Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,p{margin:0}h1,h2,.b{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1}
+[hidden]{display:none!important}svg{display:block;flex:none}
+button{font:800 18px/1.15 Barlow,"Trebuchet MS",sans-serif;color:var(--krem);background:var(--ink);border:0;border-radius:14px;min-height:50px;padding:10px 18px;cursor:pointer;touch-action:manipulation;transition:transform .1s,background .15s}
+button:hover{background:#1d444b}button:active{transform:scale(.97)}button:focus-visible{outline:3px solid var(--sari);outline-offset:3px}
+button.ana{background:var(--tur);font-size:21px;min-height:62px;box-shadow:0 5px 0 #a93515}button.ana:hover{background:#ff6c45}button.ana:active{transform:translateY(4px);box-shadow:0 1px 0 #a93515}
+button.cam{background:var(--cam)}button.cam:hover{background:#17898c}
+button.yuv{width:50px;height:50px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
+button.iki{display:flex;justify-content:space-between;align-items:center;text-align:left}
+button.iki small{font-size:16px;font-weight:800;opacity:.95;display:flex;gap:6px;align-items:center}
+.ek{position:fixed;inset:0;pointer-events:none;padding:var(--t) var(--r) var(--b) var(--l);display:flex;flex-direction:column;justify-content:space-between}
+.ek button,.kart{pointer-events:auto}
+.sira{display:flex;gap:10px;align-items:center}.sira>button:not(.yuv){flex:1}
+#menu h1{font-size:clamp(50px,14.500vw,112px);color:var(--krem);line-height:.88;text-shadow:0 4px 0 var(--ink),0 0 26px #0f2a2f77;padding-top:6px}
+#menu h1 span{display:block}
+#menu footer{display:grid;gap:10px;width:100%;max-width:440px}
+#hud{justify-content:flex-start;gap:10px}
+#hud>.sira{justify-content:space-between}#hOrta,#bMola{margin-left:auto}#hud .tab{flex:none}
+.tab{background:var(--ink);color:var(--krem);border-radius:14px;min-height:50px;padding:6px 14px;display:flex;align-items:center;gap:10px;font:400 25px/1 Bungee,Impact,sans-serif;font-variant-numeric:tabular-nums}
+.tab.sicak{background:var(--tur)}
+#top{display:flex;gap:4px;align-items:center}#top i{width:13px;height:13px;border-radius:50%;background:#f4702a}#top i.yok{background:#345057}
+#not{align-self:center;background:var(--krem);border-radius:12px;padding:8px 16px;font-weight:800;text-align:center;max-width:400px;line-height:1.25}
+#esek{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:460px;align-self:center}
+#esek div{background:var(--ink);color:var(--krem);border-radius:14px;padding:7px 12px;font-weight:800;border:3px solid transparent}
+#esek div.on{border-color:var(--sari)}
+#esek p{display:flex;gap:7px;font:400 23px/1 Bungee,Impact,sans-serif;color:#40626a;margin-top:3px}#esek p b{font-weight:400;color:#ff7d55}
+#lafi{position:fixed;left:0;right:0;top:36%;text-align:center;font:400 clamp(34px,10vw,72px)/1 Bungee,Impact,sans-serif;color:var(--krem);text-shadow:0 4px 0 var(--ink),0 0 22px #0f2a2f88;pointer-events:none;opacity:0;padding:0 12px}
+#lafi.sari{color:var(--sari)}
+#guc{position:fixed;left:50%;bottom:calc(var(--b) + 8px);transform:translateX(-50%);width:min(74vw,320px);height:16px;border-radius:9px;background:var(--ink);padding:4px;pointer-events:none}
+#guc i{display:block;height:100%;border-radius:6px;background:var(--sari);transform-origin:0 50%;transform:scaleX(0)}
+#ipucu{position:fixed;left:50%;margin-left:-32px;bottom:14%;pointer-events:none;overflow:visible}
+#yerSec{justify-content:flex-end;align-items:center}#yerSec button{width:100%;max-width:440px}
+.pan{justify-content:flex-end;overflow-y:auto}
+.kart{background:var(--krem);border-radius:22px;padding:22px;display:grid;gap:13px;width:100%;max-width:470px;margin-inline:auto}
+.kart h2{font-size:31px;text-wrap:balance}
+#sYil{display:flex;gap:6px}
+.rak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-weight:800;font-size:15px;line-height:1.2}.rak div{background:#f3dfae;border-radius:12px;padding:10px 12px}.rak b{display:block;font:400 26px/1.1 Bungee,Impact,sans-serif}
+#bol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#bol button{padding:6px 2px;min-height:66px;display:grid;place-items:center;font:400 23px/1 Bungee,Impact,sans-serif;background:var(--cam)}
+#bol button:disabled{background:#d8c89c;color:#9a8a5f;cursor:default}
+#bol span{display:flex;gap:1px}
+#topl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#topl button{display:grid;justify-items:center;gap:4px;padding:10px 4px;background:#f3dfae;color:var(--ink);font-size:16px}
+#topl button[aria-pressed=true]{background:var(--ink);color:var(--krem)}
+#topl canvas{width:62px;height:62px}
+#topl small{font-weight:800;font-size:14px;display:flex;gap:3px;align-items:center}
+#yuk{position:fixed;inset:0;display:grid;place-items:center;background:var(--cam);color:var(--krem);font:400 28px Bungee,Impact,sans-serif;text-align:center;padding:20px}
+@media(min-width:820px){#menu{justify-content:center;gap:28px;padding-left:max(6vw,var(--l))}.pan{justify-content:center;padding-left:max(6vw,var(--l))}.pan .kart{margin-inline:0}}
+@media(min-aspect-ratio:1/1){#yerSec{align-items:flex-end}#yerSec button{width:auto;padding-inline:30px}#esek{position:absolute;left:var(--l);top:var(--t);width:172px;grid-template-columns:1fr}}
+@media(max-height:540px){#menu{gap:10px;justify-content:center}#menu h1{font-size:44px}button{min-height:44px}button.ana{min-height:48px}#menu footer{gap:7px}.kart{padding:14px;gap:8px;max-width:560px}.kart h2{font-size:24px}#bol{grid-template-columns:repeat(6,minmax(0,1fr))}#topl{grid-template-columns:repeat(6,minmax(0,1fr))}#esek p{font-size:18px}#lafi{top:24%}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Mahalle basket sahası"></canvas>
+<div id="lafi" role="status"></div>
+<div id="guc" hidden><i></i></div>
+<svg id="ipucu" hidden width="64" height="92" viewBox="0 0 64 92" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 40V6M18 20L32 6l14 14" stroke="#0f2a2f" stroke-width="13"/><path d="M32 40V6M18 20L32 6l14 14" stroke="#fff3d6" stroke-width="6"/><circle cx="32" cy="68" r="17" fill="#fff3d6" stroke="#0f2a2f" stroke-width="4"/></svg>
+
+<section class="ek" id="hud" hidden>
+  <div class="sira"><div class="tab" id="hSol"></div><div class="tab" id="hOrta"></div><button class="yuv" id="bMola" aria-label="Duraklat"><svg width="18" height="20" fill="currentColor" aria-hidden="true"><rect width="6" height="20" rx="2"/><rect x="12" width="6" height="20" rx="2"/></svg></button></div>
+  <div id="esek" hidden></div>
+  <div id="not" hidden></div>
+</section>
+
+<section class="ek" id="menu" hidden>
+  <header><h1><span>Mahalle</span><span>Potası</span></h1></header>
+  <footer><button class="ana iki" id="b60">60 saniye<small id="m60"></small></button>
+  <button class="cam iki" id="bTur">Mahalle turu<small id="mTur"></small></button>
+  <button class="cam iki" id="bEsek">Eşek<small>2 kişi ya da bilgisayar</small></button>
+  <div class="sira"><button id="bTop">Toplar</button><button class="yuv" id="bSes" aria-label="Sesi aç veya kapat"></button></div></footer>
+</section>
+
+<section class="ek" id="yerSec" hidden><button class="ana" id="bYer">Buradan at</button></section>
+
+<section class="ek pan" id="esekSec" hidden><div class="kart"><h2>Eşek</h2>
+  <p>Öndeki oyuncu bir yer seçip atar. Sayı olursa rakibi aynı yerden atmak zorunda. Kaçıran bir harf alır, dört harfi dolan eşek olur.</p>
+  <button class="ana" id="bE2">Arkadaşımla, tek telefonda</button><button class="cam" id="bE1">Bilgisayara karşı</button><button id="bEg">Geri</button></div></section>
+
+<section class="ek pan" id="turSec" hidden><div class="kart"><h2>Mahalle turu</h2><div id="bol"></div><button id="bTg">Geri</button></div></section>
+<section class="ek pan" id="topSec" hidden><div class="kart"><h2>Toplar</h2><p id="tNot"></p><div id="topl"></div><button id="bOg">Tamam</button></div></section>
+<section class="ek pan" id="mola" hidden><div class="kart"><h2>Su molası</h2><button class="ana" id="bSur">Devam et</button><div class="sira"><button id="bBas">Baştan başla</button><button id="bCik">Ana menü</button></div></div></section>
+<section class="ek pan" id="son" hidden><div class="kart"><h2 id="sBas"></h2><div id="sYil"></div><p id="sYaz"></p><div class="rak" id="sRak"></div><button class="ana" id="bDev"></button><div class="sira"><button id="bTek">Tekrar oyna</button><button id="bMenu">Ana menü</button></div></div></section>
+
+<div id="yuk">Top şişiriliyor…</div>
+<script src="three.min.js"></script>
+<script src="gsap.min.js"></script>
+<script src="fizik.js"></script>
+<script src="bolumler.js"></script>
+<script src="sahne.js"></script>
+<script src="oyun.js"></script>
+</body>
+</html>
