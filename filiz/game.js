@@ -693,7 +693,6 @@ function frame(t) {
   if (raw < .2) { slowN = clamp(slowN + (raw > .024 ? 1 : -1.5), 0, 90); if (slowN >= 90) { slowN = 0; if (q > 1) { q = max(1, q - .4); resize(); } else if (sunL.castShadow) sunL.castShadow = false; } }
   advance(min(raw, .05)); renderer.render(scene, camera);
 }
-if (document.fonts) document.fonts.load('40px "Lilita One"', 'Ağaç şıİ').catch(() => {});   // Türkçe harfler ilk başlıkta hazır olsun
 resize(); toMenu(); cam.th = G.th; $('load').remove(); requestAnimationFrame(frame);
 window.filiz = { G, live, save, start: startRun, advance, run: () => run, OBS, wrap, PR, speedAt };   // testler için
 }

@@ -6,7 +6,7 @@
 <meta name="claude:search" content="3B ağaç büyütme oyunu. Eski bir taş kulenin etrafına sarılan bir filizi sağa sola yönlendirip göğe büyütürsün; ışık ve su toplar, dikenlerden, böceklerden ve testerelerden kaçarsın. Ormandan bulutlara, günbatımına ve yıldızlara çıkan sonsuz tırmanış; açılabilir ağaç türleri var. Endless climber, tree growing game, Three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Paytone+One&family=Nunito:wght@600;800&display=swap">
 <style>
 :root{color-scheme:light;--deep:#12352b;--mid:#1f5544;--cream:#fdf6e0;--sun:#ffc93c;--water:#5cc8f2;--danger:#d8344a;
 --t:max(14px,env(safe-area-inset-top,0px));--b:max(18px,env(safe-area-inset-bottom,0px));--l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px))}
@@ -14,7 +14,7 @@
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:#8fd0dc;color:var(--deep);font:600 16px/1.45 Nunito,"Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-h1,h2{font-family:"Lilita One","Cooper Black",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1,h2{font-family:"Paytone One","Cooper Black",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
 button{font:800 17px/1.2 Nunito,"Trebuchet MS",sans-serif;color:var(--cream);background:var(--deep);border:0;border-radius:16px;min-height:48px;padding:12px 20px;cursor:pointer;touch-action:manipulation;transition:transform .12s,background .15s}
 button:hover{background:var(--mid)}button:active{transform:scale(.96)}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
@@ -41,7 +41,7 @@ svg{display:block}
 @media(max-height:560px){#menu h1{font-size:64px}#menu header p{margin-top:6px}#menu{gap:12px}.goal{padding:7px 16px}.stat{padding:7px 16px}}
 /* oyun içi */
 #hud{display:grid;grid-template-columns:1fr auto;align-content:start;gap:10px}
-#alt{font:400 46px/1 "Lilita One",Georgia,serif;color:var(--cream);text-shadow:0 3px 0 var(--deep),0 0 14px #12352b88;font-variant-numeric:tabular-nums}
+#alt{font:400 46px/1 "Paytone One",Georgia,serif;color:var(--cream);text-shadow:0 3px 0 var(--deep),0 0 14px #12352b88;font-variant-numeric:tabular-nums}
 #alt small{font-size:24px}
 #hud .r{display:flex;gap:10px;align-items:center}
 .pill{background:var(--deep);color:var(--cream);border-radius:24px;height:48px;padding:0 16px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
@@ -51,7 +51,7 @@ svg{display:block}
 #wat.low i{background:var(--danger)}
 #wat.low{animation:pul .5s infinite alternate}@keyframes pul{to{opacity:.55}}
 #dry{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 110px 20px #d8344a;opacity:0;transition:opacity .3s}
-#toast{position:fixed;left:16px;right:16px;top:25%;text-align:center;font:400 34px/1.1 "Lilita One",Georgia,serif;color:var(--cream);text-shadow:0 3px 0 var(--deep),0 0 18px #12352b;opacity:0;transition:opacity .35s;pointer-events:none}
+#toast{position:fixed;left:16px;right:16px;top:25%;text-align:center;font:400 34px/1.1 "Paytone One",Georgia,serif;color:var(--cream);text-shadow:0 3px 0 var(--deep),0 0 18px #12352b;opacity:0;transition:opacity .35s;pointer-events:none}
 #toast.on{opacity:1}
 #hint{position:fixed;left:50%;bottom:calc(var(--b) + 30px);transform:translateX(-50%);width:max-content;max-width:88vw;background:var(--deep);color:var(--cream);padding:12px 20px;border-radius:16px;font-weight:800;text-align:center;pointer-events:none;transition:opacity .4s}
 /* paneller */
@@ -61,16 +61,17 @@ svg{display:block}
 .sheet p{margin:0}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .nums div{background:#efe4bf;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.25}
-.nums b{display:block;font:400 27px/1.15 "Lilita One",Georgia,serif}
+.nums b{display:block;font:400 27px/1.15 "Paytone One",Georgia,serif}
 .badge{background:var(--sun);color:#3a2500;border-radius:12px;padding:8px 14px;font-weight:800;width:fit-content}
 @media(min-width:820px){.over{align-items:center;justify-content:flex-start;padding-left:max(6vw,var(--l))}}
+@media(max-height:560px){.sheet{padding:14px 18px;gap:8px;max-width:520px}.sheet h2{font-size:26px}#eBadge{display:none}.nums div{padding:5px 12px}.nums b{font-size:21px}.sheet p{font-size:14px;line-height:1.3}.sheet button.go{min-height:48px;font-size:18px;padding:8px}}
 #list{display:grid;gap:8px}
 #list button{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;text-align:left;background:#efe4bf;color:var(--deep);padding:8px 14px 8px 8px}
 #list button:hover{background:#e6d8a8}
 #list button[aria-pressed=true]{background:var(--deep);color:var(--cream)}
 #list small{display:block;font-weight:600;font-size:14px}
 #list em{font-style:normal;display:flex;gap:5px;align-items:center;font-size:15px}
-#load{position:fixed;inset:0;display:grid;place-items:center;background:#8fd0dc;color:var(--deep);font:400 34px "Lilita One",Georgia,serif;text-align:center;padding:20px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#8fd0dc;color:var(--deep);font:400 34px "Paytone One",Georgia,serif;text-align:center;padding:20px}
 </style>
 </head>
 <body>
