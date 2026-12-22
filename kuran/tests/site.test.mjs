@@ -45,7 +45,7 @@ const load = (n) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', n + '.jso
 const meta = load('meta');
 await test('data: 114 surahs, 6236 complete verses, pages and juzs in order', () => {
   let total = 0;
-  meta.surahs.forEach((s, i) => { const r = load(i + 1); assert.equal(r.length, s[3]); total += r.length; assert(r.every((v) => v.length === 5 && v.every((t) => t.trim()))); });
+  meta.surahs.forEach((s, i) => { const r = load(i + 1); assert.equal(r.length, s[3]); total += r.length; assert(r.every((v) => v.length === 6 && v.every((t) => t.trim()))); });
   assert.equal(total, 6236);
   for (const l of [meta.pages, meta.juzs]) for (let i = 1; i < l.length; i += 1) assert(l[i][0] > l[i - 1][0] || (l[i][0] === l[i - 1][0] && l[i][1] > l[i - 1][1]));
 });
@@ -124,7 +124,29 @@ await test('tefsir opens under the verse, names its source and links to Diyanet'
   await p.click('#v-112-1 .tef summary'); await p.waitForSelector('#v-112-1 .src');
   assert.equal(decodeURIComponent(await p.getAttribute('#v-112-1 .out', 'href')), 'https://kuran.diyanet.gov.tr/tefsir/İhlâs-suresi/6222/1-ayet-tefsiri');
 });
+await test('Arabic: familiar spelling first, Medina spelling as a setting', async () => {
+  const same = (t) => t.normalize('NFC'), ar = async (k) => same(await p.textContent(`#v-${k} .ar`));
+  await go(p, 'sure-2-7', '#v-2-7.target');
+  assert.match(await ar('2-7'), /غِشَاوَةٌ/); assert.match(await ar('2-1'), /\u06e4/);
+  assert.equal(await p.locator('#v-2-7 .wq').count(), 2);
+  assert.match(await p.evaluate(() => getComputedStyle(document.querySelector('.verse .ar')).fontFamily), /Scheherazade/);
+  assert(await p.evaluate(() => document.fonts.check('500 34px "Scheherazade New"')));
+  await go(p, 'sure-95', '#v-95-1'); // the basmala is on its own line, not in the verse too
+  assert((await ar('95-1')).startsWith(same('وَالتِّينِ')));
+  assert.equal(await p.textContent('.basmala'), load(1)[0][5]);
+  await p.click('#open-settings'); await shot(p, 'settings-ar'); await p.selectOption('#s-yazi', 'medine'); await p.click('#settings .primary');
+  await p.waitForFunction(() => document.querySelector('.basmala').textContent.includes('ٱ'));
+  await go(p, 'sure-2-7', '#v-2-7.target'); assert.match(await ar('2-7'), /غِشَـٰوَةࣱ/);
+  await p.click('#open-settings'); await p.selectOption('#s-yazi', 'kolay'); await p.click('#settings .primary');
+  await p.waitForFunction(() => !document.querySelector('.basmala').textContent.includes('ٱ'));
+  await go(p, 'sayfa-3', '.w[data-k="2:7"]'); // an open mushaf page follows the setting too
+  await p.click('#open-settings'); await p.selectOption('#s-yazi', 'medine'); await p.click('#settings .primary');
+  await p.waitForFunction(() => /\u08f1/.test(document.querySelector('.w[data-k="2:7"]').textContent));
+  await p.click('#open-settings'); await p.selectOption('#s-yazi', 'kolay'); await p.click('#settings .primary');
+  await p.waitForFunction(() => /\u064c/.test(document.querySelector('.w[data-k="2:7"]').textContent));
+});
 await test('bookmarks are kept and listed', async () => {
+  await go(p, 'sure-112', '#v-112-1');
   await p.click('#v-112-1 [data-do=mark]');
   await go(p, 'kayitlar', '.verse');
   await p.reload(); await p.waitForSelector('#v-112-1 [aria-pressed=true]');

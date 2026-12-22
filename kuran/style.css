@@ -1,4 +1,4 @@
-@font-face{font-family:"Amiri Quran";src:url(fonts/amiri-quran.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Scheherazade New";src:url(fonts/scheherazade-new-500.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:Alegreya;src:url(fonts/alegreya-latin-ext-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF}
 @font-face{font-family:Alegreya;src:url(fonts/alegreya-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02DC,U+2000-206F,U+20AC}
 @font-face{font-family:Alegreya;src:url(fonts/alegreya-latin-ext-wght-italic.woff2) format("woff2");font-weight:400 900;font-style:italic;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF}
@@ -38,7 +38,8 @@ svg{width:20px;height:20px;fill:currentColor;display:block;flex:none}
 .skip:focus{left:8px}
 .loading{padding:22vh 20px;text-align:center}
 .note{color:var(--soft)}
-.ar{font-family:"Amiri Quran","Scheherazade New",serif;font-size:var(--ar);line-height:2.25;text-align:right}
+.wq{color:var(--turq);margin-inline:.34em .04em}
+.ar{font-family:"Scheherazade New",serif;font-weight:500;font-size:var(--ar);line-height:2.25;text-align:right}
 .end{color:var(--turq);white-space:nowrap}
 .meal{font:400 var(--tr)/1.55 Alegreya,Georgia,serif;max-width:68ch}
 .meal b{font:700 15px/1.5 "Alegreya Sans",sans-serif;color:var(--turq);display:block}
@@ -93,12 +94,12 @@ form[role=search] button{border:0;background:#0c7f85;color:#fff;font-weight:700;
 .surahs .t{flex:1}
 .surahs b{display:block;font:700 20px/1.2 Alegreya,Georgia,serif}
 .surahs small{font-size:15px;color:var(--soft)}
-.surahs .a{font:24px/1.7 "Amiri Quran",serif;white-space:nowrap}
+.surahs .a{font:500 24px/1.7 "Scheherazade New",serif;white-space:nowrap}
 .none{padding:20px 4px}
 
 .head .in{padding-block:clamp(26px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:center}
 .head p{color:#dceaf4;margin-top:8px}
-.head .big{font:clamp(40px,6vw,64px)/1.5 "Amiri Quran",serif;color:#fff;margin:0}
+.head .big{font:500 clamp(40px,6vw,64px)/1.5 "Scheherazade New",serif;color:#fff;margin:0}
 .head form,.acts{grid-column:1/-1}
 .acts{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
 .head a{color:#fff;min-height:44px;display:inline-flex;align-items:center}
@@ -111,7 +112,7 @@ form[role=search] button{border:0;background:#0c7f85;color:#fff;font-weight:700;
 .jump select{min-height:44px;padding-inline:8px;margin-left:6px;border:1px solid #8fb0de;border-radius:4px;background:#12306e;color:#fff;font-size:17px}
 
 .reader{padding-bottom:40px}
-.basmala{font:calc(var(--ar) + 2px)/2 "Amiri Quran",serif;text-align:center;padding-top:18px}
+.basmala{font:500 calc(var(--ar) + 2px)/2 "Scheherazade New",serif;text-align:center;padding-top:18px}
 .verse{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px 24px;padding-block:22px;border-bottom:1px solid var(--rule)}
 .verse .text{display:grid;gap:10px;align-content:start}
 .tools{display:flex;flex-wrap:wrap;align-content:start;align-items:center;gap:2px}
@@ -144,10 +145,10 @@ form[role=search] button{border:0;background:#0c7f85;color:#fff;font-weight:700;
 .bar button:hover{background:var(--tint)}
 .leaf{border:12px solid var(--cobalt);outline:3px solid var(--turq);outline-offset:-15px;padding:clamp(18px,4vw,40px)}
 .leaf h2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px;background:var(--cobalt);color:#fff;padding:2px 16px;margin-block:8px}
-.leaf h2 span{font:28px/1.8 "Amiri Quran",serif}
+.leaf h2 span{font:500 28px/1.8 "Scheherazade New",serif}
 .leaf h2 a{color:#fff;font-size:19px}
 .leaf h2+.flow{margin-top:12px}
-.flow{font:var(--ar)/2.2 "Amiri Quran",serif;text-align:justify;text-align-last:center}
+.flow{font:500 var(--ar)/2.2 "Scheherazade New",serif;text-align:justify;text-align-last:center}
 .w{cursor:pointer;border-radius:4px}
 .w:hover,.w.on-air{background:var(--tint)}
 .w.target{background:light-dark(#fbe3dc,#5a2a2c)}
@@ -195,7 +196,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--cobalt)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}
 .row input,.row select{width:min(210px,52vw);accent-color:var(--cobalt)}
 .row select{min-height:44px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);padding-inline:8px;font-size:16px}
-.sample{font:var(--ar)/2 "Amiri Quran",serif;text-align:center;background:var(--tint);overflow:hidden}
+.sample{font:500 var(--ar)/2 "Scheherazade New",serif;text-align:center;background:var(--tint);overflow:hidden}
 .primary{min-height:48px;border:0;border-radius:4px;background:var(--cobalt);color:#fff;font-weight:700}
 #picker{width:min(520px,calc(100vw - 24px));height:min(680px,calc(100dvh - 40px));border:0;border-radius:8px;padding:16px 18px 0;background:var(--bg);color:var(--ink);overflow:hidden}
 #picker[open]{display:flex;flex-direction:column}

@@ -5,11 +5,16 @@ build_data.py -- download, clean, cross-check and write kuran/data/.
     python3 kuran/tools/build_data.py
 
 Writes data/<1..114>.json (one verse per line: Arabic, transliteration, then
-the translations in MEALS order) and data/meta.json (surahs, page and juz
-starts). The Arabic text is never edited by hand: it is taken from Khaled
+the
+translations in MEALS order, then the familiar Arabic spelling) and data/meta.json (surahs, page and juz
+starts), and data/TANZIL.txt (Tanzil's notice). The Arabic text is never edited by hand: it is taken from Khaled
 Hosny's quran-data (the author of the Amiri Quran font we ship) and compared,
 verse by verse, with two other editions. Any difference that is not listed in
 AR_FIXES or EDITION2_SLIPS stops the build.
+
+The last column is the same text in the spelling most readers in Turkey know
+(round sukun, plain tanwin, full alefs): Tanzil's Simple Plain, stored exactly
+as received. Its letters and vowels are compared with the main text too.
 """
 
 import json
@@ -233,6 +238,55 @@ def arabic():
     return main, differ, loose
 
 
+TANZIL = ('https://tanzil.net/pub/download/index.php?quranType=simple-plain'
+          '&marks=true&sajdah=true&rub=true&alef=true&outType=txt-2&agree=true')
+
+# Known spelling differences between the two: sad or sin (2:245, 7:69), the
+# imala and sakta signs (11:41, 18:1), a small noon (21:88), "an law" (72:16).
+SPELLING = {(2, 245), (7, 69), (11, 41), (18, 1), (21, 88), (72, 16)}
+
+
+def sounds(t):
+    """Each strong consonant with its vowel; alef, waw, ya and hamza are left out."""
+    t = re.sub('[^\u0600-\u08ff]|\u0651', '', ud.normalize('NFD', t))
+    t = t.translate({0x8f0: 0x64b, 0x8f1: 0x64c, 0x8f2: 0x64d})
+    # A vowel and a small meem is tanwin before ba.
+    for vowel, tanwin in ('\u064e\u064b', '\u064f\u064c', '\u0650\u064d'):
+        t = re.sub(vowel + '[\u06e2\u06ed]', tanwin, t)
+    out = []
+    for c in t:
+        if ud.category(c) in ('Lo', 'Lm') or c in '\u0654\u0655':
+            weak = c not in 'بتثجحخدذرزسشصضطظعغفقكلمنهة'
+            if out and out[-1] == ['ت' if c == 'ة' else c, ''] and not weak:
+                continue                                 # assimilated: written once or twice
+            out.append(['' if weak else 'ت' if c == 'ة' else c, ''])
+        elif '\u064b' <= c <= '\u0650' and out:
+            out[-1][1] += c
+    return [c + v for c, v in out if c]
+
+
+def familiar(main):
+    with urllib.request.urlopen(TANZIL, timeout=120) as r:
+        lines = r.read().decode('utf-8').splitlines()
+    text = {(int(s), int(a)): t for s, a, t in (x.split('|') for x in lines if x[:1].isdigit())}
+    if set(text) != set(main):
+        sys.exit('Tanzil: verses missing')
+    differ = set()
+    for (s, a), t in text.items():
+        if a == 1 and s not in (1, 9):                   # the page shows the basmala on its own line
+            if not t.startswith(text[1, 1] + ' '):
+                sys.exit('Tanzil: no basmala before %d:1' % s)
+            t = t[len(text[1, 1]) + 1:]
+        if sounds(t) != sounds(main[s, a]):
+            differ.add((s, a))
+    if differ != SPELLING:
+        sys.exit('Tanzil text differs: %s' % sorted(differ ^ SPELLING))
+    with open(os.path.join(OUT, 'TANZIL.txt'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(x for x in lines if x.startswith('#')) + '\n')
+    print('familiar spelling: letters and vowels equal, %d known spelling differences' % len(SPELLING))
+    return text
+
+
 def okunus(t):
     t = re.sub('[\u200e\u200f]', '', t).replace('´', '’').replace('”', '').replace('!', '')
     t = re.sub(r'\s*\([^()]*\)', '', t)          # full-vowel and sajda notes
@@ -249,6 +303,7 @@ def main():
             print('  letters', k)
         sys.exit('Arabic editions disagree')
 
+    plain = familiar(ar)
     ok = edition('tur-latinalphabet1')
     meals = [edition(m) for m in MEALS]
     for (name, s, a), subs in TR_FIXES.items():
@@ -268,7 +323,7 @@ def main():
     surahs = []
     for i, c in enumerate(info['chapters'], 1):
         n = len(c['verses'])
-        rows = [[ar[i, a], ok[i, a]] + [m[i, a] for m in meals] for a in range(1, n + 1)]
+        rows = [[ar[i, a], ok[i, a]] + [m[i, a] for m in meals] + [plain[i, a]] for a in range(1, n + 1)]
         if not all(all(r) for r in rows):
             sys.exit('empty text in surah %d' % i)
         with open(os.path.join(OUT, '%d.json' % i), 'w', encoding='utf-8') as f:

@@ -13,7 +13,7 @@ const RECITERS = {
   Abdul_Basit_Murattal_192kbps: 'Abdülbâsıt Abdüssamed',
   Minshawy_Murattal_128kbps: 'Muhammed Sıddîk el-Minşâvî',
 };
-const BASMALA = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِیمِ';
+const BASMALA = { kolay: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', medine: 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِیمِ' };
 // Shown one per day on the home page.
 const DAILY = ['2:152', '2:153', '2:186', '2:201', '2:286', '3:8', '3:139', '3:159', '4:36', '7:199', '13:28', '14:7', '16:90',
   '17:24', '20:114', '21:107', '24:35', '25:63', '25:74', '29:69', '31:17', '39:53', '40:60', '41:34', '49:10', '49:13', '50:16',
@@ -30,8 +30,9 @@ const ICON = {
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem('kuran.' + k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem('kuran.' + k, JSON.stringify(v)); } catch { /* private mode */ } };
 const set = Object.assign(
-  { ar: true, ok: true, meals: [0], arsize: 34, trsize: 19, reciter: 'Alafasy_128kbps', theme: '' }, read('settings', {}));
+  { ar: true, ok: true, meals: [0], arsize: 34, trsize: 19, reciter: 'Alafasy_128kbps', theme: '', yazi: 'kolay' }, read('settings', {}));
 if (!set.v) { set.ok = true; set.v = 1; }   // transliteration was off by default at first
+if (!BASMALA[set.yazi]) set.yazi = 'kolay';
 if (!RECITERS[set.reciter]) set.reciter = 'Alafasy_128kbps';
 let marks = read('marks', []);      // ["2:255", ...] newest first
 let last = read('last', null);      // {view: 'sure' | 'sayfa', s, a, p}
@@ -40,6 +41,7 @@ function applySettings() {
   const r = document.documentElement;
   r.style.setProperty('--ar', set.arsize + 'px');
   r.style.setProperty('--tr', set.trsize + 'px');
+  $('.sample').textContent = BASMALA[set.yazi];
   if (set.theme) r.dataset.theme = set.theme;
   else if (applySettings.themed) delete r.dataset.theme;
   applySettings.themed = !!set.theme;
@@ -63,7 +65,7 @@ async function getJSON(path) {
   if (!r.ok) throw new Error(path + ' ' + r.status);
   return r.json();
 }
-function surah(n) {                 // rows: [arabic, transliteration, ...meals]
+function surah(n) {                 // rows: [arabic (Medina spelling), transliteration, ...3 meals, arabic (familiar spelling)]
   if (!cache.has(n)) cache.set(n, getJSON(`data/${n}.json`).catch((e) => { cache.delete(n); throw e; }));
   return cache.get(n);
 }
@@ -104,7 +106,14 @@ const foldAr = (t) => t.normalize('NFD').replace(/[یى]/g, 'ي').replace(/[^ء-
 
 /* ---------- pieces ---------- */
 
-const arText = (t, a) => `${esc(t)}<span class="end">\u00a0\u06dd${num(a)}</span>`;
+function arabic(r, s, a) {
+  if (set.yazi === 'medine') return r[0];
+  const t = a === 1 && s !== 1 && s !== 9 ? r[5].slice(BASMALA.kolay.length + 1) : r[5];  // it is shown on its own line
+  return /[\u064b-\u0652]/.test(t) ? t : r[0];  // letters like Elif Lâm Mîm need the long-reading signs
+}
+// Pause signs stand on a space of their own, so they never touch the vowels or start a line.
+const arHTML = (r, s, a) => esc(arabic(r, s, a)).replace(/ ([\u06d6-\u06dc])/g, '<span class="wq">\u00a0$1</span>');
+const arText = (r, s, a) => `${arHTML(r, s, a)}<span class="end">\u00a0\u06dd${num(a)}</span>`;
 
 function mealHTML(rows, s, a, m) {
   // Some translations render a run of verses together and repeat the text; print it once.
@@ -143,7 +152,7 @@ function verseHTML(rows, s, a) {
       <button type="button" data-do="copy" aria-label="${a}. âyeti kopyala">${ICON.copy}</button>
     </div>
     <div class="text">
-      ${set.ar ? `<p class="ar" lang="ar" dir="rtl">${arText(r[0], a)}</p>` : ''}
+      ${set.ar ? `<p class="ar" lang="ar" dir="rtl">${arText(r, s, a)}</p>` : ''}
       ${set.ok ? `<p class="ok">${esc(r[1])}</p>` : ''}
       ${set.meals.map((m) => mealHTML(rows, s, a, m)).join('')}
       ${sajda}${TEFSIR}
@@ -180,7 +189,7 @@ async function home() {
   </div></section>
   <section class="daily"><div class="in">
     <h2>Günün âyeti</h2>
-    <p class="ar" lang="ar" dir="rtl">${arText(rows[da - 1][0], da)}</p>
+    <p class="ar" lang="ar" dir="rtl">${arText(rows[da - 1], ds, da)}</p>
     ${set.ok ? `<p class="ok">${esc(rows[da - 1][1])}</p>` : ''}
     <p class="meal">${esc(rows[da - 1][2])}</p>
     <p><a href="#sure-${ds}-${da}">${esc(name(ds))} sûresi, ${da}. âyet</a></p>
@@ -243,7 +252,7 @@ async function showSurah(s, a) {
       ${showButtons()}</div>
   </div></section>
   <div class="in reader">
-    ${s !== 1 && s !== 9 ? `<p class="basmala" lang="ar" dir="rtl">${BASMALA}</p>` : ''}
+    ${s !== 1 && s !== 9 ? `<p class="basmala" lang="ar" dir="rtl">${BASMALA[set.yazi]}</p>` : ''}
     ${!set.ar && !set.ok && !set.meals.length ? '<p class="note">Yukarıdan Arapça, okunuş ya da mealden en az birini açın.</p>' : ''}
     ${rows.map((_, i) => verseHTML(rows, s, i + 1)).join('')}
     <nav class="near" aria-label="Komşu sûreler">${near(s - 1, 'Önceki')}${near(s + 1, 'Sonraki')}</nav>
@@ -338,9 +347,9 @@ async function showPage(p) {
   if (view.type !== 'sayfa' || view.p !== p) return;
   const body = need.map((s, i) => {
     const from = s === s0 ? a0 : 1, to = s === stop[0] ? stop[1] : count(s);
-    let h = from === 1 ? `<h2><span lang="ar" dir="rtl">سورة ${esc(META.surahs[s - 1][2])}</span><a href="#sure-${s}">${esc(name(s))} sûresi</a></h2>${s !== 1 && s !== 9 ? `<p class="basmala" lang="ar" dir="rtl">${BASMALA}</p>` : ''}` : '';
+    let h = from === 1 ? `<h2><span lang="ar" dir="rtl">سورة ${esc(META.surahs[s - 1][2])}</span><a href="#sure-${s}">${esc(name(s))} sûresi</a></h2>${s !== 1 && s !== 9 ? `<p class="basmala" lang="ar" dir="rtl">${BASMALA[set.yazi]}</p>` : ''}` : '';
     h += '<p class="flow" lang="ar" dir="rtl">';
-    for (let a = from; a <= to; a += 1) h += `<span class="w" role="button" tabindex="0" data-k="${s}:${a}">${arText(all[i][a - 1][0], a)}</span> `;
+    for (let a = from; a <= to; a += 1) h += `<span class="w" role="button" tabindex="0" data-k="${s}:${a}">${arText(all[i][a - 1], s, a)}</span> `;
     return h + '</p>';
   }).join('');
   main.innerHTML = `
@@ -415,7 +424,7 @@ async function buildIndex(progress) {
   if (index) return index;
   let done = 0;
   const all = await Promise.all(META.surahs.map((_, i) => surah(i + 1).then((r) => { done += 1; progress(done); return r; })));
-  index = all.flatMap((rows, i) => rows.map((r, j) => [i + 1, j + 1, foldAr(r[0]), ...r.slice(1).map(fold)]));
+  index = all.flatMap((rows, i) => rows.map((r, j) => [i + 1, j + 1, foldAr(r[5]), ...r.slice(1, 5).map(fold)]));
   return index;
 }
 
@@ -485,7 +494,7 @@ async function runSearch() {
     if (!list.isConnected) return;
     list.insertAdjacentHTML('beforeend', part.map(([s, a], i) => {
       const r = texts[i][a - 1];
-      return `<li><a href="#sure-${s}-${a}"><b>${esc(name(s))} ${a}</b>${arabic || set.ar ? `<span class="ar" lang="ar" dir="rtl">${esc(r[0])}</span>` : ''}
+      return `<li><a href="#sure-${s}-${a}"><b>${esc(name(s))} ${a}</b>${arabic || set.ar ? `<span class="ar" lang="ar" dir="rtl">${arHTML(r, s, a)}</span>` : ''}
         <span>${arabic ? esc(r[2 + m]) : highlight(r[col - 2], words)}</span></a></li>`;
     }).join(''));
     $('#more')?.remove();
@@ -514,7 +523,9 @@ function about() {
   main.innerHTML = `<section class="head"><div class="in"><h1>Hakkında</h1><p>Metinlerin nereden geldiği ve nasıl denetlendiği.</p></div></section>
   <div class="in prose">
     <h2>Arapça metin</h2>
-    <p>Âsım kıraatinin Hafs rivayeti, Osmânî (Medine mushafı) imlâsıyla. Metin, Amiri Quran yazı tipini hazırlayan Khaled Hosny'nin veri setinden alındı ve 6236 âyetin tamamı iki ayrı dijital nüshayla karşılaştırıldı: harfler her âyette aynı, hareke farkları tek tek incelendi.</p>
+    <p>Âsım kıraatinin Hafs rivayeti. Ayarlar'dan iki yazıdan birini seçebilirsiniz; okunan metin aynıdır, yalnızca yazılışı farklıdır.</p>
+    <p><b>Kolay okunan:</b> Yuvarlak cezm, düz tenvin ve açık yazılan eliflerle, Türkiye'de alışılan yazıya yakındır. <a href="https://tanzil.net">Tanzil Project</a>'in Simple Plain 1.1 metnidir (CC BY 3.0). Uzatma (med) işaretleri ile imâle ve işmam gibi ince okuyuş işaretleri bu yazıda yoktur; onlar için Medine yazısını seçin.</p>
+    <p><b>Medine mushafı:</b> Osmânî imlâ. Metin, Amiri Quran yazı tipini hazırlayan Khaled Hosny'nin veri setinden alındı ve 6236 âyetin tamamı iki ayrı dijital nüshayla karşılaştırıldı: harfler her âyette aynı, hareke farkları tek tek incelendi. Kolay okunan yazının harf ve harekeleri de bu metinle karşılaştırıldı.</p>
     <p>Bu denetim yazılımla yapıldı; Diyanet İşleri Başkanlığı Mushafları İnceleme ve Kıraat Kurulu onayının yerini tutmaz. Türkiye'de basılan mushaflarla imlâ ve durak işareti farkları görülebilir.</p>
     <h2>Mealler</h2>
     <p>Diyanet Vakfı ve Elmalılı Hamdi Yazır (sadeleştirilmiş) mealleri Tanzil.net, Şaban Piriş meali QuranEnc.com kaynaklıdır. Mealler çeviridir; Kur'an'ın kendisi yerine geçmez. Telif hakları sahiplerine aittir.</p>
@@ -664,7 +675,7 @@ main.addEventListener('click', async (e) => {
   if (b.dataset.do === 'copy') {
     const r = (await surah(s))[a - 1], m = set.meals[0] ?? 0;
     try {
-      await navigator.clipboard.writeText(`${r[0]}\n\n${r[2 + m]}\n(${name(s)} ${s}:${a}, ${MEALS[m]} meali)`);
+      await navigator.clipboard.writeText(`${arabic(r, s, a)}\n\n${r[2 + m]}\n(${name(s)} ${s}:${a}, ${MEALS[m]} meali)`);
       toast('Âyet ve meali kopyalandı');
     } catch { toast('Tarayıcı kopyalamaya izin vermedi'); }
   }
@@ -713,13 +724,13 @@ dlg.addEventListener('input', (e) => {
   else if (k) set[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
   write('settings', set);
   applySettings();
-  if (el.type === 'checkbox') dlg.dirty = true;
+  if (el.type === 'checkbox' || k === 'yazi') dlg.dirty = true;
   if (k === 'reciter') { if (now && !audio.paused) play(now.s, now.a); else if (now) { audio.src = src(now.s, now.a); paintPlayer(); } }
 });
 dlg.addEventListener('close', () => {
   if (!dlg.dirty) return;
   dlg.dirty = false;
-  if (view.type === 'sure') { view.a = last.a; showSurah(view.s, view.a > 1 ? view.a : 0); } else if (view.type === 'cevsen') showCevsen(+$('#jump').value); else if (view.type === 'kayitlar') marksView();
+  if (view.type === 'sure') { view.a = last.a; showSurah(view.s, view.a > 1 ? view.a : 0); } else if (view.type === 'cevsen') showCevsen(+$('#jump').value); else if (view.type === 'kayitlar') marksView(); else if (view.type === 'sayfa') showPage(view.p); else if (view.type === 'ana') home();
 });
 
 /* ---------- routing ---------- */

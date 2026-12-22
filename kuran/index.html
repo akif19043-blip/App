@@ -10,7 +10,7 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="fonts/amiri-quran.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/scheherazade-new-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -52,6 +52,9 @@
       <label><input type="checkbox" id="s-m1" data-meal="1"> Elmalılı Hamdi Yazır meali</label>
       <label><input type="checkbox" id="s-m2" data-meal="2"> Şaban Piriş meali</label>
     </fieldset>
+    <label class="row">Arapça yazı
+      <select id="s-yazi" data-set="yazi"><option value="kolay">Kolay okunan</option><option value="medine">Medine mushafı</option></select>
+    </label>
     <label class="row">Arapça yazı boyu <input type="range" id="s-arsize" data-set="arsize" min="22" max="56" step="2"></label>
     <label class="row">Meal yazı boyu <input type="range" id="s-trsize" data-set="trsize" min="15" max="28" step="1"></label>
     <p class="sample" lang="ar" dir="rtl">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِیمِ</p>

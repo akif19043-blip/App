@@ -25,7 +25,8 @@ bir fark bulursa durur.
 
 | İçerik | Kaynak |
 |---|---|
-| Arapça metin | Khaled Hosny, quran-data (Hafs, Osmânî imlâ) |
+| Arapça metin, kolay okunan yazı (varsayılan) | Tanzil Project, Simple Plain 1.1 (CC BY 3.0, `data/TANZIL.txt`) |
+| Arapça metin, Medine mushafı yazısı | Khaled Hosny, quran-data (Hafs, Osmânî imlâ) |
 | Karşılaştırma | Quran Academy ve Kral Fahd Mushaf Kompleksi nüshaları |
 | Diyanet Vakfı, Elmalılı (sadeleştirilmiş) | Tanzil.net |
 | Şaban Piriş | QuranEnc.com |
@@ -45,7 +46,7 @@ Dışarıdan sese izin vermeyen yerlerde (ör. claude.ai önizlemesi)
 klasörünü ve `ses.json` dosyasını (`data/ses.json` olarak) siteyle yayınlayın.
 Depodaki `data/ses.json` boştur; site o zaman sesi canlı çalar.
 
-Tümü [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api) üzerinden
+Kolay okunan yazı, tefsir ve Cevşen dışındaki metinler [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api) üzerinden
 indirilir. "Diyanet İşleri" meali bilerek kullanılmadı: dolaşımdaki dosyada bazı
 âyetlerin sonu eksik (ör. 2:175, 9:114, 35:7).
 
@@ -53,6 +54,6 @@ indirilir. "Diyanet İşleri" meali bilerek kullanılmadı: dolaşımdaki dosyad
 çevirileri yalnızca ticari olmayan kullanıma açar. Türkiye'de Kur'an metni yayını
 Diyanet İşleri Başkanlığı Mushafları İnceleme ve Kıraat Kurulu'nun alanına girer.
 
-Yazı tipleri (Amiri Quran, Alegreya, Alegreya Sans) SIL Open Font License
+Yazı tipleri (Scheherazade New, Alegreya, Alegreya Sans) SIL Open Font License
 altındadır. Çini pano ve simge `tools/make_art.py` ile çizilir. Yayımlanan bir
 dosya değişince `sw.js` içindeki `VERSION` artırılmalıdır.
