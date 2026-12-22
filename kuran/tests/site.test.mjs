@@ -50,6 +50,18 @@ await test('data: 114 surahs, 6236 complete verses, pages and juzs in order', ()
   for (const l of [meta.pages, meta.juzs]) for (let i = 1; i < l.length; i += 1) assert(l[i][0] > l[i - 1][0] || (l[i][0] === l[i - 1][0] && l[i][1] > l[i - 1][1]));
 });
 
+await test('data: the reading follows the vowels and joined letters', () => {
+  const ok = (s, a) => load(s)[a - 1][1];
+  assert.equal(ok(112, 4), 'Ve lem yekül lehû küfüven ehad');
+  assert.equal(ok(1, 5), 'İyyâke na’büdü ve iyyâke nestaîn');
+  assert.equal(ok(36, 58), 'Selâmün kavlem mir rabbir rahîm');      // tanwin and n into m and r
+  assert.match(ok(2, 27), /mim ba’di/);                             // n before b
+  assert.match(ok(2, 256), /kat tebeyyene/);                        // d into t
+  assert.match(ok(48, 29), /^Muhammedür resûlüllâh/);
+  assert.equal(ok(68, 1), 'Nûn vel kalemi ve mâ yesturûn');         // read apart in Hafs
+  meta.surahs.forEach((s, i) => load(i + 1).forEach((v) => assert.doesNotMatch(v[1], /,\S|\s{2}|[a-zçğışöüâîû][A-ZÇĞİÖŞÜ]/)));
+});
+
 await test('data: a commentary for every verse', () => {
   meta.surahs.forEach((s, i) => { const t = load(`tefsir/${i + 1}`); assert.equal(t.text.length, s[3]); assert(t.version && t.text.every((x) => x.trim())); });
 });
@@ -91,7 +103,7 @@ await test('deep link scrolls to the verse and is remembered', async () => {
 });
 await test('transliteration is on from the start and the show buttons work', async () => {
   await go(p, 'sure-112', '#v-112-4');
-  assert.equal(await p.textContent('#v-112-1 .ok'), 'Kul huvallâhu ehad');
+  assert.equal(await p.textContent('#v-112-1 .ok'), 'Kul hüvallâhü ehad');
   await p.click('[data-show=ok]');
   await p.waitForFunction(() => !document.querySelector('.verse .ok'));
   await p.click('[data-show=meal]');

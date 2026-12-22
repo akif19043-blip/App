@@ -32,11 +32,16 @@ bir fark bulursa durur.
 | Arapça metin, kolay okunan yazı (varsayılan) | Tanzil Project, Simple Plain 1.1 (CC BY 3.0, `data/TANZIL.txt`) |
 | Arapça metin, Medine mushafı yazısı | Khaled Hosny, quran-data (Hafs, Osmânî imlâ) |
 | Karşılaştırma | Quran Academy ve Kral Fahd Mushaf Kompleksi nüshaları |
+| Türkçe okunuş | fawazahmed0/quran-api `tur-latinalphabet1`, `tools/okunus.py` ile düzeltilir |
 | Diyanet Vakfı, Elmalılı (sadeleştirilmiş) | Tanzil.net |
 | Şaban Piriş | QuranEnc.com |
 | Ses | EveryAyah.com (canlı çalınır) |
 | Tefsir | QuranEnc.com, Muhtasar Tefsir (metin değiştirilmeden) |
 | Cevşen | github.com/alperenugus/cevsen (CC BY 4.0) |
+
+Okunuş, `tools/okunus.py` içinde Medine yazısının harekelerinden okunur ve kaynak
+buna göre düzeltilir: ü/u, uzatmalar, idgam ve iklab, duraklar, yazım hataları.
+Sonuç Arapçayla yeniden karşılaştırılır; listelenmemiş bir fark betiği durdurur.
 
 `data/tefsir/` klasörünü `tools/build_tefsir.py` QuranEnc.com'dan indirir.
 Kullanım şartı: metin değiştirilmez, kaynak ve sürüm sayfada yazar, yeni sürüm

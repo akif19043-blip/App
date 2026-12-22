@@ -7,7 +7,7 @@ build_data.py -- download, clean, cross-check and write kuran/data/.
 Writes data/<1..114>.json (one verse per line: Arabic, transliteration, then
 the
 translations in MEALS order, then the familiar Arabic spelling) and data/meta.json (surahs, page and juz
-starts), and data/TANZIL.txt (Tanzil's notice). The Arabic text is never edited by hand: it is taken from Khaled
+starts), and data/TANZIL.txt (Tanzil's notice). The transliteration is corrected from the Arabic by okunus.py. The Arabic text is never edited by hand: it is taken from Khaled
 Hosny's quran-data (the author of the Amiri Quran font we ship) and compared,
 verse by verse, with two other editions. Any difference that is not listed in
 AR_FIXES or EDITION2_SLIPS stops the build.
@@ -23,6 +23,8 @@ import re
 import sys
 import unicodedata as ud
 import urllib.request
+
+import okunus as reading
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
 BASE = 'https://raw.githubusercontent.com/fawazahmed0/quran-api/1/'
@@ -314,6 +316,7 @@ def main():
             d[s, a] = d[s, a].replace(old, new)
     ok[19, 80] = ok[19, 80].split('.Ve onun')[0]
     ok = {k: okunus(t) for k, t in ok.items()}
+    ok = reading.correct(ar, ok, edition('tur-latinalphabet'))
     odd = [(k, t) for k, t in ok.items() if re.search(r"[^a-zâîûçğışöüA-ZÂÎÛÇĞİŞÖÜ’', .;:\-]", t)]
     if odd:
         sys.exit('odd characters in transliteration: %r' % odd[:10])
