@@ -50,6 +50,14 @@ await test('data: 114 surahs, 6236 complete verses, pages and juzs in order', ()
   for (const l of [meta.pages, meta.juzs]) for (let i = 1; i < l.length; i += 1) assert(l[i][0] > l[i - 1][0] || (l[i][0] === l[i - 1][0] && l[i][1] > l[i - 1][1]));
 });
 
+await test('data: Cevşen has 100 babs and the closing prayer', () => {
+  const { babs, refrain } = load('cevsen');
+  assert.equal(babs.length, 101); assert.equal(refrain.length, 3);
+  assert.deepEqual(babs.map((b) => b.length).map((n, i) => (n === 10 ? 0 : [i + 1, n])).filter(Boolean), [[1, 11], [9, 11], [24, 11], [73, 9], [86, 9], [101, 8]]);
+  assert([...babs.flat(), ...refrain].every((r) => r.length === 3 && r.every((t) => t.trim() === t && t)));
+  assert.deepEqual(load('ses'), {}, 'the repository streams its audio');
+});
+
 // ---- desktop ----
 const p = await open();
 await test('home lists every surah, filters, and shows juzs', async () => {
@@ -157,6 +165,46 @@ await test('recitation: basmala first, then moves on and stops at the end', asyn
   await p.click('#p-close');
   assert.equal(await p.isHidden('#player'), true);
 });
+await test('recitation bundled with the page: no outside sound, clear word when a surah is missing', async () => {
+  asked = [];
+  const q = await open();
+  const cut = (n) => Object.fromEntries([...Array(n)].map((_, i) => [i + 1, [i * wav.length, (i + 1) * wav.length]]));
+  await q.context().route('**/data/ses.json', (x) => x.fulfill({ json: { reciter: 'Husary_128kbps', surahs: { 1: cut(1), 112: cut(4) } } }));
+  await q.context().route('**/ses/*.mp3', (x) => x.fulfill({ contentType: 'audio/mpeg', body: Buffer.concat(Array(4).fill(wav)) }));
+  await go(q, 'sure-112', '#play-all'); await q.click('#play-all');
+  await q.waitForSelector('#v-112-1.on-air');
+  await q.waitForSelector('#v-112-4.on-air', { timeout: 15000 });
+  await q.waitForFunction(() => document.querySelector('#p-toggle').getAttribute('aria-label') === 'Çal');
+  assert.match(await q.textContent('#p-where'), /İhlâs 4.*Husarî/s);
+  await q.click('#p-toggle');
+  await q.waitForFunction(() => document.querySelector('#p-toggle').getAttribute('aria-label') === 'Duraklat');
+  await go(q, 'sure-4', '#play-all'); await q.click('#play-all');
+  assert.match(await q.textContent('#toast'), /önizlemede yok/);
+  assert.deepEqual(asked.filter((f) => f !== '001001.mp3'), []);
+  assert.equal(asked.length, 0);
+  await q.context().close();
+});
+await test('Cevşen: all babs, refrains, jump, show buttons, remembered place', async () => {
+  await go(p, 'ana', '#list li'); await p.click('nav [data-nav=cevsen]');
+  await p.waitForSelector('#b-101');
+  assert.equal(await p.locator('.bab').count(), 101);
+  assert.equal(await p.locator('.refrain').count(), 100);
+  for (const [n, w] of [[30, 'hallisnâ'], [31, 'ecirnâ'], [61, 'neccinâ'], [91, 'hallisnâ']]) assert.match(await p.textContent(`#b-${n} .refrain`), new RegExp(w));
+  await shot(p, 'cevsen');
+  await p.selectOption('#jump', '57');
+  await p.waitForFunction(() => { const t = document.querySelector('#b-57').getBoundingClientRect().top; return t > 0 && t < 200; });
+  await shot(p, 'cevsen-57');
+  await p.click('[data-show=ar]');
+  assert.equal(await p.locator('.bab .ar').count(), 0);
+  await p.waitForTimeout(400);
+  assert.equal(await p.inputValue('#jump'), '57');
+  assert(await p.evaluate(() => { const y = document.querySelector('#b-57').getBoundingClientRect().top; return y > 0 && y < 200; }), 'the place moved');
+  await p.click('[data-show=ar]');
+  await go(p, 'ana', '#list li'); await go(p, 'cevsen', '#b-1');
+  assert.match(await p.textContent('.acts .solid'), /57\. bab/);
+  await go(p, 'cevsen-101', '#b-101');
+  assert.equal(await p.inputValue('#jump'), '101');
+});
 await test('about page and unknown address', async () => {
   await go(p, 'hakkinda', '.prose'); await shot(p, 'about');
   await go(p, 'sure-999', '#list li');
@@ -175,7 +223,7 @@ await test('works offline after the first visit', async () => {
 // ---- phone, dark ----
 await test('phone: nothing wider than the screen', async () => {
   const m = await open({ viewport: { width: 360, height: 740 }, colorScheme: 'dark', hasTouch: true, deviceScaleFactor: 2 });
-  for (const [h, sel] of [['ana', '#list li'], ['sure-2-282', '#v-2-282.target'], ['sayfa-50', '.w'], ['ara', '#q'], ['hakkinda', '.prose']]) {
+  for (const [h, sel] of [['ana', '#list li'], ['sure-2-282', '#v-2-282.target'], ['sayfa-50', '.w'], ['ara', '#q'], ['cevsen-34', '#b-34'], ['hakkinda', '.prose']]) {
     await go(m, h, sel); await fits(m, h); await shot(m, 'phone-' + h);
   }
   await go(m, 'sayfa-1', '[data-pick=j]');

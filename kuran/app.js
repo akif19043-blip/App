@@ -1,5 +1,5 @@
 // Kur'an-ı Kerim reader. Plain script, no build step, no dependencies.
-// Views are chosen by the hash: #ana, #sure-2, #sure-2-255, #sayfa-42, #ara, #kayitlar, #hakkinda
+// Views are chosen by the hash: #ana, #sure-2, #sure-2-255, #sayfa-42, #cevsen, #cevsen-34, #ara, #kayitlar, #hakkinda
 {
 const $ = (s, el = document) => el.querySelector(s);
 const main = $('#main');
@@ -46,12 +46,12 @@ function applySettings() {
 }
 
 let toastTimer;
-function toast(t) {
+function toast(t, ms = 2600) {
   const el = $('#toast');
   el.textContent = t;
   el.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+  toastTimer = setTimeout(() => el.classList.remove('on'), ms);
 }
 
 /* ---------- data ---------- */
@@ -67,6 +67,8 @@ function surah(n) {                 // rows: [arabic, transliteration, ...meals]
   if (!cache.has(n)) cache.set(n, getJSON(`data/${n}.json`).catch((e) => { cache.delete(n); throw e; }));
   return cache.get(n);
 }
+let CEVSEN;                         // { refrain: [3 rows], babs: [100 babs and the closing prayer] }
+const cevsen = async () => (CEVSEN ??= await getJSON('data/cevsen.json'));
 const name = (s) => META.surahs[s - 1][0];
 const count = (s) => META.surahs[s - 1][3];
 const before = (x, y) => x[0] < y[0] || (x[0] === y[0] && x[1] <= y[1]);
@@ -151,7 +153,7 @@ async function home() {
       <form id="quick" role="search"><label class="vh" for="q-home">Kur'an'da ara</label>
         <input id="q-home" type="search" placeholder="Sûre, âyet (2:255) ya da kelime" autocomplete="off" enterkeyhint="search"><button>Ara</button></form>
       <p class="go"><a class="solid" href="${cont ? cont.href : '#sure-1'}">${esc(cont ? cont.text : 'Fâtiha ile başla')}</a>
-      <a href="#sayfa-${last?.view === 'sayfa' ? last.p : 1}">Mushaf sayfaları</a></p>
+      <a href="#sayfa-${last?.view === 'sayfa' ? last.p : 1}">Mushaf sayfaları</a> <a href="#cevsen">Cevşen</a></p>
     </div>
     <img src="img/cini.svg" alt="Lale, karanfil ve sümbüllü İznik çinisi pano" width="640" height="760">
   </div></section>
@@ -188,6 +190,21 @@ async function home() {
   $('#quick').onsubmit = (e) => { e.preventDefault(); query = $('#q-home').value; location.hash = 'ara'; };
 }
 
+const showButtons = () => `<div class="show" role="group" aria-label="Metinde göster">${[['ar', 'Arapça', set.ar], ['ok', 'Okunuş', set.ok], ['meal', 'Meal', set.meals.length > 0]]
+  .map(([k, t, on]) => `<button type="button" data-show="${k}" aria-pressed="${on}">${t}</button>`).join('')}</div>`;
+function bindShow(redraw) {
+  main.querySelectorAll('[data-show]').forEach((b) => {
+    b.onclick = async () => {
+      const k = b.dataset.show;
+      if (k !== 'meal') set[k] = !set[k];
+      else if (set.meals.length) { set.lastMeals = set.meals; set.meals = []; } else set.meals = set.lastMeals?.length ? set.lastMeals : [0];
+      write('settings', set);
+      await redraw();
+      $(`[data-show="${k}"]`).focus({ preventScroll: true });
+    };
+  });
+}
+
 async function showSurah(s, a) {
   const [n, meaning, ar, c, place] = META.surahs[s - 1];
   document.title = `${n} sûresi | Kur'an-ı Kerim`;
@@ -202,8 +219,7 @@ async function showSurah(s, a) {
     <div class="acts"><button type="button" class="solid" id="play-all">${ICON.play} Sûreyi dinle</button>
       <a href="#sayfa-${p}">Mushaf sayfası ${p}</a>
       <label class="jump">Âyet <select id="jump">${rows.map((_, i) => `<option>${i + 1}</option>`).join('')}</select></label>
-      <div class="show" role="group" aria-label="Âyetlerde göster">${[['ar', 'Arapça', set.ar], ['ok', 'Okunuş', set.ok], ['meal', 'Meal', set.meals.length > 0]]
-        .map(([k, t, on]) => `<button type="button" data-show="${k}" aria-pressed="${on}">${t}</button>`).join('')}</div></div>
+      ${showButtons()}</div>
   </div></section>
   <div class="in reader">
     ${s !== 1 && s !== 9 ? `<p class="basmala" lang="ar" dir="rtl">${BASMALA}</p>` : ''}
@@ -212,17 +228,7 @@ async function showSurah(s, a) {
     <nav class="near" aria-label="Komşu sûreler">${near(s - 1, 'Önceki')}${near(s + 1, 'Sonraki')}</nav>
   </div>`;
   $('#play-all').onclick = () => play(s, 1, true);
-  main.querySelectorAll('[data-show]').forEach((b) => {
-    b.onclick = async () => {
-      const k = b.dataset.show;
-      if (k !== 'meal') set[k] = !set[k];
-      else if (set.meals.length) { set.lastMeals = set.meals; set.meals = []; } else set.meals = set.lastMeals?.length ? set.lastMeals : [0];
-      write('settings', set);
-      await showSurah(s, 0);
-      scrollTo(0, 0);
-      $(`[data-show="${k}"]`).focus({ preventScroll: true });
-    };
-  });
+  bindShow(async () => { await showSurah(s, 0); scrollTo(0, 0); });
   $('#jump').onchange = (e) => { location.hash = `sure-${s}-${e.target.value}`; };
   if (a) focusVerse(s, a);
   else remember({ view: 'sure', s, a: 1 });
@@ -256,6 +262,49 @@ function watchVerses() {            // remembers the verse at the top of the scr
     if (j && document.activeElement !== j) j.value = a;
   }, { rootMargin: '-90px 0px -75% 0px' });
   main.querySelectorAll('.verse').forEach((v) => seen.observe(v));
+}
+
+let babWatch;
+async function showCevsen(n) {
+  document.title = 'Cevşen-i Kebir | Kur\'an-ı Kerim';
+  const { babs, refrain } = await cevsen();
+  if (view.type !== 'cevsen') return;
+  const at = read('cevsen', 0);
+  const lines = ([ar, ok, tr]) => `${set.ar ? `<p class="ar" lang="ar" dir="rtl">${esc(ar)}</p>` : ''}
+    <div>${set.ok ? `<p class="ok">${esc(ok)}</p>` : ''}${set.meals.length ? `<p class="meal">${esc(tr)}</p>` : ''}</div>`;
+  const title = (i) => (i < 100 ? `${i + 1}. bab` : 'Kapanış duası');
+  main.innerHTML = `
+  <section class="head"><div class="in">
+    <div><h1>Cevşen-i Kebir</h1><p>100 babdan oluşan dua; her babın sonunda “Sübhâneke…” okunur.</p></div>
+    <p class="big" lang="ar" dir="rtl">الجوشن الكبير</p>
+    <div class="acts">${!n && at > 1 ? `<a class="solid" href="#cevsen-${at}">Kaldığın yer: ${title(at - 1)}</a>` : ''}
+      <label class="jump">Bab <select id="jump">${babs.map((_, i) => `<option value="${i + 1}">${i < 100 ? i + 1 : 'Kapanış'}</option>`).join('')}</select></label>
+      ${showButtons()}</div>
+  </div></section>
+  <div class="in reader cevsen">
+    ${!set.ar && !set.ok && !set.meals.length ? '<p class="note">Yukarıdan Arapça, okunuş ya da mealden en az birini açın.</p>' : ''}
+    ${babs.map((b, i) => `<section class="bab" id="b-${i + 1}" data-bab="${i + 1}"><h2>${title(i)}</h2>
+      <ol>${b.map((r) => `<li>${lines(r)}</li>`).join('')}</ol>
+      ${i < 100 ? `<div class="refrain">${lines(refrain[Math.floor(i / 30) % 3])}</div>` : ''}</section>`).join('')}
+  </div>`;
+  bindShow(async () => { const now = +$('#jump').value; await showCevsen(now); });
+  const jump = $('#jump');
+  jump.onchange = () => { if (location.hash === `#cevsen-${jump.value}`) focusBab(jump.value); else location.hash = `cevsen-${jump.value}`; };
+  if (n) focusBab(n);
+  const onScreen = new Set();
+  babWatch = new IntersectionObserver((es) => {
+    es.forEach((x) => onScreen[x.isIntersecting ? 'add' : 'delete'](+x.target.dataset.bab));
+    if (!onScreen.size || view.type !== 'cevsen') return;
+    const top = Math.min(...onScreen);
+    if (document.activeElement !== jump) jump.value = top;
+    if (scrollY > 200) write('cevsen', top);
+  }, { rootMargin: '-90px 0px -75% 0px' });
+  main.querySelectorAll('.bab').forEach((b) => babWatch.observe(b));
+}
+function focusBab(n) {
+  document.getElementById(`b-${n}`).scrollIntoView({ block: 'start', behavior: 'instant' });
+  $('#jump').value = n;
+  write('cevsen', +n);
 }
 
 async function showPage(p) {
@@ -450,6 +499,9 @@ function about() {
     <p>Diyanet Vakfı ve Elmalılı Hamdi Yazır (sadeleştirilmiş) mealleri Tanzil.net, Şaban Piriş meali QuranEnc.com kaynaklıdır. Mealler çeviridir; Kur'an'ın kendisi yerine geçmez. Telif hakları sahiplerine aittir.</p>
     <h2>Okunuş</h2>
     <p>Latin harfleri Arapça sesleri tam karşılamaz. Okunuş yalnızca yardımcıdır; doğru telaffuz için kıraati dinleyin.</p>
+    <h2>Cevşen</h2>
+    <p>Cevşen Kur'an'dan bir bölüm değil, Hz. Peygamber'e nispet edilen bir duadır; rivayetin sıhhati konusunda âlimler farklı görüştedir. Metin, Türkiye'de yaygın olan (Risale-i Nur geleneğindeki) tertiptedir; bu tertipte bulunan kapanış duası da eklendi.</p>
+    <p>Arapça, okunuş ve meal <a href="https://github.com/alperenugus/cevsen">alperenugus/cevsen</a> veri setinden (CC BY 4.0) alındı; okunuştaki yazım hataları düzeltildi. 100 babın Arapçası, fasiharapca.com'da yayınlanan metinle harf harf karşılaştırıldı: isimler aynı, yalnızca 37. ve 47. bablarda ikişer ismin sırası farklı. Bu denetim de yazılımla yapıldı.</p>
     <h2>Mushaf sayfaları</h2>
     <p>Sayfa sınırları 604 sayfalık Medine mushafıyla aynıdır; satır düzeni ekran genişliğine göre değişir.</p>
     <h2>Ses</h2>
@@ -465,10 +517,20 @@ const ahead = new Audio();
 ahead.preload = 'auto';
 let now = null;                     // {s, a, basmala}
 let repeat = false;
+// Recitations bundled with the site (tools/pack_audio.py), for hosts that block outside sound.
+// Empty on a normal host: every verse then streams from everyayah.com.
+let PACK = {};
+const packed = new Map();           // surah -> Promise<Blob>
+const SILENCE = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+let clip = '';                      // blob address of the verse being played
+let waiting = false;                // a bundled verse is still loading
+const voice = () => RECITERS[PACK.reciter ?? set.reciter];
 const src = (s, a) => `https://everyayah.com/data/${set.reciter}/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`;
 
 function play(s, a, withBasmala) {
+  if (PACK.surahs && !PACK.surahs[s]?.[a]) return toast('Bu sûrenin sesi önizlemede yok. Fâtiha, Yâsîn, Mülk ve Amme cüzü gibi çok okunanlar dinlenebilir.', 5000);
   now = { s, a, basmala: !!withBasmala && a === 1 && s !== 1 && s !== 9 };
+  if (PACK.surahs) return playPacked(now.basmala ? [1, 1] : [s, a]);
   audio.src = now.basmala ? src(1, 1) : src(s, a);
   audio.play().catch((e) => { if (e.name === 'NotAllowedError') paintPlayer(); });
   const n = now.basmala ? [s, a] : step(s, a, 1);
@@ -476,13 +538,37 @@ function play(s, a, withBasmala) {
   paintPlayer();
   paintPlaying(true);
 }
+async function playPacked([s, a]) {
+  const mine = now;
+  waiting = true;
+  // Phones only allow sound that starts inside the tap, so start with silence and swap the verse in.
+  audio.src = SILENCE;
+  audio.play().catch(() => {});
+  paintPlayer();
+  paintPlaying(true);
+  try {
+    if (!packed.has(s)) packed.set(s, fetch(`ses/${s}.mp3`).then((r) => { if (!r.ok) throw new Error(`ses/${s}.mp3 ${r.status}`); return r.blob(); }));
+    const all = await packed.get(s);
+    if (now !== mine) return;
+    waiting = false;
+    URL.revokeObjectURL(clip);
+    clip = URL.createObjectURL(all.slice(...PACK.surahs[s][a], 'audio/mpeg'));
+    audio.src = clip;
+    await audio.play();
+  } catch (e) {
+    if (e.name === 'AbortError' || now !== mine) return;
+    waiting = false;
+    if (e.name !== 'NotAllowedError') { packed.delete(s); toast('Ses yüklenemedi. İnternet bağlantınızı denetleyin.'); }
+    paintPlayer();
+  }
+}
 function skip(d) {
   if (!now) return;
   const n = step(now.s, now.a, d);
   if (n) play(n[0], n[1], d > 0);
 }
 audio.onended = () => {
-  if (!now) return;
+  if (!now || waiting) return;
   if (now.basmala) return play(now.s, now.a);
   if (repeat) return play(now.s, now.a);
   // Reading by surah ends with the surah; reading by page carries on.
@@ -490,21 +576,22 @@ audio.onended = () => {
   skip(1);
 };
 audio.onplay = audio.onpause = () => paintPlayer();
-audio.onerror = () => { if (now) { toast('Ses yüklenemedi. İnternet bağlantınızı denetleyin.'); paintPlayer(); } };
+audio.onerror = () => { if (now && !waiting) { toast('Ses yüklenemedi. İnternet bağlantınızı denetleyin.'); paintPlayer(); } };
 
 function paintPlayer() {
   $('#player').hidden = !now;
   document.body.classList.toggle('playing', !!now);
   if (!now) return;
   const b = $('#p-toggle');
-  b.innerHTML = audio.paused ? ICON.play : ICON.pause;
-  b.setAttribute('aria-label', audio.paused ? 'Çal' : 'Duraklat');
+  const idle = audio.paused && !waiting;
+  b.innerHTML = idle ? ICON.play : ICON.pause;
+  b.setAttribute('aria-label', idle ? 'Çal' : 'Duraklat');
   const w = $('#p-where');
   w.href = `#sure-${now.s}-${now.a}`;
-  w.innerHTML = `<b>${esc(name(now.s))} ${now.a}</b><small>${esc(RECITERS[set.reciter])}</small>`;
+  w.innerHTML = `<b>${esc(name(now.s))} ${now.a}</b><small>${esc(voice())}</small>`;
   $('#p-repeat').setAttribute('aria-pressed', repeat);
   if ('mediaSession' in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: `${name(now.s)} sûresi, ${now.a}. âyet`, artist: RECITERS[set.reciter], album: "Kur'an-ı Kerim" });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: `${name(now.s)} sûresi, ${now.a}. âyet`, artist: voice(), album: "Kur'an-ı Kerim" });
   }
 }
 function paintPlaying(follow) {
@@ -519,11 +606,11 @@ function paintPlaying(follow) {
     }
   } else if (follow && view.type === 'sayfa') location.hash = 'sayfa-' + pageOf(now.s, now.a);
 }
-$('#p-toggle').onclick = () => { if (audio.error || audio.ended) play(now.s, now.a); else if (audio.paused) audio.play().catch(() => {}); else audio.pause(); };
+$('#p-toggle').onclick = () => { if (waiting) { waiting = false; now = { ...now }; audio.pause(); paintPlayer(); } else if (audio.error || audio.ended || audio.src === SILENCE) play(now.s, now.a); else if (audio.paused) audio.play().catch(() => {}); else audio.pause(); };
 $('#p-prev').onclick = () => skip(-1);
 $('#p-next').onclick = () => skip(1);
 $('#p-repeat').onclick = () => { repeat = !repeat; paintPlayer(); };
-$('#p-close').onclick = () => { now = null; audio.pause(); audio.removeAttribute('src'); paintPlayer(); paintPlaying(); };
+$('#p-close').onclick = () => { now = null; waiting = false; audio.pause(); audio.removeAttribute('src'); paintPlayer(); paintPlaying(); };
 if ('mediaSession' in navigator) {
   const on = (k, f) => { try { navigator.mediaSession.setActionHandler(k, f); } catch { /* not supported */ } };
   on('previoustrack', () => skip(-1));
@@ -584,6 +671,8 @@ $('#s-reciter').innerHTML = Object.entries(RECITERS).map(([k, v]) => `<option va
 $('#open-settings').onclick = () => {
   dlg.querySelectorAll('[data-set]').forEach((el) => { if (el.type === 'checkbox') el.checked = set[el.dataset.set]; else el.value = set[el.dataset.set]; });
   dlg.querySelectorAll('[data-meal]').forEach((el) => { el.checked = set.meals.includes(+el.dataset.meal); });
+  $('#s-reciter').disabled = !!PACK.surahs;
+  if (PACK.reciter) $('#s-reciter').value = PACK.reciter;
   dlg.showModal();
 };
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
@@ -599,27 +688,31 @@ dlg.addEventListener('input', (e) => {
 dlg.addEventListener('close', () => {
   if (!dlg.dirty) return;
   dlg.dirty = false;
-  if (view.type === 'sure') { view.a = last.a; showSurah(view.s, view.a > 1 ? view.a : 0); } else if (view.type === 'kayitlar') marksView();
+  if (view.type === 'sure') { view.a = last.a; showSurah(view.s, view.a > 1 ? view.a : 0); } else if (view.type === 'cevsen') showCevsen(+$('#jump').value); else if (view.type === 'kayitlar') marksView();
 });
 
 /* ---------- routing ---------- */
 
 async function route() {
-  const h = location.hash.slice(1), m = h.match(/^(sure|sayfa)-(\d+)(?:-(\d+))?$/);
+  const h = location.hash.slice(1), m = h.match(/^(sure|sayfa|cevsen)-(\d+)(?:-(\d+))?$/);
   if (h === 'main') return;         // the skip link
   const n = m && +m[2], a = m && +(m[3] || 0);
   const was = view;
   if (m && m[1] === 'sure' && n >= 1 && n <= 114) view = { type: 'sure', s: n, a: a <= count(n) ? a : 0 };
   else if (m && m[1] === 'sayfa' && n >= 1 && n <= 604) view = { type: 'sayfa', p: n };
+  else if (h === 'cevsen' || (m && m[1] === 'cevsen' && n >= 1 && n <= 101)) view = { type: 'cevsen', n: n || 0 };
   else view = { type: ['ara', 'kayitlar', 'hakkinda'].includes(h) ? h : 'ana' };
   document.querySelectorAll('[data-nav]').forEach((x) => x.toggleAttribute('aria-current', x.dataset.nav === view.type));
   document.body.dataset.view = view.type;
   if (view.type === 'sure' && was.type === 'sure' && was.s === view.s && view.a && $('.verse')) return focusVerse(view.s, view.a);
+  if (view.type === 'cevsen' && was.type === 'cevsen' && view.n && $('.bab')) return focusBab(view.n);
   seen?.disconnect();
+  babWatch?.disconnect();
   if (!(view.type === 'sure' && view.a)) scrollTo(0, 0);
   try {
     if (view.type === 'sure') await showSurah(view.s, view.a);
     else if (view.type === 'sayfa') await showPage(view.p);
+    else if (view.type === 'cevsen') await showCevsen(view.n);
     else if (view.type === 'ara') searchView();
     else if (view.type === 'kayitlar') await marksView();
     else if (view.type === 'hakkinda') about();
@@ -637,6 +730,7 @@ applySettings();
     main.innerHTML = '<p class="loading">Site verisi yüklenemedi. Bağlantınızı denetleyip sayfayı yenileyin.</p>';
     return;
   }
+  PACK = await getJSON('data/ses.json').catch(() => ({}));
   addEventListener('hashchange', route);
   route();
 })();

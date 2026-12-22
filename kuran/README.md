@@ -11,6 +11,7 @@ node kuran/tests/site.test.mjs           # tarayıcı testleri (playwright gerek
 
 - **Sûre görünümü**: âyet âyet okuma, dinleme, kaydetme, kopyalama
 - **Mushaf görünümü**: 604 sayfa; âyete dokununca meali açılır, ok tuşu ya da kaydırmayla sayfa çevrilir
+- **Cevşen**: 100 bab ve kapanış duası; Arapça, okunuş, meal
 - **Arama**: `2:255`, `bakara 255`, `yasin`, `sabir` / `sabır`, `العالمين`
 - **Kaldığın yer, kayıtlar, ayarlar** tarayıcıda saklanır; hesap yoktur
 - Bir kez açılan sûreler çevrimdışı da okunur
@@ -28,6 +29,15 @@ bir fark bulursa durur.
 | Diyanet Vakfı, Elmalılı (sadeleştirilmiş) | Tanzil.net |
 | Şaban Piriş | QuranEnc.com |
 | Ses | EveryAyah.com (canlı çalınır) |
+| Cevşen | github.com/alperenugus/cevsen (CC BY 4.0) |
+
+`data/cevsen.json` dosyasını `tools/build_cevsen.py` üretir; okunuşu harekeli
+Arapçayla ses ses karşılaştırır, listelenmemiş bir fark bulursa durur.
+
+Dışarıdan sese izin vermeyen yerlerde (ör. claude.ai önizlemesi)
+`tools/pack_audio.py` çok okunan sûrelerin sesini paketler: çıkan `ses/`
+klasörünü ve `ses.json` dosyasını (`data/ses.json` olarak) siteyle yayınlayın.
+Depodaki `data/ses.json` boştur; site o zaman sesi canlı çalar.
 
 Tümü [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api) üzerinden
 indirilir. "Diyanet İşleri" meali bilerek kullanılmadı: dolaşımdaki dosyada bazı
