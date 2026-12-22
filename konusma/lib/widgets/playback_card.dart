@@ -7,9 +7,17 @@ String formatDuration(Duration d) =>
 
 /// Son kaydı dinlemek için oynat/duraklat düğmesi ve konum çubuğu.
 class PlaybackCard extends StatelessWidget {
-  const PlaybackCard({super.key, required this.player, required this.length});
+  const PlaybackCard({
+    super.key,
+    required this.player,
+    required this.length,
+    required this.onPlay,
+  });
 
   final SpeechPlayer player;
+
+  /// Çalmaya başlamadan önce; örnek okumayı susturmak için.
+  final VoidCallback onPlay;
 
   /// Kaydın süresi. Oynatıcıdan sorulmaz: tarayıcı kayıtlarında süre bilgisi
   /// dosyada bulunmuyor.
@@ -31,7 +39,12 @@ class PlaybackCard extends StatelessWidget {
                   iconSize: 40,
                   tooltip: playing ? 'Duraklat' : 'Dinle',
                   icon: Icon(playing ? Icons.pause_circle : Icons.play_circle),
-                  onPressed: playing ? player.pause : player.play,
+                  onPressed: playing
+                      ? player.pause
+                      : () {
+                          onPlay();
+                          player.play();
+                        },
                 );
               },
             ),
