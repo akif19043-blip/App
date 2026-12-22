@@ -48,7 +48,9 @@ Kullanım şartı: metin değiştirilmez, kaynak ve sürüm sayfada yazar, yeni 
 çıkınca betik yeniden çalıştırılır.
 
 `data/cevsen.json` dosyasını `tools/build_cevsen.py` üretir; okunuşu harekeli
-Arapçayla ses ses karşılaştırır, listelenmemiş bir fark bulursa durur.
+Arapçayla ses ses karşılaştırır, listelenmemiş bir fark bulursa durur. Birleşen
+harfler ve ü / u ayrımı Kur'an'daki gibi yazılır (`Yâ Mel lehü'l-mülkü`); yalnızca
+Mukîm, Musavvir, Muhît gibi bilinen isimler alışılmış `u` ile kalır.
 
 Dışarıdan sese izin vermeyen yerlerde (ör. claude.ai önizlemesi)
 `tools/pack_audio.py` çok okunan sûrelerin sesini paketler: çıkan `ses/`

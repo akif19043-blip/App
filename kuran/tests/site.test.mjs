@@ -71,6 +71,13 @@ await test('data: Cevşen has 100 babs and the closing prayer', () => {
   assert.equal(babs.length, 101); assert.equal(refrain.length, 3);
   assert.deepEqual(babs.map((b) => b.length).map((n, i) => (n === 10 ? 0 : [i + 1, n])).filter(Boolean), [[1, 11], [9, 11], [24, 11], [73, 9], [86, 9], [101, 8]]);
   assert([...babs.flat(), ...refrain].every((r) => r.length === 3 && r.every((t) => t.trim() === t && t)));
+  const ok = (b, i) => babs[b - 1][i - 1][1];
+  assert.equal(ok(50, 10), 'Ve lem yekül lehû küfüven ehad');
+  assert.equal(ok(4, 2), "Yâ Mel lehü'l-mülkü ve'l-celâl");
+  assert.equal(ok(94, 1), 'Yâ Hayra zâkiriv ve mezkûr');
+  assert.equal(ok(73, 1), 'Yâ Men hüve ehadüm bilâ dıdd');
+  assert.equal(ok(1, 10), 'Yâ Mukîm');
+  for (const [, t] of babs.flat()) assert.doesNotMatch(t, /n [lrmyvb]|nb/, t);      // every n melts into these
   assert.deepEqual(load('ses'), {}, 'the repository streams its audio');
 });
 

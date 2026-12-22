@@ -12,7 +12,9 @@ pairs (bab 37 and 47) stand in a different order.
 The transliteration came from a scan and had many slips, so it is checked
 sound by sound against the vowelled Arabic: consonants and vowel lengths are
 corrected from the Arabic, and any other difference that is not in AS_IS
-stops the build.
+stops the build. finish() then writes every line, the closing prayer too, the
+way okunus.py writes the Qur'an: ü / u by the letter, and joined letters as
+they are read ("yekül lehû").
 """
 
 import json
@@ -21,7 +23,13 @@ import re
 import sys
 import unicodedata as ud
 
+import okunus as reading
+
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'cevsen.json')
+
+# Words of the closing prayer the source writes as stops: the comma shows it, as in the Qur'an.
+STOPS = ["seyekfîkehumullâh", "ahsaytehû aleyk", "sivâk", "halkık", "ve'l-emvât", "tenâm", "ve'l-ins", "şeyâtîn", "zelzelete'l-ard",
+         "haşyetih", "cevârih", "sâire'l-âfât", "râhimîn", "ecmaîn"]
 
 AR_FIXES = {
     (21, 1): [('\u0645\u0627\u064e\u0653\u0626', '\u0645\u064e\u0653\u0627\u0626')],     # the fatha was typed on the alef
@@ -58,7 +66,11 @@ FORCED = {
 # Right as written; the reader below just does not follow these spellings.
 AS_IS = {(1, 1), (1, 2), (9, 1), (11, 7), (11, 8), (21, 1), (31, 6), (53, 3), (55, 4), (55, 5), (61, 5),
          (71, 2), (79, 4), (97, 5), *((90, i) for i in range(1, 11))}
-CLOSING = [('kudsi ke', 'kudsike'), ('lâ ilahe', 'lâ ilâhe'), ('lâ uhsi ', 'lâ uhsî '), ('şânenâ', "şe'nenâ")]
+CLOSING = [('kudsi ke', 'kudsike'), ('lâ ilahe', 'lâ ilâhe'), ('lâ uhsi ', 'lâ uhsî '), ('şânenâ', "şe'nenâ"),
+           ("Ve âfinâ ve'fu", "Ve âfinâ va'fu"), ("edhilnâ'l", "edhilne'l"), ('Ğ', 'G'), ('tusallîye', 'tusalliye'),
+           ('Muhammedin, Bis', 'Muhammed, Bis'), ('Yâ Rahman,', 'Yâ Rahmân,'), ('takdîye havâicenâ', 'takdiye havâyicenâ'),
+           ('tuhtime', 'tahtime'), ('teczîye', 'tecziye'), ('ruknike\'l-lezî', "ruknike'llezî"), ('tahfaznâ', 'tahfazanâ'),
+           ("terzuknâ's", "terzukane's"), ('Said en-Nursî', "Sa'îdi'n-Nûrsî")]
 TR_FIXES = {(41, 6): [('bütün Ey mahlûkatı', 'bütün mahlûkatı')], (46, 7): [('Koruyucu ,', 'Koruyucu,')],
             (101, 2): [('bağışlayan Gafur', 'bağışlayan Gaffâr!')]}
 
@@ -74,8 +86,9 @@ LONG = dict(a='â', e='â', ı='î', i='î', u='û', ü='û')
 problems = []
 
 
-def arabic_sounds(text):
-    """['y', 'AA', ...]: consonants, A/I/U short, AA/II/UU long, with Arabic pausal endings."""
+def arabic_sounds(text, letters=None, at=None):
+    """['y', 'AA', ...]: consonants, A/I/U short, AA/II/UU long, with Arabic pausal endings.
+    letters and at, when given, receive the letters and the letter each sound comes from."""
     line = []
     for c in ud.normalize('NFKD', text.replace('\u06ea', '').replace('\u0653', '')):
         if ud.category(c) == 'Lo':
@@ -87,7 +100,11 @@ def arabic_sounds(text):
     first, line = line[0], [x for x in line if x]
     first[2] = True
     out = []
+    at = [] if at is None else at
+    if letters is not None:
+        letters += line
     for i, (c, marks, starts) in enumerate(line):
+        at += [i - 1] * (len(out) - len(at))
         nxt = line[i + 1] if i + 1 < len(line) else None
         prev = out[-1] if out else ''
         vowel = next((SHORT[m] for m in marks if m in SHORT), None)
@@ -131,6 +148,7 @@ def arabic_sounds(text):
                 out.append('AA')
         elif vowel and nxt:
             out.append(vowel)
+    at += [len(line) - 1] * (len(out) - len(at))
     return out
 
 
@@ -194,6 +212,60 @@ def polish(arabic, text):
     return text
 
 
+THICK = 'خصضطظغق'
+
+
+def vowel_of(line, i, sound):
+    """u or ü, ı or i, by the letter that carries the vowel and the one that closes its syllable."""
+    c, marks, starts = line[i]
+    c = '' if HAMZA in marks or c in 'اء' else c
+    nxt = line[i + 1] if i + 1 < len(line) else ['', (), True]
+    closed = not nxt[2] and nxt[0] in THICK and (SUKUN in nxt[1] or i + 2 == len(line))
+    if sound == 'I':
+        if c and c in THICK or closed and nxt[0] == 'ق':
+            return 'ı'
+        return '' if closed else 'i'            # Rıdvân, İsmet, hallisnâ: left as written
+    if starts and c == 'م' and (nxt[0] in THICK + 'حع' or (nxt[0] == 'و' and HAMZA in nxt[1])
+                                and i + 2 < len(line) and line[i + 2][0] in THICK):
+        return 'u'                              # Mukîm, Musavvir, Mu'îd, Muahhir: as the names are known
+    closed = closed or (not nxt[2] and nxt[0] == 'ح' and SUKUN in nxt[1])
+    return 'u' if c and c in THICK + 'حعر' or closed else 'ü'
+
+
+def joins(line, i, tanwin):
+    """What the n of a word melts into before the next letter, or ''."""
+    j = i + 1
+    while j < len(line) and tanwin and not line[j][2]:
+        j += 1                                  # the silent alef after a tanwin
+    if j == len(line) or HAMZA in line[j][1] or line[j][0] not in CONS:
+        return ''
+    if line[j][0] == 'ب':
+        return 'm'
+    return CONS[line[j][0]] if line[j][2] and line[j][0] in 'يىنمولر' else ''
+
+
+def finish(arabic, latin):
+    line, at = [], []
+    sounds = arabic_sounds(arabic, line, at)
+    have = latin_sounds(latin)
+    chars = list(latin)
+    for i, j in reading.align([(s,) for s in sounds], have)[0]:
+        if i is None or j is None:
+            continue
+        s, (h, p) = sounds[i], have[j]
+        c, marks, _ = line[at[i]]
+        new = ''
+        if s[0] == h and h in ('I', 'U'):
+            new = vowel_of(line, at[i], h)
+        elif s == h == 'n':
+            tanwin = c != 'ن' or any(m in NUN for m in marks) and i and at[i - 1] == at[i] and sounds[i - 1] in 'AIU'
+            if (tanwin or not marks - {SUKUN}) and not re.match(r'\W*[,.]', latin[p + 1:]):
+                new = joins(line, at[i], tanwin)
+        if new:
+            chars[p] = new.replace('i', 'İ').upper() if latin[p].isupper() else new
+    return ''.join(chars)
+
+
 def patch(text, fixes):
     for old, new in fixes:
         if old not in text:
@@ -219,6 +291,9 @@ def main():
             else:
                 for old, new in CLOSING:
                     ok = ok.replace(old, new)
+                for word in STOPS:
+                    ok = ok.replace(word + ' ', word + ', ')
+            ok = finish(ar, ok)
             tr = patch(tr, TR_FIXES.get(key, []))
             tr = re.sub(r'yalvarıyorum: ?Ey', 'yalvarıyorum: Ey', tr).strip()
             rows.append([ar, ok, tr])
