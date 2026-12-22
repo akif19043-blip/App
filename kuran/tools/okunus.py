@@ -7,6 +7,9 @@ every verse is read from the marks of the Medina text, letter by letter, and
 the source is aligned with it. What gets corrected:
 
   ü / u     ü after a thin letter, u after a thick one (خ ص ض ط ظ غ ق ع ح ر)
+  ı / i     ı after خ ص ض ط ظ غ ق ح or in a syllable closed by a thick letter
+  a / e     a before the name Allah: innallâhe, not innellâhe; and a word the source writes
+            in one way at least twice as often as in the other gets that way
   length    lehû, bihî; a long vowel is shortened before a wasl alef (fil ard)
   joining   a vowelless letter or tanwin that melts into the next word, as
             the text itself marks it: yekül lehû, mim ba'd, kat tebeyyene
@@ -335,6 +338,30 @@ def stops(ar,s):
     return s
 
 
+def kasra(L,p):
+    """ı or i for the kasra on letter p. Both sources agree on this in 95-99 % of the places."""
+    l=L[p][0]; n=L[p+1] if p+1<len(L) else None
+    if l in THICK[:7]+'ح': return 'ı'
+    if n and not n[2] and n[0] in THICK[:7] and (SUK in n[1] or SHADDA in n[1] or p+2==len(L)): return 'ı'
+    if n and n[0] in 'زس' and p+2<len(L) and L[p+2][0]=='ق' and not L[p+2][2] and SUK in n[1]: return 'ı'       # rızk, fısk
+    return 'i'
+def silent(L,p):
+    """Index after p, past the written but unread alef of ilâ, alâ, mâ."""
+    p+=1
+    return p+1 if p+1<len(L) and L[p][0] in 'اىی' and not L[p][2] and L[p+1][0]=='ٱ' and not set(L[p][1])&set(SH)|{SHADDA,SUK}&set(L[p][1]) else p
+def lafza(L,p):
+    """Is the next word the name Allah?"""
+    p=silent(L,p)-1; w=L[p+1:p+5]; return [x[0] for x in w]==['ٱ','ل','ل','ه'] and SHADDA in w[2][1] and '\u064f\u06e5' not in w[3][1] and not(p+5<len(L) and L[p+5][0]=='و' and not L[p+5][2])
+def voiced(k,ar,s):
+    """Places where ı / i, or a before Allah, differs from the rule: [(position, letter)]."""
+    T=read(ar); P=list(POS); L=letters(ar); lo=low(s); B=lat(s); o=[]
+    for i,j in align(T,B)[0]:
+        if i is None or j is None or T[i][0] not in('A','I') or B[j][0]!=T[i][0]: continue
+        p=B[j][1]; n=kasra(L,P[i]) if T[i][0]=='I' else 'a' if lafza(L,P[i]) else lo[p]
+        if n!=lo[p]: o.append((p,n))
+    return o
+
+
 def check(k,ar,s):
     """Differences between a finished reading and the Arabic that no rule explains."""
     T=read(ar); B=lat(s); lo=low(s); bad=[]; al=align(T,B)[0]
@@ -356,6 +383,7 @@ def check(k,ar,s):
             elif a=='U' and b=='U' and lo[p]!=damma(T,i): bad.append('u/ü '+l)
         elif a!=b and to!=b and not(b=='h' and l=='ة') and not(a=='n' and T[i][3:4]==('tn',)): bad.append('letter %s %s'%(a,b))
         elif to and to!=b and p+1<len(s) and s[p+1]!=',': bad.append('unjoined %s %s'%(a,to))
+    bad+=['ı/i, a/e '+s[max(0,p-6):p+6] for p,_ in voiced(k,ar,s)]
     return bad
 
 
@@ -371,11 +399,50 @@ def one(job):
     for w in GLUE.get(k,[]):
         if not re.search(r'\b'+w+r'\b',s): lost.append(w+' | '+s)
         s=re.sub(r'\b'+w+r'\b',w.replace(' ',''),s)
+    ch=list(s)
+    for p,n in voiced(k,ar,s): ch[p]=n.replace('i','İ').upper() if s[p].isupper() else n
+    s=''.join(ch)
     return k,s,lost,check(k,ar,s)
 
 
+def RA(L,p):
+    """A ر with fatha is never thinned to e here (1); before a hamza and in "tera" it is always ra (2)."""
+    if L[p][0]!='ر': return 0
+    return 2 if p+1<len(L) and not L[p+1][2] and L[p+1][0] in HZ or L[p-1][0]=='ت' and L[p-1][2] and (p+1==len(L) or L[p+1][2]) else 1
+
+
+def fathas(job):
+    """Every short a / e: [((the word with its marks, letter number, RA), position in s, a or e)]."""
+    k,ar,s=job
+    if k in NAMES: return []
+    T=read(ar); P=list(POS); L=letters(ar); lo=low(s); B=lat(s); o=[]
+    first=[0]*len(L)
+    for n in range(1,len(L)): first[n]=n if L[n][2] else first[n-1]
+    for i,j in align(T,B)[0]:
+        if i is None or j is None or T[i][0]!='A' or lo[B[j][1]] not in 'ae' or lafza(L,P[i]): continue
+        p=P[i]; f=first[p]; e=p+1
+        while e<len(L) and not L[e][2]: e+=1
+        q=silent(L,p)
+        if q<len(L) and L[q][0]=='ٱ' and L[q][2]:                   # inn(a)htelefû, ve l(a)d dâllîn: the next word colours it
+            t=next((x for x in L[q+1:q+4] if x[0]!='ل' or SHADDA in x[1]),None)
+            if t and t[0] in THICK+'خ': continue
+        o.append(((''.join(x[0]+x[1] for x in L[f:e]),p-f,RA(L,p)),B[j][1],lo[B[j][1]]))
+    return o
+
+
 def correct(ar,ok,other):
-    with Pool() as pool: rows=pool.map(one,[(k,ar[k],ok[k],other[k]) for k in sorted(ok)],50)
+    with Pool() as pool:
+        rows=pool.map(one,[(k,ar[k],ok[k],other[k]) for k in sorted(ok)],50)
+        ours=pool.map(fathas,[(k,ar[k],s) for k,s,_,_ in rows],50)
+    votes=collections.Counter((key,c) for v in ours for key,_,c in v)
+    for n,v in enumerate(ours):
+        k,s,lost,bad=rows[n]; ch=list(s)
+        for key,p,c in v:
+            a,e=votes[key,'a'],votes[key,'e']; to='a' if a>=2*e else 'e' if e>=2*a else c
+            if to=='e' and key[2]: to=c
+            if key[2]==2: to='a'
+            if to!=c: ch[p]=to.upper() if s[p].isupper() else to
+        rows[n]=(k,''.join(ch),lost,bad)
     lost=[(k,x) for k,_,l,_ in rows for x in l]; bad={k:b for k,_,_,b in rows if b}
     if lost: sys.exit('okunuş: fix no longer applies: %r'%lost[:5])
     if set(bad)!=KNOWN: sys.exit('okunuş differs from the Arabic: %r'%sorted((k,bad.get(k)) for k in set(bad)^KNOWN)[:10])

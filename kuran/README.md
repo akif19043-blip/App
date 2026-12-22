@@ -40,8 +40,12 @@ bir fark bulursa durur.
 | Cevşen | github.com/alperenugus/cevsen (CC BY 4.0) |
 
 Okunuş, `tools/okunus.py` içinde Medine yazısının harekelerinden okunur ve kaynak
-buna göre düzeltilir: ü/u, uzatmalar, idgam ve iklab, duraklar, yazım hataları.
+buna göre düzeltilir: ü/u, ı/i, uzatmalar, idgam ve iklab, duraklar, yazım hataları.
 Sonuç Arapçayla yeniden karşılaştırılır; listelenmemiş bir fark betiği durdurur.
+
+Diyanet Vakfı ve Elmalılı meallerindeki açık dizgi hataları `tools/meal_fixes.py`
+içinde tek tek listelenir (`3:26 yanlış = doğru`); çevirenin sözüne dokunulmaz.
+Şaban Piriş meali QuranEnc'in şartı gereği olduğu gibi kalır.
 
 `data/tefsir/` klasörünü `tools/build_tefsir.py` QuranEnc.com'dan indirir.
 Kullanım şartı: metin değiştirilmez, kaynak ve sürüm sayfada yazar, yeni sürüm

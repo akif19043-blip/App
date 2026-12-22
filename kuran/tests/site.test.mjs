@@ -372,6 +372,18 @@ await test('phone: nothing wider than the screen', async () => {
   await m.click('#pick-close'); await shot(m, 'phone-page1');
 });
 
+await test('no typing slips are left in the texts', async () => {
+  const bad = [];
+  for (let s = 1; s <= 114; s++) {
+    JSON.parse(fs.readFileSync(path.join(ROOT, 'data', s + '.json'), 'utf8')).forEach((r, i) => {
+      // Letters tripled, a capital inside a word, a stray quote; "innallâh", never "innellâh".
+      for (const c of [2, 3]) if (/(\p{Ll})\1\1|\p{Ll}\p{Lu}|""|\( | \)|[{}]/u.test(r[c])) bad.push(`${s}:${i + 1} meal ${c}`);
+      if (/(\p{Ll})\1\1|\p{Ll}\p{Lu}|(inn|il)ellâh/u.test(r[1])) bad.push(`${s}:${i + 1} ${r[1]}`);
+    });
+  }
+  assert.deepEqual(bad, []);
+});
+
 assert.deepEqual(errors, []);
 await browser.close();
 server.close();

@@ -6,14 +6,14 @@
 ["تُسۡقَىٰ مِنۡ عَیۡنٍ ءَانِیَةࣲ", "Tüskâ min aynin âniyeh", "Onlara kaynar su pınarından içirilir", "Onlara kızgın bir kaynaktan su verilir", "Kızgın bir kaynaktan içen", "تُسْقَىٰ مِنْ عَيْنٍ آنِيَةٍ"],
 ["لَّیۡسَ لَهُمۡ طَعَامٌ إِلَّا مِن ضَرِیعࣲ", "Leyse lehüm taâmün illâ min darî’", "Onlar için kuru dikenden başka yemek yoktur", "Onlar için kuru bir dikenden başka yiyecek de yoktur", "Onlara kuru dikenden başka yiyecek yoktur", "لَيْسَ لَهُمْ طَعَامٌ إِلَّا مِنْ ضَرِيعٍ"],
 ["لَّا یُسۡمِنُ وَلَا یُغۡنِی مِن جُوعࣲ", "Lâ yüsminü ve lâ yuğnî min cû’", "O ise ne besler ne de açlığı giderir", "O da ne besler, ne de açlığı giderir", "Ne semirtir ne açlığı giderir", "لَا يُسْمِنُ وَلَا يُغْنِي مِنْ جُوعٍ"],
-["وُجُوهࣱ یَوۡمَىِٕذࣲ نَّاعِمَةࣱ", "Vücûhüy yevmeizin nâımeh", "O gün bir takım yüzler de vardır ki, mutludurlar", "Yüzler de var ki, o gün nimetle mutludur", "O günde yüzler vardır pırıl pırıl", "وُجُوهٌ يَوْمَئِذٍ نَاعِمَةٌ"],
-["لِّسَعۡیِهَا رَاضِیَةࣱ", "Li sa’yihâ râdiyeh", "(dünyadaki) çabalarından hoşnut olmuşlardır", "Yaptığından hoşnuttur", "Çalışmasından hoşnuttur", "لِسَعْيِهَا رَاضِيَةٌ"],
+["وُجُوهࣱ یَوۡمَىِٕذࣲ نَّاعِمَةࣱ", "Vücûhüy yevmeizin nâimeh", "O gün bir takım yüzler de vardır ki, mutludurlar", "Yüzler de var ki, o gün nimetle mutludur", "O günde yüzler vardır pırıl pırıl", "وُجُوهٌ يَوْمَئِذٍ نَاعِمَةٌ"],
+["لِّسَعۡیِهَا رَاضِیَةࣱ", "Li sa’yihâ râdıyeh", "(dünyadaki) çabalarından hoşnut olmuşlardır", "Yaptığından hoşnuttur", "Çalışmasından hoşnuttur", "لِسَعْيِهَا رَاضِيَةٌ"],
 ["فِی جَنَّةٍ عَالِیَةࣲ", "Fî cennetin âliyeh", "Yüce bir cennettedirler", "Yüksek bir cennettedir", "Yüksek bir Cennet'tedir", "فِي جَنَّةٍ عَالِيَةٍ"],
 ["لَّا تَسۡمَعُ فِیهَا لَـٰغِیَةࣰ", "Lâ tesmeu fîhâ lâğıyeh", "Orada boş bir söz işitmezler", "Orada boş bir söz işitmez", "Orada boş söz işitmezler", "لَا تَسْمَعُ فِيهَا لَاغِيَةً"],
 ["فِیهَا عَیۡنࣱ جَارِیَةࣱ", "Fîhâ aynün câriyeh", "Orada (cennette) devamlı akan bir pınar", "Orada akan bir kaynak", "Orada akan bir pınar", "فِيهَا عَيْنٌ جَارِيَةٌ"],
 ["فِیهَا سُرُرࣱ مَّرۡفُوعَةࣱ", "Fîhâ sürurum merfûah", "Yükseltilmiş tahtlar", "Yükseltilmiş divanlar", "Orada yükseltilmiş sedirler/yataklar", "فِيهَا سُرُرٌ مَرْفُوعَةٌ"],
 ["وَأَكۡوَابࣱ مَّوۡضُوعَةࣱ", "Ve ekvâbüm mevdûah", "Konulmuş kadehler", "Konulmuş kadehler", "Konulmuş kadehler", "وَأَكْوَابٌ مَوْضُوعَةٌ"],
-["وَنَمَارِقُ مَصۡفُوفَةࣱ", "Ve nemârıku masfûfeh", "Sıra sıra dizilmiş yastıklar", "Dizilmiş koltuklar, yastıklar", "Sıra sıra yastıklar", "وَنَمَارِقُ مَصْفُوفَةٌ"],
+["وَنَمَارِقُ مَصۡفُوفَةࣱ", "Ve nemâriku masfûfeh", "Sıra sıra dizilmiş yastıklar", "Dizilmiş koltuklar, yastıklar", "Sıra sıra yastıklar", "وَنَمَارِقُ مَصْفُوفَةٌ"],
 ["وَزَرَابِیُّ مَبۡثُوثَةٌ", "Ve zerâbiyyü mebsûseh", "Serilmiş halılar vardır", "Serilmiş halılar vardır", "Serilmiş halılar vardır", "وَزَرَابِيُّ مَبْثُوثَةٌ"],
 ["أَفَلَا یَنظُرُونَ إِلَى ٱلۡإِبِلِ كَیۡفَ خُلِقَتۡ", "E fe lâ yanzurûne ilel ibili keyfe hulikat", "(İnsanlar) devenin nasıl yaratıldığına, bakmazlar mı", "Bakmıyorlar mı o develere, nasıl yaratılmış", "Bakmazlar mı deveye? Nasıl yaratıldı", "أَفَلَا يَنْظُرُونَ إِلَى الْإِبِلِ كَيْفَ خُلِقَتْ"],
 ["وَإِلَى ٱلسَّمَاۤءِ كَیۡفَ رُفِعَتۡ", "Ve iles semâi keyfe rufiat", "Göğe bakmıyorlar mı nasıl yükseltilmiş", "Göğe bakmıyorlar mı, nasıl yükseltilmiş", "Ve göğe, nasıl yükseltildi", "وَإِلَى السَّمَاءِ كَيْفَ رُفِعَتْ"],
@@ -24,5 +24,5 @@
 ["إِلَّا مَن تَوَلَّىٰ وَكَفَرَ", "İllâ men tevellâ ve kefer", "Ancak yüz çevirir inkar ederse", "Ancak kim yüz çevirir ve kâfir olursa", "Ancak, kim yüz çevirir ve kâfir olursa", "إِلَّا مَنْ تَوَلَّىٰ وَكَفَرَ"],
 ["فَیُعَذِّبُهُ ٱللَّهُ ٱلۡعَذَابَ ٱلۡأَكۡبَرَ", "Fe yüazzibühüllâhül azâbel ekber", "İşte öylesini Allah en büyük azap ile cezalandırır", "Allah ona en büyük azap ile azap edecek", "Allah, onu en büyük azap ile azap eder", "فَيُعَذِّبُهُ اللَّهُ الْعَذَابَ الْأَكْبَرَ"],
 ["إِنَّ إِلَیۡنَاۤ إِیَابَهُمۡ", "İnne ileynâ iyâbehüm", "Şüphesiz onların dönüşü sadece bizedir", "Kuşkusuz onlar döne dolaşa bize gelecekler", "Şüphesiz onların dönüşü bizedir", "إِنَّ إِلَيْنَا إِيَابَهُمْ"],
-["ثُمَّ إِنَّ عَلَیۡنَا حِسَابَهُم", "Sümme inne aleynâ hisâbehüm", "Sonra onların sorguya çekilmesi de sadece bize aittir", "Sonra da bize hesap verecekler", "Sonra da onların hesabını görmek bizedir", "ثُمَّ إِنَّ عَلَيْنَا حِسَابَهُمْ"]
+["ثُمَّ إِنَّ عَلَیۡنَا حِسَابَهُم", "Sümme inne aleynâ hısâbehüm", "Sonra onların sorguya çekilmesi de sadece bize aittir", "Sonra da bize hesap verecekler", "Sonra da onların hesabını görmek bizedir", "ثُمَّ إِنَّ عَلَيْنَا حِسَابَهُمْ"]
 ]

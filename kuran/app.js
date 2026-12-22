@@ -539,12 +539,12 @@ function about() {
     <p><b>Medine mushafı:</b> Osmânî imlâ. Metin, Amiri Quran yazı tipini hazırlayan Khaled Hosny'nin veri setinden alındı ve 6236 âyetin tamamı iki ayrı dijital nüshayla karşılaştırıldı: harfler her âyette aynı, hareke farkları tek tek incelendi. Kolay okunan yazının harf ve harekeleri de bu metinle karşılaştırıldı.</p>
     <p>Bu denetim yazılımla yapıldı; Diyanet İşleri Başkanlığı Mushafları İnceleme ve Kıraat Kurulu onayının yerini tutmaz. Türkiye'de basılan mushaflarla imlâ ve durak işareti farkları görülebilir.</p>
     <h2>Mealler</h2>
-    <p>Diyanet Vakfı ve Elmalılı Hamdi Yazır (sadeleştirilmiş) mealleri Tanzil.net, Şaban Piriş meali QuranEnc.com kaynaklıdır. Mealler çeviridir; Kur'an'ın kendisi yerine geçmez. Telif hakları sahiplerine aittir.</p>
+    <p>Diyanet Vakfı ve Elmalılı Hamdi Yazır (sadeleştirilmiş) mealleri Tanzil.net, Şaban Piriş meali QuranEnc.com kaynaklıdır. İlk ikisinde yalnız açık dizgi hataları (eksik harf, bitişik yazılmış kelime gibi) düzeltildi. Mealler çeviridir; Kur'an'ın kendisi yerine geçmez. Telif hakları sahiplerine aittir.</p>
     <h2>Tefsir</h2>
     <p>Âyetlerin altında açılan metin, Tefsir Merkezi'nin (Riyad) hazırladığı Muhtasar Tefsir'in Türkçe çevirisidir. <a href="https://quranenc.com/tr/browse/turkish_mokhtasar">QuranEnc.com</a>'dan alındı ve hiç değiştirilmedi.</p>
     <p>Bu tefsir, Allah'ın sıfatlarını anlatan âyetleri (arş, kürsî, el, yüz gibi) Selefî anlayışla, görünen anlamına yakın açıklar. Türkiye'de yaygın olan Mâtürîdî ve Eş'arî anlayışta bu ifadeler Allah'ın yaratılmışlara benzemediği vurgulanarak yorumlanır. Bu yüzden her âyette Diyanet İşleri Başkanlığı'nın Kur'an Yolu tefsirine giden bir bağlantı da var; o sayfa Diyanet'in sitesinde açılır ve internet gerektirir.</p>
     <h2>Okunuş</h2>
-    <p>Okunuş, kaynak metin esas alınıp her âyette Arapça harekelere göre düzeltildi: ü ve u ayrımı, uzatmalar, yazım hataları ve bitişik okunan harfler (idgam ve iklab). Örneğin "yekun lehu" değil "yekül lehû". Virgüller durulan yerleri gösterir.</p>
+    <p>Okunuş, kaynak metin esas alınıp her âyette Arapça harekelere göre düzeltildi: ü ve u ayrımı, ı ve i ayrımı, uzatmalar, yazım hataları ve bitişik okunan harfler (idgam ve iklab). Örneğin "yekun lehu" değil "yekül lehû". Virgüller durulan yerleri gösterir.</p>
     <p>Bu düzeltmeyi yazılım yaptı, bir hoca denetiminden geçmedi. Latin harfleri Arapça sesleri tam karşılamaz: ince ve kalın s, h, t gibi harfler aynı yazılır. Okunuş yalnızca yardımcıdır; doğru telaffuz için kıraati dinleyin.</p>
     <h2>Cevşen</h2>
     <p>Cevşen Kur'an'dan bir bölüm değil, Hz. Peygamber'e nispet edilen bir duadır; rivayetin sıhhati konusunda âlimler farklı görüştedir. Metin, Türkiye'de yaygın olan (Risale-i Nur geleneğindeki) tertiptedir; bu tertipte bulunan kapanış duası da eklendi.</p>

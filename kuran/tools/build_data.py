@@ -24,6 +24,7 @@ import sys
 import unicodedata as ud
 import urllib.request
 
+import meal_fixes
 import okunus as reading
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
@@ -57,7 +58,6 @@ TR_FIXES = {
     ('tur-diyanetvakfi', 45, 9): [('ayetlerimizden bir şey', '(O) ayetlerimizden bir şey')],
     ('tur-diyanetvakfi', 69, 43): [('alemlerin Rabbi', '(O), alemlerin Rabbi')],
     ('tur-diyanetvakfi', 104, 3): [('malının', '(O), malının')],
-    ('tur-elmalilihamdiya', 12, 101): [('{*} ', '')],
     ('tur-elmalilihamdiya', 21, 50): [("Kwr'ân", "Kur'ân")],
 }
 
@@ -314,6 +314,7 @@ def main():
             if old not in d[s, a]:
                 sys.exit('fix no longer applies: %s %d:%d' % (name, s, a))
             d[s, a] = d[s, a].replace(old, new)
+    print('meals: %d typing slips put right' % meal_fixes.correct(meals[0], meals[1]))
     ok[19, 80] = ok[19, 80].split('.Ve onun')[0]
     ok = {k: okunus(t) for k, t in ok.items()}
     ok = reading.correct(ar, ok, edition('tur-latinalphabet'))

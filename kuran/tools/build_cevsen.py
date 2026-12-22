@@ -224,7 +224,7 @@ def vowel_of(line, i, sound):
     nxt = line[i + 1] if i + 1 < len(line) else ['', (), True]
     closed = not nxt[2] and nxt[0] in THICK and (SUKUN in nxt[1] or i + 2 == len(line))
     if sound == 'I':
-        if c and c in THICK or closed and nxt[0] == 'ق':
+        if c and c in THICK + 'ح' or closed and nxt[0] == 'ق':
             return 'ı'
         return '' if closed else 'i'            # Rıdvân, İsmet, hallisnâ: left as written
     closed = closed or (not nxt[2] and nxt[0] == 'ح' and SUKUN in nxt[1])
