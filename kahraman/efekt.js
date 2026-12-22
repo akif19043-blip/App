@@ -58,7 +58,7 @@ vec4 m=modelViewMatrix*vec4(transformed,1.);w=transformed;f=1.-abs(dot(normalize
 `), golgeler = Array.from({ length: 12 }, () => ({ m: null, l: 0 })); let gi = 0;
   function golge(o, dx, dy, dz, c, sure = .4, a = .6) {
     const g = golgeler[gi]; gi = (gi + 1) % golgeler.length; o.g.updateMatrixWorld(true); if (!g.m) { const b = o.kem.map(() => { const k = new T.Bone(); k.matrixAutoUpdate = false; return k; }); g.m = new T.SkinnedMesh(o.m.geometry, gm(gV, 'varying float f;varying vec3 w;uniform vec3 c;uniform float a;void main(){float s=.75+.25*sin(w.y*46.);float k=(f*f*2.4+.22)*s*a;gl_FragColor=vec4(c*k*1.1,k*.14);}', { c: { value: new T.Color() }, a: { value: 1 } })); g.m.frustumCulled = false; g.b = b; g.m.bind(new T.Skeleton(b, o.m.skeleton.boneInverses), new T.Matrix4()); g.m.renderOrder = 4; g.m.layers.enable(2); kok.add(g.m); }
-    g.m.geometry = o.m.geometry; g.b.forEach((k, i) => { k.matrixWorld.copy(o.kem[i].matrixWorld); const e = k.matrixWorld.elements; e[12] += dx; e[13] += dy; e[14] += dz; }); g.l = g.t = sure; g.a = a; g.m.material.uniforms.c.value.set(c); g.m.visible = true;
+    g.m.geometry = o.m.geometry; g.m.skeleton.boneInverses = o.m.skeleton.boneInverses; g.b.forEach((k, i) => { k.matrixWorld.copy(o.kem[i].matrixWorld); const e = k.matrixWorld.elements; e[12] += dx; e[13] += dy; e[14] += dz; }); g.l = g.t = sure; g.a = a; g.m.material.uniforms.c.value.set(c); g.m.visible = true;
   }
 
   /* ───── Aura: element dokulu kabuk, yer halkası ───── */

@@ -11,7 +11,7 @@ const Ai = (() => {
     if (M.faz === 'bekle') { if (!top) return; return; }
     const rk = K.rakip(M, p), dn = min(9, ...rk.filter(q => K.ayik(q)).map(q => K.uz(q, p))), d = K.uz(p, H), c = { top, d, dn, s, topTakim: s ? s.takim === p.takim : null, zor };
     if (p.hal === 'sut') { g.sut = p.m < a.birak; return; } g.sut = false;
-    if (M.faz === 'oyun' && karar) { if (p.aura >= 100 && (top || M.r() < .25)) g.b.au = true; const o = M.t - (M.gucT || 0) < 1.6 ? .02 : .08 + zor * .3; for (const i of [0, 1]) if (p.cd[i] <= 0 && M.r() < o && p.hal === 'serbest' && p.h.guc[i].ai(M, p, K, c)) { g.b[i ? 'g2' : 'g1'] = true; if (p.h.guc[i].ad === 'Hortum') return; break; } }
+    if (M.faz === 'oyun' && karar) { if (p.aura >= 100 && (top || M.r() < .25)) g.b.au = true; const o = M.t - (M.gucT || 0) < 1.6 ? .02 : .08 + zor * .3; for (const i of [0, 1]) if (p.cd[i] <= 0 && M.r() < o && p.hal === 'serbest' && p.h.guc[i].ai(M, p, K, c)) { g.b[i ? 'g2' : 'g1'] = true; if (p.h.guc[i].ik === 'Hortum') return; break; } }
     if (top) return hucum(M, p, K, a, c, karar, H, rk, zor);
     if (b.hal === 'bos' || (b.hal === 'sut' && b.u.t > b.u.T * .45)) {   // ribaunt ve sahipsiz top
       const hx = b.hal === 'sut' ? b.x * .2 : b.x + b.vx * .25, hz = b.hal === 'sut' ? K.pota(M.p[b.u.atan].takim).z * .86 : b.z + b.vz * .25, sira = M.p.filter(q => q.takim === p.takim && K.ayik(q)).sort((x, y) => hypot(x.x - hx, x.z - hz) - hypot(y.x - hx, y.z - hz)).indexOf(p);

@@ -19,6 +19,22 @@ const Gorsel = (() => {
     }; m.customProgramCacheKey = () => 'pk1'; return m;
   }
 
+  /* ───── İnsan malzemesi: renk dokusu + normal/pürüz dokusu, ten altı ışıma, saç telleri. mz.z türü: 2 kumaş, 3 ten, 4 ayakkabı, 5 göz, 6 saç, 13 saç kartı ───── */
+  function malzemeInsan(o = {}, rim = .45) {
+    const m = new T.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: .8, side: T.DoubleSide, ...o }); m.userData.aura = { value: new T.Color(0, 0, 0) }; m.userData.rim = { value: rim };
+    m.onBeforeCompile = s => {
+      s.uniforms.aura = m.userData.aura; s.uniforms.rimG = m.userData.rim; s.uniforms.gunY = uG.gunY; s.uniforms.gunR = uG.gunR;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mz;varying float vTur;varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTur=mz.z;vB=position;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTur;varying vec3 vB;uniform vec3 aura,gunY,gunR;uniform float rimG;')
+        .replace('#include <map_fragment>', `diffuseColor*=vec4(texture2D(map,vMapUv).rgb,1.);bool sacK=vTur>12.5,ten=vTur>2.5&&vTur<3.5,kum=vTur<2.5,sacD=vTur>5.5;
+if(sacK){float al=texture2D(map,vec2(((vMapUv.x*2816.-2048.)*2.+2304.)/2816.,vMapUv.y)).g;al=(al-.42)/max(fwidth(al),.06)+.5;if(al<.5)discard;}
+if(kum){vec2 q=vec2(vB.x+vB.z,vB.y)*230.;float f=max(fwidth(q.x),fwidth(q.y));vec2 g=fract(q+vec2(step(.5,fract(q.y*.5))*.5,0.))-.5;diffuseColor.rgb*=1.-.22*smoothstep(.36,.2,length(g))*(1.-smoothstep(.25,.8,f));}`)
+        .replace('#include <roughnessmap_fragment>', 'vec4 nrT=texture2D(normalMap,vNormalMapUv);float roughnessFactor=clamp(nrT.b*(ten?1.02:1.),.34,1.);if(vTur>4.5&&!sacD)roughnessFactor=.12;if(sacD)roughnessFactor=clamp(nrT.b,.42,.8);if(sacK)roughnessFactor=.95;if(kum)roughnessFactor=.72;if(vTur>3.5&&vTur<4.5)roughnessFactor=.42;')
+        .replace('#include <normal_fragment_maps>', '{vec3 mN;mN.xy=(nrT.xy*2.-1.)*normalScale;if(sacK||(vTur>4.5&&!sacD))mN.xy=vec2(0.);mN.z=sqrt(max(0.,1.-dot(mN.xy,mN.xy)));normal=normalize(tbn*mN);if(sacK)normal=normalize(normal+normalize(vViewPosition)*.8);}')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{vec3 wn=inverseTransformDirection(normal,viewMatrix);float fr=1.-saturate(dot(normal,normalize(vViewPosition)));float r3=fr*fr*fr;totalEmissiveRadiance+=gunR*rimG*r3*smoothstep(-.35,.8,dot(wn,gunY))*(sacK?.12:sacD?.4:ten?.7:1.);totalEmissiveRadiance+=aura*(r3*1.5+.012);if(ten)totalEmissiveRadiance+=diffuseColor.rgb*vec3(.1,.03,.015)*(1.+fr);}');
+    }; m.customProgramCacheKey = () => 'pi1'; return m;
+  }
+
   /* ───── Tam ekran geçişler ───── */
   const ucgen = new T.BufferGeometry(); ucgen.setAttribute('position', new T.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3)); const q = new T.Mesh(ucgen), sc = new T.Scene(), k0 = new T.Camera(); q.frustumCulled = false; sc.add(q);
   const VS = 'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', gm = (f, un, ek = {}) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 u;' + f, uniforms: un, depthTest: false, depthWrite: false, toneMapped: false, ...ek });
@@ -59,5 +75,5 @@ vec3 yz=floor(d*190.);float yl=h3(yz+3.);c+=vec3(.9,.95,1.)*step(.9975,yl)*smoot
   }
   /* Gölgelendiricileri önceden derle: ilk smaçta takılma olmasın */
   function isit() { rend.setRenderTarget(hdr); rend.compile(dunya, kam); rend.setRenderTarget(null); }
-  return { malzeme, kur, boyut, ciz, isit, gokPisir, ortam, gokG, A, uY, son, GUN, TON, yansit: o => { o.traverse(m => m.layers.enable(2)); return o; } };
+  return { malzeme, malzemeInsan, kur, boyut, ciz, isit, gokPisir, ortam, gokG, A, uY, son, GUN, TON, yansit: o => { o.traverse(m => m.layers.enable(2)); return o; } };
 })();
