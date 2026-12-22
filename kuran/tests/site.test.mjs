@@ -129,6 +129,21 @@ await test('mushaf page: right verses, translation card, arrow keys', async () =
   await p.keyboard.press('ArrowLeft');
   await p.waitForSelector('.w[data-k="2:17"]');
 });
+await test('mushaf page: surah and juz buttons open a chooser', async () => {
+  await go(p, 'sayfa-1', '[data-pick=s]');
+  await p.click('[data-pick=s]');
+  assert.equal(await p.locator('#pick-list li').count(), 114);
+  await p.fill('#pick-find', 'yasin');
+  assert.equal(await p.locator('#pick-list li').count(), 1);
+  await p.click('#pick-list a');
+  await p.waitForSelector('.w[data-k="36:1"]');
+  assert.equal(await p.locator('#picker[open]').count(), 0);
+  await p.click('[data-pick=j]');
+  assert.equal(await p.locator('#pick-list li').count(), 30);
+  assert.match(await p.textContent('#pick-list [aria-current] b'), /22\. cüz/);
+  await p.click('#pick-list li:nth-child(30) a');
+  await p.waitForSelector('.w[data-k="78:1"]');
+});
 await test('recitation: basmala first, then moves on and stops at the end', async () => {
   asked = [];
   await go(p, 'sure-112', '#play-all');
@@ -163,6 +178,10 @@ await test('phone: nothing wider than the screen', async () => {
   for (const [h, sel] of [['ana', '#list li'], ['sure-2-282', '#v-2-282.target'], ['sayfa-50', '.w'], ['ara', '#q'], ['hakkinda', '.prose']]) {
     await go(m, h, sel); await fits(m, h); await shot(m, 'phone-' + h);
   }
+  await go(m, 'sayfa-1', '[data-pick=j]');
+  await m.click('[data-pick=j]'); await shot(m, 'phone-juz');
+  await m.click('#pick-s'); await shot(m, 'phone-pick'); await fits(m, 'picker');
+  await m.click('#pick-close'); await shot(m, 'phone-page1');
 });
 
 assert.deepEqual(errors, []);

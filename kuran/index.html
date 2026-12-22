@@ -62,6 +62,13 @@
   </form>
 </dialog>
 
+<dialog id="picker" aria-label="Sûre ya da cüz seç">
+  <div class="tabs" role="tablist"><button type="button" role="tab" id="pick-s" aria-controls="pick-list">Sûreler</button><button type="button" role="tab" id="pick-j" aria-controls="pick-list">Cüzler</button>
+    <button type="button" id="pick-close">Kapat</button></div>
+  <label class="vh" for="pick-find">Sûre ara</label><input id="pick-find" type="search" placeholder="Sûre adı ya da numarası" autocomplete="off">
+  <ol id="pick-list" class="surahs" role="tabpanel"></ol>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>

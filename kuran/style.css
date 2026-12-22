@@ -121,6 +121,9 @@ form[role=search] button{border:0;background:#0c7f85;color:#fff;font-weight:700;
 .mushaf{max-width:860px;padding-block:20px 40px}
 .bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;padding-bottom:12px;font-weight:500}
 .bar input{width:76px;min-height:44px;text-align:center;border:1px solid var(--soft);border-radius:4px;background:var(--bg)}
+.bar button{min-height:44px;padding:6px 14px;border:1px solid var(--soft);border-radius:4px;background:none;font-weight:700;text-align:left}
+.bar button::after{content:"";display:inline-block;margin-left:8px;border:5px solid transparent;border-top-color:currentColor;border-bottom:0;vertical-align:middle}
+.bar button:hover{background:var(--tint)}
 .leaf{border:12px solid var(--cobalt);outline:3px solid var(--turq);outline-offset:-15px;padding:clamp(18px,4vw,40px)}
 .leaf h2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px;background:var(--cobalt);color:#fff;padding:2px 16px;margin-block:8px}
 .leaf h2 span{font:28px/1.8 "Amiri Quran",serif}
@@ -176,6 +179,16 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--cobalt)}
 .row select{min-height:44px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);padding-inline:8px;font-size:16px}
 .sample{font:var(--ar)/2 "Amiri Quran",serif;text-align:center;background:var(--tint);overflow:hidden}
 .primary{min-height:48px;border:0;border-radius:4px;background:var(--cobalt);color:#fff;font-weight:700}
+#picker{width:min(520px,calc(100vw - 24px));height:min(680px,calc(100dvh - 40px));border:0;border-radius:8px;padding:16px 18px 0;background:var(--bg);color:var(--ink);overflow:hidden}
+#picker[open]{display:flex;flex-direction:column}
+#picker::backdrop{background:#0a1a3acc}
+#picker .tabs{flex-wrap:nowrap;margin-bottom:8px}
+#picker .tabs button{font-size:24px}
+#picker #pick-close{margin-left:auto;font:500 17px "Alegreya Sans",sans-serif;color:var(--link)}
+#pick-find{width:100%;min-height:48px;flex:none;border:1px solid var(--soft);border-radius:4px;background:var(--bg);padding-inline:12px;margin-bottom:6px}
+#pick-list{flex:1;overflow-y:auto;overscroll-behavior:contain;grid-template-columns:minmax(0,1fr);align-content:start}
+#pick-list [aria-current]{background:var(--tint)}
+#pick-list [aria-current] .n{color:var(--red)}
 #toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);z-index:7;max-width:calc(100vw - 32px);padding:12px 20px;border-radius:4px;background:#10203f;color:#fff;box-shadow:0 0 0 1px #4cc3c7;opacity:0;pointer-events:none;transition:.2s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -189,6 +202,11 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--cobalt)}
   .verse{grid-template-columns:minmax(0,1fr);padding-block:12px 20px}
   .verse .tools{flex-wrap:nowrap;margin-left:-8px}
   .verse .tools .no{margin-right:auto}
+  .bar{flex-wrap:nowrap;gap:8px}
+  .bar button{padding:6px 10px;overflow-wrap:anywhere}
+  .bar button:last-child,.bar label{flex:none}
+  .bar button::after{margin-left:6px}
+  .bar input{width:54px}
   .leaf h2{justify-content:center;text-align:center;padding-bottom:8px}
   .leaf{border-width:6px;outline-offset:-9px;padding:18px 14px}
   .flow{font-size:min(var(--ar),28px)}

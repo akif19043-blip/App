@@ -275,8 +275,8 @@ async function showPage(p) {
   }).join('');
   main.innerHTML = `
   <div class="in mushaf">
-    <div class="bar"><span>${need.map((s) => esc(name(s))).join(', ')}</span>
-      <label>Sayfa <input id="page-no" type="number" inputmode="numeric" min="1" max="604" value="${p}"> / 604</label><span>${juzOf(s0, a0)}. cüz</span></div>
+    <div class="bar"><button type="button" data-pick="s" aria-haspopup="dialog" aria-label="Sûre seç, şu an ${need.map((s) => esc(name(s))).join(', ')}">${need.map((s) => esc(name(s))).join(', ')}</button>
+      <label>Sayfa <input id="page-no" type="number" inputmode="numeric" min="1" max="604" value="${p}"> / 604</label><button type="button" data-pick="j" aria-haspopup="dialog" aria-label="Cüz seç, şu an ${juzOf(s0, a0)}. cüz">${juzOf(s0, a0)}. cüz</button></div>
     <div class="leaf">${body}</div>
     <nav class="near" aria-label="Sayfalar">${p > 1 ? `<a href="#sayfa-${p - 1}">Önceki sayfa</a>` : '<span></span>'}
       <button type="button" class="solid" id="play-page">${ICON.play} Sayfayı dinle</button>
@@ -289,10 +289,39 @@ async function showPage(p) {
     location.hash = 'sayfa-' + v;
     e.target.value = v;
   };
+  main.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => openPicker(b.dataset.pick, need, juzOf(s0, a0)); });
   $('#play-page').onclick = () => play(s0, a0, a0 === 1);
   remember({ view: 'sayfa', p, s: s0, a: a0 });
   paintPlaying();
 }
+
+// Surah / juz chooser opened from the mushaf page; every entry leads to a page.
+function openPicker(kind, surahs, juz) {
+  const box = $('#picker'), list = $('#pick-list'), find = $('#pick-find');
+  const row = (p, n, title, sub, on) => `<li><a href="#sayfa-${p}"${on ? ' aria-current="true"' : ''}><span class="n">${n}</span>
+    <span class="t"><b>${esc(title)}</b><small>${esc(sub)}</small></span></a></li>`;
+  const draw = (k) => {
+    kind = k;
+    $('#pick-s').setAttribute('aria-selected', k === 's');
+    $('#pick-j').setAttribute('aria-selected', k === 'j');
+    find.hidden = k === 'j';
+    const f = fold(find.value.trim()).replace(/[' -]/g, '');
+    list.innerHTML = k === 'j'
+      ? META.juzs.map(([s, a], i) => row(pageOf(s, a), i + 1, `${i + 1}. cüz`, `${name(s)} ${a}. âyetten, ${pageOf(s, a)}. sayfa`, i + 1 === juz)).join('')
+      : META.surahs.map((x, i) => (!f || String(i + 1) === f || fold(x[0]).replace(/[' -]/g, '').includes(f)
+        ? row(pageOf(i + 1, 1), i + 1, x[0], `${x[3]} âyet, ${pageOf(i + 1, 1)}. sayfa`, surahs.includes(i + 1)) : '')).join('') || '<li class="none">Bu adla bir sûre yok.</li>';
+    if (!f) list.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+  };
+  find.value = '';
+  $('#pick-s').onclick = () => draw('s');
+  $('#pick-j').onclick = () => draw('j');
+  find.oninput = () => { draw('s'); list.scrollTop = 0; };
+  list.onclick = (e) => { if (e.target.closest('a')) box.close(); };
+  box.showModal();
+  draw(kind);
+}
+$('#pick-close').onclick = () => $('#picker').close();
+$('#picker').addEventListener('click', (e) => { if (e.target.id === 'picker') e.target.close(); });
 
 async function peek(k) {            // translation card under the mushaf page
   const [s, a] = k.split(':').map(Number), rows = await surah(s), box = $('#peek');
