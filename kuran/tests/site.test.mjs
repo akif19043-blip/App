@@ -1,4 +1,5 @@
 // End-to-end checks in a real browser:  node kuran/tests/site.test.mjs [screenshot-dir]
+// ONLY / SKIP (patterns) run a part of the checks, so two halves can run side by side.
 // Recitation is answered by a short silent WAV, so the test needs no internet.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -38,7 +39,8 @@ const go = async (p, h, sel) => { await p.goto(URL0 + '#' + h); await p.waitForS
 const shot = (p, n, o) => shots && p.screenshot({ path: path.join(shots, n + '.png'), ...o });
 const fits = async (p, what) => assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, true, 'sideways scroll: ' + what);
 let done = 0;
-const test = async (n, f) => { await f(); done += 1; console.log('ok   ' + n); };
+const test = async (n, f) => {
+  if ((process.env.ONLY && !n.match(process.env.ONLY)) || (process.env.SKIP && n.match(process.env.SKIP))) return; await f(); done += 1; console.log('ok   ' + n); };
 
 // ---- data ----
 const load = (n) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', n + '.json'), 'utf8'));
@@ -85,6 +87,13 @@ await test('data: Cevşen has 100 babs and the closing prayer', () => {
   }
   for (const [, t] of babs.flat()) assert.doesNotMatch(t, /n [lrmyvb]|nb/, t);      // every n melts into these
   assert.deepEqual(load('ses'), {}, 'the repository streams its audio');
+});
+
+await test('data: special days have a prayer, a source and dates in order', () => {
+  const { dates, days, duas } = load('gunler');
+  for (const [a, b, id] of dates) { assert(days[id], id); assert(!Number.isNaN(Date.parse(a)) && (!b || b > a), a); }
+  assert.deepEqual(dates.map((x) => x[0]), dates.map((x) => x[0]).sort());
+  for (const d of Object.values(days)) for (const k of d.dua) assert(duas[k]?.length === 4 || load(k.split(':')[0])[k.split(':')[1] - 1], k);
 });
 
 // ---- desktop ----
@@ -273,12 +282,48 @@ await test('Cevşen: all babs, refrains, jump, show buttons, remembered place', 
 await test('home shortcuts all lead somewhere, prayer surahs in one page', async () => {
   await go(p, 'ana', '.cuts li');
   const links = await p.locator('.cuts a').evaluateAll((x) => x.map((e) => e.getAttribute('href').slice(1)));
-  assert.equal(links.length, 12);
+  assert.equal(links.length, 13);
   for (const h of links) { await go(p, h, h.startsWith('sayfa') ? '.leaf' : '.head'); assert.equal(await p.locator('.loading, .cuts').count(), 0, h); }
   await go(p, 'namaz', '#v-114-6');
   assert.equal(await p.locator('.short').count(), 11);
   assert.equal(await p.locator('.basmala').count(), 10);
   await shot(p, 'namaz');
+});
+await test('special days: the prayer of the day on the home page', async () => {
+  const at = async (time, view = 'ana') => {
+    const q = await open({ timezoneId: 'Europe/Istanbul' });
+    await q.clock.setFixedTime(new Date(`${time}:00+03:00`));
+    await go(q, view, view === 'ana' ? '#list li' : '.gun');
+    return q;
+  };
+  const cases = [
+    ['2026-12-22T12:00', null, /Miraç Kandili, 4 Ocak 2027 Pazartesi \(13 gün sonra\)/],
+    ['2026-12-25T12:00', 'Bugün: Cuma', /salli alâ Muhammed/],
+    ['2027-01-04T20:00', 'Bu gece: Miraç Kandili', /yükellifüllâhü/],
+    ['2027-01-05T03:00', 'Bu gece: Miraç Kandili', /yükellifüllâhü/],
+    ['2027-01-05T09:00', null, /Berat Kandili/],
+    ['2027-02-10T18:00', 'Bugün: Ramazan', /Zehebez zameü/],
+    ['2027-03-05T21:00', 'Bu gece: Kadir Gecesi', /afüvvün[^]*Bugün ayrıca: Ramazan, Cuma/],
+    ['2027-03-09T08:00', 'Bugün: Ramazan Bayramı', /mükîmas salâti/],
+    ['2027-05-19T08:00', 'Bugün: Kurban Bayramı', /lillâhil hamd/],
+    ['2029-06-05T08:00', null, /^((?!Yaklaşan)[^])*$/],
+  ];
+  await Promise.all(cases.map(async ([time, title, text]) => {
+    const q = await at(time);
+    assert.equal(await q.locator('.today').count(), title ? 1 : 0, time);
+    if (title) assert.equal(await q.textContent('.today h2'), title);
+    assert.match(await q.textContent('#main'), text, time);
+    if (title && /Kadir/.test(title)) await shot(q, 'gun-kadir');
+    if (/12-22/.test(time)) await shot(q, 'gun-yok');
+    await q.context().close();
+  }));
+  const q = await at('2026-12-25T12:00', 'gunler');
+  assert.equal(await q.locator('.gun').count(), 13);
+  assert.equal(await q.locator('.gun h2').first().textContent(), 'Cuma');
+  await shot(q, 'gunler');
+  await go(q, 'gunler-kadir', '#g-kadir'); await fits(q, 'gunler');
+  await q.waitForFunction(() => Math.abs(document.querySelector('#g-kadir').getBoundingClientRect().top - 84) < 4);
+  await q.context().close();
 });
 await test('hatim: page button, daily target, juz button, undo, reset asks twice', async () => {
   await go(p, 'sayfa-1', '#read');
@@ -358,7 +403,7 @@ await test('works offline after the first visit', async () => {
 // ---- phone, dark ----
 await test('phone: nothing wider than the screen', async () => {
   const m = await open({ viewport: { width: 360, height: 740 }, colorScheme: 'dark', hasTouch: true, deviceScaleFactor: 2 });
-  for (const [h, sel] of [['ana', '#list li'], ['sure-2-282', '#v-2-282.target'], ['sayfa-50', '.w'], ['ara', '#q'], ['cevsen-34', '#b-34'], ['hakkinda', '.prose'], ['hatim', '.juzs'], ['namaz', '.short'], ['ezber-36', '#v-36-5']]) {
+  for (const [h, sel] of [['ana', '#list li'], ['sure-2-282', '#v-2-282.target'], ['sayfa-50', '.w'], ['ara', '#q'], ['cevsen-34', '#b-34'], ['hakkinda', '.prose'], ['hatim', '.juzs'], ['namaz', '.short'], ['gunler', '.gun'], ['ezber-36', '#v-36-5']]) {
     await go(m, h, sel); await fits(m, h); await shot(m, 'phone-' + h);
   }
   await go(m, 'sure-36-12', '#v-36-12.target'); await m.click('#v-36-12 .tef summary'); await m.waitForSelector('#v-36-12 .src');

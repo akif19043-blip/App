@@ -1,6 +1,6 @@
 // Kur'an-ı Kerim reader. Plain script, no build step, no dependencies.
 // Views are chosen by the hash: #ana, #sure-2, #sure-2-255, #sayfa-42, #cevsen, #cevsen-34, #hatim, #namaz,
-// #ezber, #ezber-112-1-4, #ara, #kayitlar, #hakkinda
+// #gunler, #gunler-kadir, #ezber, #ezber-112-1-4, #ara, #kayitlar, #hakkinda
 {
 const $ = (s, el = document) => el.querySelector(s);
 const main = $('#main');
@@ -173,7 +173,8 @@ async function home() {
   document.title = "Kur'an-ı Kerim";
   const d = new Date(), day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   const [ds, da] = DAILY[day % DAILY.length].split(':').map(Number);
-  const rows = await surah(ds);
+  const [rows, today] = await Promise.all([surah(ds), todayHTML()]);
+  if (view.type !== 'ana') return;
   const cont = last && (last.view === 'sayfa'
     ? { href: `#sayfa-${last.p}`, text: `Kaldığın yer: ${last.p}. sayfa` }
     : { href: `#sure-${last.s}-${last.a}`, text: `Kaldığın yer: ${name(last.s)} ${last.a}` });
@@ -189,6 +190,7 @@ async function home() {
     </div>
     <img src="img/cini.svg" alt="Lale, karanfil ve sümbüllü İznik çinisi pano" width="640" height="760">
   </div></section>
+  ${today}
   ${shortcuts()}
   <section class="daily"><div class="in">
     <h2>Günün âyeti</h2>
@@ -543,6 +545,8 @@ function about() {
     <h2>Tefsir</h2>
     <p>Âyetlerin altında açılan metin, Tefsir Merkezi'nin (Riyad) hazırladığı Muhtasar Tefsir'in Türkçe çevirisidir. <a href="https://quranenc.com/tr/browse/turkish_mokhtasar">QuranEnc.com</a>'dan alındı ve hiç değiştirilmedi.</p>
     <p>Bu tefsir, Allah'ın sıfatlarını anlatan âyetleri (arş, kürsî, el, yüz gibi) Selefî anlayışla, görünen anlamına yakın açıklar. Türkiye'de yaygın olan Mâtürîdî ve Eş'arî anlayışta bu ifadeler Allah'ın yaratılmışlara benzemediği vurgulanarak yorumlanır. Bu yüzden her âyette Diyanet İşleri Başkanlığı'nın Kur'an Yolu tefsirine giden bir bağlantı da var; o sayfa Diyanet'in sitesinde açılır ve internet gerektirir.</p>
+    <h2>Özel günler</h2>
+    <p>Kandil, Ramazan ve bayram tarihleri Diyanet takvimine göredir. Duaların altında kaynağı yazar; hadis dualarının okunuşu ve anlamı bu site için yazıldı. Bunları bir hoca denetlemedi.</p>
     <h2>Okunuş</h2>
     <p>Okunuş, kaynak metin esas alınıp her âyette Arapça harekelere göre düzeltildi: ü ve u ayrımı, ı ve i ayrımı, uzatmalar, yazım hataları ve bitişik okunan harfler (idgam ve iklab). Örneğin "yekun lehu" değil "yekül lehû". Virgüller durulan yerleri gösterir.</p>
     <p>Bu düzeltmeyi yazılım yaptı, bir hoca denetiminden geçmedi. Latin harfleri Arapça sesleri tam karşılamaz: ince ve kalın s, h, t gibi harfler aynı yazılır. Okunuş yalnızca yardımcıdır; doğru telaffuz için kıraati dinleyin.</p>
@@ -673,10 +677,79 @@ function shortcuts() {
   const list = [['hatim', 'Hatim takibi', hatim.pages.length ? `${hatim.pages.length} / 604 sayfa` : 'Okuduğun sayfaları işaretle'],
     ['ezber', 'Ezber', 'Dinle, tekrarla, kendini dene'], ['namaz', 'Namaz sûreleri', "Fâtiha ve Fîl'den Nâs'a"],
     s(36), s(67, 'Mülk (Tebâreke)'), ['sayfa-582', 'Amme cüzü', '30. cüz, 582. sayfadan'], ['sure-2-255', 'Âyetel Kürsî', 'Bakara 255'],
-    s(18), s(55), s(56), s(48), ['cevsen', 'Cevşen', '100 bab ve kapanış duası']];
+    s(18), s(55), s(56), s(48), ['cevsen', 'Cevşen', '100 bab ve kapanış duası'],
+    ['gunler', 'Özel günler', 'Kandil, Ramazan, bayram, cuma']];
   return `<section class="cuts"><div class="in"><h2>Kısa yollar</h2>
     <ul>${list.map(([h, t, d]) => `<li><a href="#${h}"><b>${esc(t)}</b><small>${esc(d)}</small></a></li>`).join('')}</ul></div></section>`;
 }
+
+/* ---------- special days and their prayers ---------- */
+
+// data/gunler.json: dates [first, last or '', day]; the order of `days` is the order of importance.
+// A kandil is the night after the date given, so it lasts until the next morning.
+let GUNLER;
+const gunler = async () => (GUNLER ??= await getJSON('data/gunler.json'));
+const plusDays = (s, n) => { const d = new Date(`${s}T12:00`); d.setDate(d.getDate() + n); return dateStr(d); };
+const dayGap = (from, to) => Math.round((new Date(`${to}T12:00`) - new Date(`${from}T12:00`)) / 864e5);
+const longDate = (s) => new Date(`${s}T12:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
+function daysOn(G, now = new Date()) {
+  const t = dateStr(now), night = now.getHours() < 6 ? plusDays(t, -1) : t;
+  const on = G.dates.filter(([a, b, id]) => (G.days[id].night ? a === night : a <= t && t <= (b || a))).map((x) => x[2]);
+  if (now.getDay() === 5) on.push('cuma');
+  return Object.keys(G.days).filter((id) => on.includes(id));
+}
+const nextDay = (G) => G.dates.find(([a]) => a > dateStr());
+const inText = (n) => (n === 1 ? 'yarın' : `${n} gün sonra`);
+async function duaHTML(G, id) {
+  const day = G.days[id];
+  const one = async (k) => {
+    if (G.duas[k]) {
+      const [ar, ok, tr, src] = G.duas[k];
+      return `${set.ar ? `<p class="ar" lang="ar" dir="rtl">${esc(ar)}</p>` : ''}${set.ok ? `<p class="ok">${esc(ok)}</p>` : ''}
+        ${set.meals.length ? `<p class="meal">${esc(tr)}</p>` : ''}<p class="src">${esc(src)}</p>`;
+    }
+    const [s, a] = k.split(':').map(Number), rows = await surah(s);
+    return `${set.ar ? `<p class="ar" lang="ar" dir="rtl">${arText(rows[a - 1], s, a)}</p>` : ''}${set.ok ? `<p class="ok">${esc(rows[a - 1][1])}</p>` : ''}
+      ${set.meals.length ? mealHTML(rows, s, a, set.meals[0]) : ''}<p class="src"><a href="#sure-${s}-${a}">${esc(name(s))} sûresi, ${a}. âyet</a></p>`;
+  };
+  const parts = await Promise.all(day.dua.map(one));
+  return `<p>${esc(day.note)}</p>${parts.map((x) => `<div class="dua">${x}</div>`).join('')}
+    ${day.more ? `<p class="more">${day.more.map(([h, t]) => `<a href="#${h}">${esc(t)}</a>`).join('')}</p>` : ''}`;
+}
+async function todayHTML() {
+  try {
+    const G = await gunler(), [id, ...rest] = daysOn(G), next = nextDay(G);
+    const soon = next ? `<p class="soon">Yaklaşan: <a href="#gunler-${next[2]}">${esc(G.days[next[2]].name)}</a>, ${longDate(next[0])} (${inText(dayGap(dateStr(), next[0]))})</p>` : '';
+    if (!id) return soon && `<section class="next"><div class="in">${soon}</div></section>`;
+    return `<section class="daily today"><div class="in">
+      <h2>${G.days[id].night ? 'Bu gece' : 'Bugün'}: ${esc(G.days[id].name)}</h2>
+      ${await duaHTML(G, id)}
+      ${rest.length ? `<p>Bugün ayrıca: ${rest.map((x) => `<a href="#gunler-${x}">${esc(G.days[x].name)}</a>`).join(', ')}</p>` : ''}
+      ${soon}</div></section>`;
+  } catch { return ''; }            // the home page is still useful without it
+}
+async function showDays(id) {
+  document.title = "Özel günler | Kur'an-ı Kerim";
+  const G = await gunler(), t = dateStr(), now = daysOn(G);
+  const when = (k) => (now.includes(k) ? '' : G.dates.find(([a, , x]) => x === k && a > t)?.[0]);
+  const text = (k) => {
+    if (now.includes(k)) return G.days[k].night ? 'Bu gece' : 'Bugün';
+    if (k === 'cuma') return 'Her cuma';
+    return when(k) ? `${longDate(when(k))}${G.days[k].night ? ' gecesi' : ''} (${inText(dayGap(t, when(k)))})` : 'Yeni tarihi henüz eklenmedi';
+  };
+  const order = Object.keys(G.days).sort((a, b) => (when(a) ?? '9').localeCompare(when(b) ?? '9'));
+  const duas = await Promise.all(order.map((k) => duaHTML(G, k)));
+  if (view.type !== 'gunler') return;
+  main.innerHTML = `<section class="head"><div class="in">
+    <div><h1>Özel günler ve duaları</h1><p>Günü gelince duası ana sayfada kendiliğinden görünür.</p></div>
+    <div class="acts">${showButtons()}</div>
+  </div></section>
+  <div class="in reader">${order.map((k, i) => `<section id="g-${k}" class="short gun"><h2>${esc(G.days[k].name)}</h2><p class="date">${text(k)}</p>${duas[i]}</section>`).join('')}
+    <p class="note">Tarihler Diyanet takvimine göredir. Çoğu gün için Peygamberimizden özel bir dua nakledilmemiştir; o günlere Kur'an'dan uygun bir dua seçildi.</p></div>`;
+  bindShow(async () => { const y = scrollY; await showDays(); scrollTo(0, y); });
+  if (id) document.getElementById(`g-${id}`)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
 async function showNamaz() {
   document.title = "Namaz sûreleri | Kur'an-ı Kerim";
   const all = await Promise.all(NAMAZ.map(surah));
@@ -969,7 +1042,7 @@ dlg.addEventListener('input', (e) => {
 dlg.addEventListener('close', () => {
   if (!dlg.dirty) return;
   dlg.dirty = false;
-  if (view.type === 'sure') { view.a = last.a; showSurah(view.s, view.a > 1 ? view.a : 0); } else if (view.type === 'cevsen') showCevsen(+$('#jump').value); else if (view.type === 'kayitlar') marksView(); else if (view.type === 'sayfa') showPage(view.p); else if (view.type === 'ezber') showEzber(); else if (view.type === 'namaz') showNamaz(); else if (view.type === 'ana') home();
+  if (view.type === 'sure') { view.a = last.a; showSurah(view.s, view.a > 1 ? view.a : 0); } else if (view.type === 'cevsen') showCevsen(+$('#jump').value); else if (view.type === 'kayitlar') marksView(); else if (view.type === 'sayfa') showPage(view.p); else if (view.type === 'ezber') showEzber(); else if (view.type === 'namaz') showNamaz(); else if (view.type === 'gunler') showDays(); else if (view.type === 'ana') home();
 });
 
 /* ---------- routing ---------- */
@@ -990,7 +1063,8 @@ async function route() {
       Object.assign(ezber, { s: n, a: from, b: to });
       write('ezber', ezber);
     }
-  } else view = { type: ['hatim', 'namaz', 'ara', 'kayitlar', 'hakkinda'].includes(h) ? h : 'ana' };
+  } else if (/^gunler(-|$)/.test(h)) view = { type: 'gunler', id: h.slice(7) };
+  else view = { type: ['hatim', 'namaz', 'ara', 'kayitlar', 'hakkinda'].includes(h) ? h : 'ana' };
   document.querySelectorAll('[data-nav]').forEach((x) => {
     if (x.dataset.nav === view.type) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current');
     if (x.dataset.nav === 'sayfa') x.href = `#sayfa-${view.type === 'sayfa' ? view.p : read('page', 1)}`;
@@ -1008,6 +1082,7 @@ async function route() {
     else if (view.type === 'cevsen') await showCevsen(view.n);
     else if (view.type === 'ezber') await showEzber();
     else if (view.type === 'namaz') await showNamaz();
+    else if (view.type === 'gunler') await showDays(view.id);
     else if (view.type === 'hatim') showHatim();
     else if (view.type === 'ara') searchView();
     else if (view.type === 'kayitlar') await marksView();

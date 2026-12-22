@@ -1,0 +1,33 @@
+{
+"dates": [
+["2026-12-10", "", "recep"], ["2026-12-10", "", "regaib"],
+["2027-01-04", "", "mirac"], ["2027-01-22", "", "berat"], ["2027-02-08", "2027-03-08", "ramazan"], ["2027-03-05", "", "kadir"],
+["2027-03-09", "2027-03-11", "ramazan-bayrami"], ["2027-05-15", "", "arefe"], ["2027-05-16", "2027-05-19", "kurban-bayrami"],
+["2027-06-06", "", "hicri"], ["2027-06-15", "", "asure"], ["2027-08-13", "", "mevlid"],
+["2027-11-29", "", "recep"], ["2027-12-02", "", "regaib"], ["2027-12-24", "", "mirac"]
+],
+"days": {
+"kadir": {"name": "Kadir Gecesi", "night": true, "note": "Hz. Âişe Kadir gecesinde ne diyeceğini sorunca Peygamberimiz ona bu duayı öğretti.", "dua": ["afuv"], "more": [["sure-97", "Kadir sûresi"]]},
+"ramazan-bayrami": {"name": "Ramazan Bayramı", "note": "Bayramda kendimiz, anne babamız ve bütün müminler için: Hz. İbrahim'in duası.", "dua": ["14:40", "14:41"]},
+"arefe": {"name": "Arefe günü", "note": "Peygamberimiz duaların en hayırlısının Arefe günü yapılan dua olduğunu bildirdi. Bu günün sabah namazından bayramın 4. günü ikindi namazına kadar farzlardan sonra teşrik tekbiri getirilir.", "dua": ["tevhid", "tesrik"]},
+"kurban-bayrami": {"name": "Kurban Bayramı", "note": "Teşrik tekbiri, bayramın 4. günü ikindi namazına kadar her farz namazdan sonra getirilir.", "dua": ["tesrik"], "more": [["sure-108", "Kevser sûresi"], ["sure-37-100", "Hz. İbrahim ve oğlu (Sâffât 100-111)"]]},
+"mirac": {"name": "Miraç Kandili", "night": true, "note": "Bakara sûresinin son âyetleri Peygamberimize Miraç'ta verildi (Müslim, Îmân 279).", "dua": ["2:285", "2:286"], "more": [["sure-17", "İsrâ sûresi"]]},
+"berat": {"name": "Berat Kandili", "night": true, "note": "Bağışlanma gecesi için Kur'an'dan bir af duası.", "dua": ["3:193"]},
+"regaib": {"name": "Regaib Kandili", "night": true, "note": "Recep ayının ilk cuma gecesi.", "dua": ["recep"]},
+"mevlid": {"name": "Mevlid Kandili", "night": true, "note": "Peygamberimizin doğumunun anıldığı gece. Salavat için güzel bir vakit.", "dua": ["salavat"], "more": [["sure-33-56", "Salavatı emreden âyet (Ahzâb 56)"]]},
+"hicri": {"name": "Hicrî yılbaşı", "note": "Muharrem ayının ilk günü. Tefsirlerde hicretle ilişkilendirilen dua.", "dua": ["17:80"]},
+"asure": {"name": "Aşure günü", "note": "Hz. Mûsâ ile kavminin kurtulduğu gün (Buhârî, Savm 69). Hz. Mûsâ'nın duası:", "dua": ["20:25", "20:26", "20:27", "20:28"]},
+"recep": {"name": "Üç ayların başlangıcı", "note": "Recep ayının ilk günü.", "dua": ["recep"]},
+"ramazan": {"name": "Ramazan", "note": "İftar vakti okunan dualar.", "dua": ["iftar", "iftar2"], "more": [["hatim", "Hatim takibi"], ["sure-2-183", "Oruç âyetleri (Bakara 183-187)"]]},
+"cuma": {"name": "Cuma", "note": "Peygamberimiz cuma günü kendisine çokça salavat getirilmesini istedi (Ebû Dâvûd, Salât 201).", "dua": ["salavat"], "more": [["sure-18", "Kehf sûresi"], ["sure-62", "Cuma sûresi"]]}
+},
+"duas": {
+"afuv": ["اَللّٰهُمَّ اِنَّكَ عَفُوٌّ كَرِيمٌ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّى", "Allâhümme inneke afüvvün kerîmün tühıbbül afve fa'fü annî", "Allah'ım! Sen çok affedicisin, çok cömertsin, affetmeyi seversin; beni affet.", "Tirmizî, Deavât 84"],
+"salavat": ["اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَعَلٰى اٰلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلٰى اِبْرٰهِيمَ وَعَلٰى اٰلِ اِبْرٰهِيمَ اِنَّكَ حَمِيدٌ مَجِيدٌ", "Allâhümme salli alâ Muhammediv ve alâ âli Muhammed, kemâ salleyte alâ İbrâhîme ve alâ âli İbrâhîm, inneke hamîdüm mecîd", "Allah'ım! İbrahim'e ve İbrahim'in ailesine rahmet ettiğin gibi Muhammed'e ve Muhammed'in ailesine de rahmet et. Şüphesiz sen övülmeye lâyıksın, şanı yücesin.", "Buhârî, Enbiyâ 10"],
+"iftar": ["ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْاَجْرُ اِنْ شَٓاءَ اللّٰهُ", "Zehebez zameü vebtelletil urûku ve sebetel ecru in şâallâh", "Susuzluk gitti, damarlar ıslandı, inşallah sevabı da kesinleşti.", "Ebû Dâvûd, Savm 22"],
+"iftar2": ["اَللّٰهُمَّ لَكَ صُمْتُ وَعَلٰى رِزْقِكَ اَفْطَرْتُ", "Allâhümme leke sumtü ve alâ rızkıke eftartü", "Allah'ım! Senin için oruç tuttum ve senin rızkınla orucumu açtım.", "Ebû Dâvûd, Savm 22"],
+"recep": ["اَللّٰهُمَّ بَارِكْ لَنَا فِى رَجَبَ وَشَعْبَانَ وَبَلِّغْنَا رَمَضَانَ", "Allâhümme bârik lenâ fî recebe ve şa'bâne ve bellignâ ramadân", "Allah'ım! Recep ve Şaban'ı bize bereketli kıl ve bizi Ramazan'a ulaştır.", "Ahmed b. Hanbel, Müsned, I, 259. Hadisçiler rivayeti zayıf sayar; dua olarak okunur."],
+"tevhid": ["لَٓا اِلٰهَ اِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلٰى كُلِّ شَىْءٍ قَدِيرٌ", "Lâ ilâhe illallâhü vahdehû lâ şerîke leh, lehül mülkü ve lehül hamdü ve hüve alâ külli şey'in kadîr", "Allah'tan başka ilâh yoktur; O tektir, ortağı yoktur. Mülk O'nundur, hamd O'nadır. O her şeye gücü yetendir.", "Tirmizî, Deavât 122"],
+"tesrik": ["اَللّٰهُ اَكْبَرُ اَللّٰهُ اَكْبَرُ لَٓا اِلٰهَ اِلَّا اللّٰهُ وَاللّٰهُ اَكْبَرُ اَللّٰهُ اَكْبَرُ وَلِلّٰهِ الْحَمْدُ", "Allâhü ekber Allâhü ekber, lâ ilâhe illallâhü vallâhü ekber, Allâhü ekber ve lillâhil hamd", "Allah en büyüktür, Allah en büyüktür. Allah'tan başka ilâh yoktur. Allah en büyüktür, Allah en büyüktür. Hamd Allah'adır.", "Teşrik tekbiri"]
+}
+}

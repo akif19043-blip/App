@@ -1,9 +1,9 @@
 // Offline support. The shell is cached on install; surah files are cached the
 // first time they are read, so whatever was opened once opens without internet.
 // Bump VERSION whenever a shipped file changes.
-const VERSION = 'kuran-12';
+const VERSION = 'kuran-13';
 const SHELL = [
-  './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'data/meta.json', 'data/1.json', 'data/ses.json',
+  './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'data/meta.json', 'data/1.json', 'data/ses.json', 'data/gunler.json',
   'img/icon.svg', 'img/cini.svg', 'fonts/scheherazade-new-500.woff2',
   'fonts/alegreya-latin-wght-normal.woff2', 'fonts/alegreya-latin-ext-wght-normal.woff2',
   'fonts/alegreya-latin-wght-italic.woff2', 'fonts/alegreya-latin-ext-wght-italic.woff2',

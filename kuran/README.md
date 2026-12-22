@@ -16,6 +16,7 @@ node kuran/tests/site.test.mjs           # tarayıcı testleri (playwright gerek
 - **Ezber**: âyet aralığını tekrar tekrar dinleme, arada bekleme, metni gizleme
 - **Uygulama gibi**: telefonda alt menü, ana ekrana yükleme, bütün metinleri internetsiz okumak için indirme
 - **Kısa yollar**: çok okunanlar ve namaz sûreleri ana sayfada
+- **Özel günler**: kandil, Ramazan, bayram ve cuma duaları günü gelince ana sayfada çıkar (`data/gunler.json`; Diyanet takvimi her yıl için elle eklenir)
 - **Cevşen**: 100 bab ve kapanış duası; Arapça, okunuş, meal
 - **Arama**: `2:255`, `bakara 255`, `yasin`, `sabir` / `sabır`, `العالمين`
 - **Kaldığın yer, kayıtlar, hatim, ezber, ayarlar** tarayıcıda saklanır; hesap yoktur

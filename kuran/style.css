@@ -51,7 +51,7 @@ svg{width:20px;height:20px;fill:currentColor;display:block;flex:none}
 .tef[open] summary::after{margin-top:4px;transform:rotate(225deg)}
 .tef div:not(:empty){padding:14px 16px 6px;background:var(--tint);border-radius:6px}
 .tef .meal{white-space:pre-line}
-.tef .src{margin-top:12px;font-size:15px;color:var(--soft);max-width:68ch}
+.tef .src,.dua .src{margin-top:12px;font-size:15px;color:var(--soft);max-width:68ch}
 .tef .out{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 .verse.on-air .tef div:not(:empty){background:var(--bg)}
 .ok{font:italic 500 calc(var(--tr) + 1px)/1.5 Alegreya,Georgia,serif;color:var(--link);max-width:68ch}
@@ -84,6 +84,14 @@ form[role=search] button{border:0;background:#0c7f85;color:#fff;font-weight:700;
 .daily{background:var(--tint)}
 .daily .in{padding-block:clamp(28px,4vw,52px);display:grid;gap:10px}
 .daily h2{color:var(--turq)}
+.today p:not([class]),.gun p:not([class]){max-width:68ch}
+.dua{display:grid;gap:10px}
+.dua+.dua{padding-top:16px;border-top:1px solid var(--rule)}
+.more{display:flex;flex-wrap:wrap;gap:4px 22px}
+.more a,.soon a{display:inline-flex;align-items:center;min-height:44px}
+.next .in{padding-block:14px 0}
+.gun{display:grid;gap:10px;padding-bottom:26px;border-bottom:1px solid var(--rule)}
+.gun .date{color:var(--soft)}
 .daily .meal,.daily .ok{font-size:22px}
 .lists .in{padding-block:clamp(28px,4vw,56px)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:12px}
