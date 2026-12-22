@@ -17,6 +17,8 @@ Tarayıcıda çalışan, özel güçlü kahramanlarla 3'e 3, 2'ye 2 ya da 1'e 1 
 | `oyun.js`, `index.html` | Ekranlar, kontroller, kamera |
 | `three.min.js` | Three.js r160 (MIT) |
 
+Zorluk üç kademedir (Easy, Normal, Hard; varsayılan Easy). `oyun.js` içindeki `zorAyar`, oyuncuya verilen yardımı (`M.kolay`) ve rakibin gücünü (`M.zor`) birlikte ayarlar. Saha ölçüleri `mac.js` içindeki `SAHA`, `PZ` ve `UC` değerlerinden gelir; arena kendini bunlara göre çizer.
+
 Test: `node --test kahraman/test/mac.test.mjs`
 
 İnsan modellerinin ve hareket kayıtlarının kaynağı ve lisansı: [LISANS-modeller.md](LISANS-modeller.md)
