@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kur'an-ı Kerim</title>
+<meta name="claude:search" content="A Turkish Quran reader: all 114 surahs in Arabic with transliteration and three Turkish translations. Read verse by verse or by mushaf page, search the translations, listen to recitation, and keep bookmarks. Cobalt, turquoise and coral Iznik tile look. Also known as Kuran meali, Kuran oku, mushaf.">
+<meta name="description" content="Kur'an-ı Kerim'i Arapça metni, okunuşu ve Türkçe mealleriyle okuyun, dinleyin, içinde arayın.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1c4596">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/amiri-quran.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe geç</a>
+
+<header id="top">
+  <a class="brand" href="#ana"><img src="img/icon.svg" alt="" width="36" height="36">Kur'an-ı Kerim</a>
+  <nav aria-label="Ana menü">
+    <a href="#ara" data-nav="ara">Ara</a>
+    <a href="#kayitlar" data-nav="kayitlar">Kayıtlar</a>
+    <button id="open-settings" type="button" aria-haspopup="dialog">Ayarlar</button>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1"><p class="loading">Kur'an-ı Kerim yükleniyor…</p></main>
+
+<footer>
+  <p>Arapça metin birden çok kaynakla karşılaştırılarak hazırlandı. <a href="#hakkinda">Kaynaklar ve hakkında</a></p>
+</footer>
+
+<section id="player" aria-label="Ses çalar" hidden>
+  <button id="p-prev" type="button" aria-label="Önceki âyet"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg></button>
+  <button id="p-toggle" type="button" aria-label="Duraklat"></button>
+  <button id="p-next" type="button" aria-label="Sonraki âyet"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5v14l10-7z"/></svg></button>
+  <a id="p-where" href="#ana"></a>
+  <button id="p-repeat" type="button" aria-pressed="false">Tekrarla</button>
+  <button id="p-close" type="button" aria-label="Çaları kapat"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg></button>
+</section>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog">
+    <h2 id="settings-title">Ayarlar</h2>
+    <fieldset>
+      <legend>Âyetlerde göster</legend>
+      <label><input type="checkbox" id="s-ar" data-set="ar"> Arapça metin</label>
+      <label><input type="checkbox" id="s-ok" data-set="ok"> Türkçe okunuş</label>
+      <label><input type="checkbox" id="s-m0" data-meal="0"> Diyanet Vakfı meali</label>
+      <label><input type="checkbox" id="s-m1" data-meal="1"> Elmalılı Hamdi Yazır meali</label>
+      <label><input type="checkbox" id="s-m2" data-meal="2"> Şaban Piriş meali</label>
+    </fieldset>
+    <label class="row">Arapça yazı boyu <input type="range" id="s-arsize" data-set="arsize" min="22" max="56" step="2"></label>
+    <label class="row">Meal yazı boyu <input type="range" id="s-trsize" data-set="trsize" min="15" max="28" step="1"></label>
+    <p class="sample" lang="ar" dir="rtl">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِیمِ</p>
+    <label class="row">Okuyan hâfız <select id="s-reciter" data-set="reciter"></select></label>
+    <label class="row">Görünüm
+      <select id="s-theme" data-set="theme"><option value="">Cihaza göre</option><option value="light">Açık</option><option value="dark">Koyu</option></select>
+    </label>
+    <button class="primary" value="ok">Tamam</button>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

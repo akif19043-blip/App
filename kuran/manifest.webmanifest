@@ -1,0 +1,16 @@
+{
+  "name": "Kur'an-ı Kerim",
+  "short_name": "Kur'an",
+  "description": "Arapça metin, okunuş ve Türkçe mealleriyle Kur'an-ı Kerim.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1c4596",
+  "theme_color": "#1c4596",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

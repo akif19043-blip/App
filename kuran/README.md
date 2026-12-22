@@ -1,0 +1,42 @@
+# Kur'an-ı Kerim
+
+Arapça metni, Türkçe okunuşu ve üç Türkçe mealiyle Kur'an-ı Kerim okuma sitesi.
+Oyundan bağımsızdır; derleme adımı ve sunucu tarafı yoktur, `kuran/` klasörünü
+herhangi bir statik barındırmaya koymak yeterlidir.
+
+```bash
+python3 -m http.server 8080 -d kuran     # http://localhost:8080
+node kuran/tests/site.test.mjs           # tarayıcı testleri (playwright gerekir)
+```
+
+- **Sûre görünümü**: âyet âyet okuma, dinleme, kaydetme, kopyalama
+- **Mushaf görünümü**: 604 sayfa; âyete dokununca meali açılır, ok tuşu ya da kaydırmayla sayfa çevrilir
+- **Arama**: `2:255`, `bakara 255`, `yasin`, `sabir` / `sabır`, `العالمين`
+- **Kaldığın yer, kayıtlar, ayarlar** tarayıcıda saklanır; hesap yoktur
+- Bir kez açılan sûreler çevrimdışı da okunur
+
+## Veri
+
+`data/` klasörünü `tools/build_data.py` üretir; elle düzenlemeyin. Betik Arapça
+metni iki ayrı nüshayla âyet âyet karşılaştırır ve betikte açıkça listelenmemiş
+bir fark bulursa durur.
+
+| İçerik | Kaynak |
+|---|---|
+| Arapça metin | Khaled Hosny, quran-data (Hafs, Osmânî imlâ) |
+| Karşılaştırma | Quran Academy ve Kral Fahd Mushaf Kompleksi nüshaları |
+| Diyanet Vakfı, Elmalılı (sadeleştirilmiş) | Tanzil.net |
+| Şaban Piriş | QuranEnc.com |
+| Ses | EveryAyah.com (canlı çalınır) |
+
+Tümü [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api) üzerinden
+indirilir. "Diyanet İşleri" meali bilerek kullanılmadı: dolaşımdaki dosyada bazı
+âyetlerin sonu eksik (ör. 2:175, 9:114, 35:7).
+
+**Yayımlamadan önce:** Meallerin telif hakları sahiplerine aittir; Tanzil
+çevirileri yalnızca ticari olmayan kullanıma açar. Türkiye'de Kur'an metni yayını
+Diyanet İşleri Başkanlığı Mushafları İnceleme ve Kıraat Kurulu'nun alanına girer.
+
+Yazı tipleri (Amiri Quran, Alegreya, Alegreya Sans) SIL Open Font License
+altındadır. Çini pano ve simge `tools/make_art.py` ile çizilir. Yayımlanan bir
+dosya değişince `sw.js` içindeki `VERSION` artırılmalıdır.
