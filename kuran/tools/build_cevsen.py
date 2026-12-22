@@ -33,11 +33,13 @@ STOPS = ["seyekfîkehumullâh", "ahsaytehû aleyk", "sivâk", "halkık", "ve'l-e
 
 AR_FIXES = {
     (21, 1): [('\u0645\u0627\u064e\u0653\u0626', '\u0645\u064e\u0653\u0627\u0626')],     # the fatha was typed on the alef
+    (7, 7): [('الْمُنَايَا', 'الْمَنَايَا')],      # deaths, the plural of meniyye; other copies have the fatha
     (44, 9): [('رَحِيمْ', 'رَحِيمٍ')],
     (101, 3): [('الَّلطِيفَةِ', 'اللَّطِيفَةِ')],
     (101, 7): [('و تَحَفْظَنَا', 'وَ تَحْفَظَنَا'), ('عَلَى كُلِّ شَيْءٍ', 'عَلٰى كُلِّ شَىْءٍ')],
 }
 OK_FIXES = {
+    (7, 7): "Yâ Kâdıye'l-menâyâ",
     (2, 9): "Yâ Mu'tıye'l-mes'ûlât",
     (5, 10): "Yâ Ze'l-emân", (6, 7): "Yâ Meni'nşakkati'l-cibâlü min haşyetih",
     (6, 10): "Yâ Men lâ ya'tedî alâ ehli memleketih", (10, 10): 'Yâ Melcee külli mazlûm',
@@ -217,7 +219,7 @@ THICK = 'خصضطظغق'
 
 def vowel_of(line, i, sound):
     """u or ü, ı or i, by the letter that carries the vowel and the one that closes its syllable."""
-    c, marks, starts = line[i]
+    c, marks, _ = line[i]
     c = '' if HAMZA in marks or c in 'اء' else c
     nxt = line[i + 1] if i + 1 < len(line) else ['', (), True]
     closed = not nxt[2] and nxt[0] in THICK and (SUKUN in nxt[1] or i + 2 == len(line))
@@ -225,9 +227,6 @@ def vowel_of(line, i, sound):
         if c and c in THICK or closed and nxt[0] == 'ق':
             return 'ı'
         return '' if closed else 'i'            # Rıdvân, İsmet, hallisnâ: left as written
-    if starts and c == 'م' and (nxt[0] in THICK + 'حع' or (nxt[0] == 'و' and HAMZA in nxt[1])
-                                and i + 2 < len(line) and line[i + 2][0] in THICK):
-        return 'u'                              # Mukîm, Musavvir, Mu'îd, Muahhir: as the names are known
     closed = closed or (not nxt[2] and nxt[0] == 'ح' and SUKUN in nxt[1])
     return 'u' if c and c in THICK + 'حعر' or closed else 'ü'
 
@@ -263,7 +262,7 @@ def finish(arabic, latin):
                 new = joins(line, at[i], tanwin)
         if new:
             chars[p] = new.replace('i', 'İ').upper() if latin[p].isupper() else new
-    return ''.join(chars)
+    return ''.join(chars).replace('Mühammed', 'Muhammed')      # as in okunus.py
 
 
 def patch(text, fixes):
