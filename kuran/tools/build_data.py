@@ -43,6 +43,13 @@ TR_FIXES = {
     ('ok', 7, 127): [('fìl', 'fîl')],
     ('ok', 52, 2): [('mesTURin', 'mestûrin')],
     ('tur-diyanetvakfi', 7, 158): [('Allah`a', "Allah'a")],
+    # Openings lost on the way from Tanzil's own file.
+    ('tur-diyanetvakfi', 2, 117): [('göklerin ve yerin eşsiz', '(O), göklerin ve yerin eşsiz')],
+    ('tur-diyanetvakfi', 9, 56): [('(münafıklar)', '(O münafıklar)')],
+    ('tur-diyanetvakfi', 19, 65): [('göklerin, yerin', '(O) göklerin, yerin')],
+    ('tur-diyanetvakfi', 45, 9): [('ayetlerimizden bir şey', '(O) ayetlerimizden bir şey')],
+    ('tur-diyanetvakfi', 69, 43): [('alemlerin Rabbi', '(O), alemlerin Rabbi')],
+    ('tur-diyanetvakfi', 104, 3): [('malının', '(O), malının')],
     ('tur-elmalilihamdiya', 12, 101): [('{*} ', '')],
     ('tur-elmalilihamdiya', 21, 50): [("Kwr'ân", "Kur'ân")],
 }

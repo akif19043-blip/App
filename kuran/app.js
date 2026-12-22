@@ -30,7 +30,8 @@ const ICON = {
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem('kuran.' + k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem('kuran.' + k, JSON.stringify(v)); } catch { /* private mode */ } };
 const set = Object.assign(
-  { ar: true, ok: false, meals: [0], arsize: 34, trsize: 19, reciter: 'Alafasy_128kbps', theme: '' }, read('settings', {}));
+  { ar: true, ok: true, meals: [0], arsize: 34, trsize: 19, reciter: 'Alafasy_128kbps', theme: '' }, read('settings', {}));
+if (!set.v) { set.ok = true; set.v = 1; }   // transliteration was off by default at first
 if (!RECITERS[set.reciter]) set.reciter = 'Alafasy_128kbps';
 let marks = read('marks', []);      // ["2:255", ...] newest first
 let last = read('last', null);      // {view: 'sure' | 'sayfa', s, a, p}
@@ -157,6 +158,7 @@ async function home() {
   <section class="daily"><div class="in">
     <h2>Günün âyeti</h2>
     <p class="ar" lang="ar" dir="rtl">${arText(rows[da - 1][0], da)}</p>
+    ${set.ok ? `<p class="ok">${esc(rows[da - 1][1])}</p>` : ''}
     <p class="meal">${esc(rows[da - 1][2])}</p>
     <p><a href="#sure-${ds}-${da}">${esc(name(ds))} sûresi, ${da}. âyet</a></p>
   </div></section>
@@ -199,15 +201,28 @@ async function showSurah(s, a) {
     <p class="big" lang="ar" dir="rtl">${esc(ar)}</p>
     <div class="acts"><button type="button" class="solid" id="play-all">${ICON.play} Sûreyi dinle</button>
       <a href="#sayfa-${p}">Mushaf sayfası ${p}</a>
-      <label class="jump">Âyet <select id="jump">${rows.map((_, i) => `<option>${i + 1}</option>`).join('')}</select></label></div>
+      <label class="jump">Âyet <select id="jump">${rows.map((_, i) => `<option>${i + 1}</option>`).join('')}</select></label>
+      <div class="show" role="group" aria-label="Âyetlerde göster">${[['ar', 'Arapça', set.ar], ['ok', 'Okunuş', set.ok], ['meal', 'Meal', set.meals.length > 0]]
+        .map(([k, t, on]) => `<button type="button" data-show="${k}" aria-pressed="${on}">${t}</button>`).join('')}</div></div>
   </div></section>
   <div class="in reader">
     ${s !== 1 && s !== 9 ? `<p class="basmala" lang="ar" dir="rtl">${BASMALA}</p>` : ''}
-    ${!set.ar && !set.ok && !set.meals.length ? '<p class="note">Ayarlardan en az bir metin türü seçin.</p>' : ''}
+    ${!set.ar && !set.ok && !set.meals.length ? '<p class="note">Yukarıdan Arapça, okunuş ya da mealden en az birini açın.</p>' : ''}
     ${rows.map((_, i) => verseHTML(rows, s, i + 1)).join('')}
     <nav class="near" aria-label="Komşu sûreler">${near(s - 1, 'Önceki')}${near(s + 1, 'Sonraki')}</nav>
   </div>`;
   $('#play-all').onclick = () => play(s, 1, true);
+  main.querySelectorAll('[data-show]').forEach((b) => {
+    b.onclick = async () => {
+      const k = b.dataset.show;
+      if (k !== 'meal') set[k] = !set[k];
+      else if (set.meals.length) { set.lastMeals = set.meals; set.meals = []; } else set.meals = set.lastMeals?.length ? set.lastMeals : [0];
+      write('settings', set);
+      await showSurah(s, 0);
+      scrollTo(0, 0);
+      $(`[data-show="${k}"]`).focus({ preventScroll: true });
+    };
+  });
   $('#jump').onchange = (e) => { location.hash = `sure-${s}-${e.target.value}`; };
   if (a) focusVerse(s, a);
   else remember({ view: 'sure', s, a: 1 });

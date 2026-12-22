@@ -44,7 +44,7 @@ svg{width:20px;height:20px;fill:currentColor;display:block;flex:none}
 .meal b{font:700 15px/1.5 "Alegreya Sans",sans-serif;color:var(--turq);display:block}
 .meal i{color:var(--soft)}
 .meal.same{color:var(--soft);font-size:16px}
-.ok{font:italic 400 calc(var(--tr) - 1px)/1.55 Alegreya,Georgia,serif;color:var(--soft);max-width:68ch}
+.ok{font:italic 500 calc(var(--tr) + 1px)/1.5 Alegreya,Georgia,serif;color:var(--link);max-width:68ch}
 .solid{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 20px;border:0;border-radius:4px;background:#c23317;color:#fff;font-weight:700;text-decoration:none}
 .solid:hover{background:#a82a11}
 
@@ -71,7 +71,7 @@ form[role=search] button{border:0;background:#0c7f85;color:#fff;font-weight:700;
 .daily{background:var(--tint)}
 .daily .in{padding-block:clamp(28px,4vw,52px);display:grid;gap:10px}
 .daily h2{color:var(--turq)}
-.daily .meal{font-size:22px}
+.daily .meal,.daily .ok{font-size:22px}
 .lists .in{padding-block:clamp(28px,4vw,56px)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:12px}
 .tabs button{background:none;border:0;padding:6px 0;min-height:44px;font:700 28px/1.1 Alegreya,Georgia,serif;color:var(--soft)}
@@ -93,6 +93,12 @@ form[role=search] button{border:0;background:#0c7f85;color:#fff;font-weight:700;
 .head form,.acts{grid-column:1/-1}
 .acts{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
 .head a{color:#fff;min-height:44px;display:inline-flex;align-items:center}
+.show{display:flex}
+.show button{min-height:44px;padding-inline:16px;border:1px solid #8fb0de;background:none;color:#fff}
+.show button+button{border-left:0}
+.show button:first-child{border-radius:4px 0 0 4px}
+.show button:last-child{border-radius:0 4px 4px 0}
+.show [aria-pressed=true]{background:#fff;color:#12306e;font-weight:700}
 .jump select{min-height:44px;padding-inline:8px;margin-left:6px;border:1px solid #8fb0de;border-radius:4px;background:#12306e;color:#fff;font-size:17px}
 
 .reader{padding-bottom:40px}

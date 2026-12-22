@@ -77,18 +77,27 @@ await test('deep link scrolls to the verse and is remembered', async () => {
   await go(p, 'ana', '#list li');
   assert.match(await p.textContent('.go .solid'), /Bakara 255/);
 });
-await test('settings add transliteration and a second translation', async () => {
+await test('transliteration is on from the start and the show buttons work', async () => {
   await go(p, 'sure-112', '#v-112-4');
+  assert.equal(await p.textContent('#v-112-1 .ok'), 'Kul huvallâhu ehad');
+  await p.click('[data-show=ok]');
+  await p.waitForFunction(() => !document.querySelector('.verse .ok'));
+  await p.click('[data-show=meal]');
+  await p.waitForFunction(() => !document.querySelector('.verse .meal'));
+  await p.reload(); await p.waitForSelector('#v-112-4');
+  assert.equal(await p.locator('.verse .ok, .verse .meal').count(), 0);
+  await p.click('[data-show=meal]'); await p.waitForSelector('.verse .meal');
+  await p.click('[data-show=ok]'); await p.waitForSelector('.verse .ok');
+});
+await test('settings add a second translation', async () => {
   await p.click('#open-settings');
-  await p.check('#s-ok'); await p.check('#s-m1');
+  await p.check('#s-m1');
   await shot(p, 'settings');
   await p.click('#settings .primary');
-  await p.waitForSelector('.verse .ok');
-  assert.equal(await p.locator('#v-112-1 .meal').count(), 2);
+  await p.waitForFunction(() => document.querySelectorAll('#v-112-1 .meal').length === 2);
   await shot(p, 'two-meals');
-  await p.reload(); await p.waitForSelector('.verse .ok');
-  await p.click('#open-settings'); await p.uncheck('#s-ok'); await p.uncheck('#s-m1'); await p.click('#settings .primary');
-  await p.waitForFunction(() => !document.querySelector('.verse .ok'));
+  await p.click('#open-settings'); await p.uncheck('#s-m1'); await p.click('#settings .primary');
+  await p.waitForFunction(() => document.querySelectorAll('#v-112-1 .meal').length === 1);
 });
 await test('bookmarks are kept and listed', async () => {
   await p.click('#v-112-1 [data-do=mark]');
