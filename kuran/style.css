@@ -44,6 +44,15 @@ svg{width:20px;height:20px;fill:currentColor;display:block;flex:none}
 .meal b{font:700 15px/1.5 "Alegreya Sans",sans-serif;color:var(--turq);display:block}
 .meal i{color:var(--soft)}
 .meal.same{color:var(--soft);font-size:16px}
+.tef summary{display:inline-flex;align-items:center;min-height:44px;color:var(--link);font-weight:700;cursor:pointer}
+.tef summary::-webkit-details-marker{display:none}
+.tef summary::after{content:"";width:8px;height:8px;margin:-4px 0 0 10px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tef[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+.tef div:not(:empty){padding:14px 16px 6px;background:var(--tint);border-radius:6px}
+.tef .meal{white-space:pre-line}
+.tef .src{margin-top:12px;font-size:15px;color:var(--soft);max-width:68ch}
+.tef .out{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.verse.on-air .tef div:not(:empty){background:var(--bg)}
 .ok{font:italic 500 calc(var(--tr) + 1px)/1.5 Alegreya,Georgia,serif;color:var(--link);max-width:68ch}
 .solid{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 20px;border:0;border-radius:4px;background:#c23317;color:#fff;font-weight:700;text-decoration:none}
 .solid:hover{background:#a82a11}

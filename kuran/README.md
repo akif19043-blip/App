@@ -11,6 +11,7 @@ node kuran/tests/site.test.mjs           # tarayıcı testleri (playwright gerek
 
 - **Sûre görünümü**: âyet âyet okuma, dinleme, kaydetme, kopyalama
 - **Mushaf görünümü**: 604 sayfa; âyete dokununca meali açılır, ok tuşu ya da kaydırmayla sayfa çevrilir
+- **Tefsir**: her âyetin altında Muhtasar Tefsir ve Diyanet'in tefsir sayfasına bağlantı
 - **Cevşen**: 100 bab ve kapanış duası; Arapça, okunuş, meal
 - **Arama**: `2:255`, `bakara 255`, `yasin`, `sabir` / `sabır`, `العالمين`
 - **Kaldığın yer, kayıtlar, ayarlar** tarayıcıda saklanır; hesap yoktur
@@ -29,7 +30,12 @@ bir fark bulursa durur.
 | Diyanet Vakfı, Elmalılı (sadeleştirilmiş) | Tanzil.net |
 | Şaban Piriş | QuranEnc.com |
 | Ses | EveryAyah.com (canlı çalınır) |
+| Tefsir | QuranEnc.com, Muhtasar Tefsir (metin değiştirilmeden) |
 | Cevşen | github.com/alperenugus/cevsen (CC BY 4.0) |
+
+`data/tefsir/` klasörünü `tools/build_tefsir.py` QuranEnc.com'dan indirir.
+Kullanım şartı: metin değiştirilmez, kaynak ve sürüm sayfada yazar, yeni sürüm
+çıkınca betik yeniden çalıştırılır.
 
 `data/cevsen.json` dosyasını `tools/build_cevsen.py` üretir; okunuşu harekeli
 Arapçayla ses ses karşılaştırır, listelenmemiş bir fark bulursa durur.

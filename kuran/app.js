@@ -69,6 +69,11 @@ function surah(n) {                 // rows: [arabic, transliteration, ...meals]
 }
 let CEVSEN;                         // { refrain: [3 rows], babs: [100 babs and the closing prayer] }
 const cevsen = async () => (CEVSEN ??= await getJSON('data/cevsen.json'));
+const tefsirs = new Map();
+function tefsir(n) {                // { version, text: [one commentary per verse] }
+  if (!tefsirs.has(n)) tefsirs.set(n, getJSON(`data/tefsir/${n}.json`).catch((e) => { tefsirs.delete(n); throw e; }));
+  return tefsirs.get(n);
+}
 const name = (s) => META.surahs[s - 1][0];
 const count = (s) => META.surahs[s - 1][3];
 const before = (x, y) => x[0] < y[0] || (x[0] === y[0] && x[1] <= y[1]);
@@ -111,6 +116,22 @@ function mealHTML(rows, s, a, m) {
   return `<p class="meal">${label}${end > a ? `<i>${a}–${end}. âyetler:</i> ` : ''}${esc(rows[a - 1][2 + m])}</p>`;
 }
 
+const TEFSIR = '<details class="tef"><summary>Tefsir</summary><div></div></details>';
+function diyanet(s, a) {            // their pages are numbered by the verse's place in the whole Qur'an
+  let id = a;
+  for (let i = 1; i < s; i += 1) id += count(i);
+  return `https://kuran.diyanet.gov.tr/tefsir/${encodeURIComponent(name(s))}-suresi/${id}/${a}-ayet-tefsiri`;
+}
+async function fillTefsir(box, s, a) {
+  const link = `<a class="out" href="${diyanet(s, a)}" target="_blank" rel="noopener">Diyanet tefsirini aç</a>`;
+  try {
+    const t = await tefsir(s);
+    box.innerHTML = `<p class="meal">${esc(t.text[a - 1])}</p>
+      <p class="src">Muhtasar Tefsir, QuranEnc.com, sürüm ${esc(t.version)}. Allah'ın sıfatlarını Selefî anlayışla açıklar. <a href="#hakkinda">Yorum farkı</a></p>${link}`;
+  } catch {
+    box.innerHTML = `<p class="src">Tefsir yüklenemedi. Kapatıp yeniden açın.</p>${link}`;
+  }
+}
 function verseHTML(rows, s, a) {
   const k = `${s}:${a}`, r = rows[a - 1], saved = marks.includes(k);
   const sajda = isSajda(s, a) ? `<p class="sajda">Secde âyeti${k === '22:77' ? ' (Şâfiî mezhebine göre)' : ''}</p>` : '';
@@ -125,7 +146,7 @@ function verseHTML(rows, s, a) {
       ${set.ar ? `<p class="ar" lang="ar" dir="rtl">${arText(r[0], a)}</p>` : ''}
       ${set.ok ? `<p class="ok">${esc(r[1])}</p>` : ''}
       ${set.meals.map((m) => mealHTML(rows, s, a, m)).join('')}
-      ${sajda}
+      ${sajda}${TEFSIR}
     </div></article>`;
 }
 
@@ -385,7 +406,7 @@ async function peek(k) {            // translation card under the mushaf page
     <button type="button" data-do="mark" aria-pressed="${marks.includes(k)}" aria-label="Âyeti kaydet">${ICON.mark}</button>
     <button type="button" data-do="copy" aria-label="Âyeti kopyala">${ICON.copy}</button>
     <button type="button" data-do="shut">Kapat</button></div>
-    ${set.ok ? `<p class="ok">${esc(rows[a - 1][1])}</p>` : ''}${keep.map((m) => mealHTML(rows, s, a, m)).join('')}`;
+    ${set.ok ? `<p class="ok">${esc(rows[a - 1][1])}</p>` : ''}${keep.map((m) => mealHTML(rows, s, a, m)).join('')}${TEFSIR}`;
 }
 
 let query = '';
@@ -497,6 +518,9 @@ function about() {
     <p>Bu denetim yazılımla yapıldı; Diyanet İşleri Başkanlığı Mushafları İnceleme ve Kıraat Kurulu onayının yerini tutmaz. Türkiye'de basılan mushaflarla imlâ ve durak işareti farkları görülebilir.</p>
     <h2>Mealler</h2>
     <p>Diyanet Vakfı ve Elmalılı Hamdi Yazır (sadeleştirilmiş) mealleri Tanzil.net, Şaban Piriş meali QuranEnc.com kaynaklıdır. Mealler çeviridir; Kur'an'ın kendisi yerine geçmez. Telif hakları sahiplerine aittir.</p>
+    <h2>Tefsir</h2>
+    <p>Âyetlerin altında açılan metin, Tefsir Merkezi'nin (Riyad) hazırladığı Muhtasar Tefsir'in Türkçe çevirisidir. <a href="https://quranenc.com/tr/browse/turkish_mokhtasar">QuranEnc.com</a>'dan alındı ve hiç değiştirilmedi.</p>
+    <p>Bu tefsir, Allah'ın sıfatlarını anlatan âyetleri (arş, kürsî, el, yüz gibi) Selefî anlayışla, görünen anlamına yakın açıklar. Türkiye'de yaygın olan Mâtürîdî ve Eş'arî anlayışta bu ifadeler Allah'ın yaratılmışlara benzemediği vurgulanarak yorumlanır. Bu yüzden her âyette Diyanet İşleri Başkanlığı'nın Kur'an Yolu tefsirine giden bir bağlantı da var; o sayfa Diyanet'in sitesinde açılır ve internet gerektirir.</p>
     <h2>Okunuş</h2>
     <p>Latin harfleri Arapça sesleri tam karşılamaz. Okunuş yalnızca yardımcıdır; doğru telaffuz için kıraati dinleyin.</p>
     <h2>Cevşen</h2>
@@ -645,6 +669,13 @@ main.addEventListener('click', async (e) => {
     } catch { toast('Tarayıcı kopyalamaya izin vermedi'); }
   }
 });
+main.addEventListener('toggle', async (e) => { // toggle does not bubble, so listen on the way down
+  if (!e.target.matches('.tef[open]')) return;
+  const [s, a] = e.target.closest('[data-k]').dataset.k.split(':').map(Number);
+  await fillTefsir(e.target.lastElementChild, s, a);
+  const card = e.target.closest('#peek'); // the card is short on a phone: bring the text into view
+  if (card) card.scrollTop = e.target.offsetTop;
+}, true);
 main.addEventListener('keydown', (e) => {
   if (e.target.classList.contains('w') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); peek(e.target.dataset.k); }
 });

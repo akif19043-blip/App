@@ -50,6 +50,10 @@ await test('data: 114 surahs, 6236 complete verses, pages and juzs in order', ()
   for (const l of [meta.pages, meta.juzs]) for (let i = 1; i < l.length; i += 1) assert(l[i][0] > l[i - 1][0] || (l[i][0] === l[i - 1][0] && l[i][1] > l[i - 1][1]));
 });
 
+await test('data: a commentary for every verse', () => {
+  meta.surahs.forEach((s, i) => { const t = load(`tefsir/${i + 1}`); assert.equal(t.text.length, s[3]); assert(t.version && t.text.every((x) => x.trim())); });
+});
+
 await test('data: Cevşen has 100 babs and the closing prayer', () => {
   const { babs, refrain } = load('cevsen');
   assert.equal(babs.length, 101); assert.equal(refrain.length, 3);
@@ -107,6 +111,19 @@ await test('settings add a second translation', async () => {
   await p.click('#open-settings'); await p.uncheck('#s-m1'); await p.click('#settings .primary');
   await p.waitForFunction(() => document.querySelectorAll('#v-112-1 .meal').length === 1);
 });
+await test('tefsir opens under the verse, names its source and links to Diyanet', async () => {
+  await go(p, 'sure-2-255', '#v-2-255.target');
+  const v = p.locator('#v-2-255 .tef');
+  assert.equal(await v.locator('.src').count(), 0);
+  await v.locator('summary').click(); await v.locator('.src').waitFor();
+  assert.equal(await v.locator('.meal').textContent(), load('tefsir/2').text[254]);
+  assert.match(await v.locator('.src').textContent(), /QuranEnc\.com, sürüm \d/);
+  assert.equal(await v.locator('.out').getAttribute('href'), 'https://kuran.diyanet.gov.tr/tefsir/Bakara-suresi/262/255-ayet-tefsiri');
+  await shot(p, 'tefsir');
+  await go(p, 'sure-112-1', '#v-112-1'); // 6222 is the number in Diyanet's own address for this verse
+  await p.click('#v-112-1 .tef summary'); await p.waitForSelector('#v-112-1 .src');
+  assert.equal(decodeURIComponent(await p.getAttribute('#v-112-1 .out', 'href')), 'https://kuran.diyanet.gov.tr/tefsir/İhlâs-suresi/6222/1-ayet-tefsiri');
+});
 await test('bookmarks are kept and listed', async () => {
   await p.click('#v-112-1 [data-do=mark]');
   await go(p, 'kayitlar', '.verse');
@@ -133,6 +150,7 @@ await test('mushaf page: right verses, translation card, arrow keys', async () =
   assert.equal(await p.locator('.w').count(), 11);
   await p.click('.w[data-k="2:7"]', { position: { x: 20, y: 20 } });
   await p.waitForSelector('#peek .meal');
+  await p.click('#peek .tef summary'); await p.waitForSelector('#peek .src');
   await shot(p, 'page');
   await p.keyboard.press('ArrowLeft');
   await p.waitForSelector('.w[data-k="2:17"]');
@@ -226,6 +244,12 @@ await test('phone: nothing wider than the screen', async () => {
   for (const [h, sel] of [['ana', '#list li'], ['sure-2-282', '#v-2-282.target'], ['sayfa-50', '.w'], ['ara', '#q'], ['cevsen-34', '#b-34'], ['hakkinda', '.prose']]) {
     await go(m, h, sel); await fits(m, h); await shot(m, 'phone-' + h);
   }
+  await go(m, 'sure-36-12', '#v-36-12.target'); await m.click('#v-36-12 .tef summary'); await m.waitForSelector('#v-36-12 .src');
+  await fits(m, 'tefsir'); await shot(m, 'phone-tefsir');
+  await go(m, 'sayfa-3', '.w[data-k="2:7"]'); await m.click('.w[data-k="2:7"]', { position: { x: 20, y: 20 } }); await m.waitForSelector('#peek .meal');
+  await m.click('#peek .tef summary'); await m.waitForSelector('#peek .src');
+  await m.waitForFunction(() => { const c = document.querySelector('#peek').getBoundingClientRect(), t = document.querySelector('#peek .tef .meal').getBoundingClientRect(); return t.top > c.top && t.top < c.top + 90; });
+  await shot(m, 'phone-peek');
   await go(m, 'sayfa-1', '[data-pick=j]');
   await m.click('[data-pick=j]'); await shot(m, 'phone-juz');
   await m.click('#pick-s'); await shot(m, 'phone-pick'); await fits(m, 'picker');
