@@ -12,9 +12,13 @@ node kuran/tests/site.test.mjs           # tarayıcı testleri (playwright gerek
 - **Sûre görünümü**: âyet âyet okuma, dinleme, kaydetme, kopyalama
 - **Mushaf görünümü**: 604 sayfa; âyete dokununca meali açılır, ok tuşu ya da kaydırmayla sayfa çevrilir
 - **Tefsir**: her âyetin altında Muhtasar Tefsir ve Diyanet'in tefsir sayfasına bağlantı
+- **Hatim takibi**: okunan sayfalar, cüz cüz ilerleme, günlük hedef
+- **Ezber**: âyet aralığını tekrar tekrar dinleme, arada bekleme, metni gizleme
+- **Uygulama gibi**: telefonda alt menü, ana ekrana yükleme, bütün metinleri internetsiz okumak için indirme
+- **Kısa yollar**: çok okunanlar ve namaz sûreleri ana sayfada
 - **Cevşen**: 100 bab ve kapanış duası; Arapça, okunuş, meal
 - **Arama**: `2:255`, `bakara 255`, `yasin`, `sabir` / `sabır`, `العالمين`
-- **Kaldığın yer, kayıtlar, ayarlar** tarayıcıda saklanır; hesap yoktur
+- **Kaldığın yer, kayıtlar, hatim, ezber, ayarlar** tarayıcıda saklanır; hesap yoktur
 - Bir kez açılan sûreler çevrimdışı da okunur
 
 ## Veri

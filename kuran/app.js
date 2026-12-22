@@ -1,5 +1,6 @@
 // Kur'an-ı Kerim reader. Plain script, no build step, no dependencies.
-// Views are chosen by the hash: #ana, #sure-2, #sure-2-255, #sayfa-42, #cevsen, #cevsen-34, #ara, #kayitlar, #hakkinda
+// Views are chosen by the hash: #ana, #sure-2, #sure-2-255, #sayfa-42, #cevsen, #cevsen-34, #hatim, #namaz,
+// #ezber, #ezber-112-1-4, #ara, #kayitlar, #hakkinda
 {
 const $ = (s, el = document) => el.querySelector(s);
 const main = $('#main');
@@ -22,6 +23,7 @@ const ICON = {
   play: '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
   mark: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M9.2 18.6 3 12.4l2-2 4.2 4.2L19 4.8l2 2z"/></svg>',
   copy: '<svg viewBox="0 0 24 24"><path d="M8 3h12v14h-3v4H4V7h4zm2 2v10h8V5zM6 9v10h9v-2H8V9z"/></svg>',
 };
 
@@ -183,10 +185,11 @@ async function home() {
       <form id="quick" role="search"><label class="vh" for="q-home">Kur'an'da ara</label>
         <input id="q-home" type="search" placeholder="Sûre, âyet (2:255) ya da kelime" autocomplete="off" enterkeyhint="search"><button>Ara</button></form>
       <p class="go"><a class="solid" href="${cont ? cont.href : '#sure-1'}">${esc(cont ? cont.text : 'Fâtiha ile başla')}</a>
-      <a href="#sayfa-${last?.view === 'sayfa' ? last.p : 1}">Mushaf sayfaları</a> <a href="#cevsen">Cevşen</a></p>
+      <a href="#sayfa-${last?.view === 'sayfa' ? last.p : 1}">Mushaf sayfaları</a> <button type="button" class="install" hidden>Uygulamayı yükle</button></p>
     </div>
     <img src="img/cini.svg" alt="Lale, karanfil ve sümbüllü İznik çinisi pano" width="640" height="760">
   </div></section>
+  ${shortcuts()}
   <section class="daily"><div class="in">
     <h2>Günün âyeti</h2>
     <p class="ar" lang="ar" dir="rtl">${arText(rows[da - 1], ds, da)}</p>
@@ -199,6 +202,7 @@ async function home() {
       <label class="vh" for="filter">Sûre süz</label><input id="filter" type="search" placeholder="Sûre adı" autocomplete="off"></div>
     <ol id="list" class="surahs" role="tabpanel">${META.surahs.map(surahRow).join('')}</ol>
   </div></section>`;
+  paintInstall();
   const list = $('#list'), filter = $('#filter');
   const tab = (juz) => {
     $('#tab-s').setAttribute('aria-selected', !juz);
@@ -247,7 +251,7 @@ async function showSurah(s, a) {
     <div><h1>${esc(n)} sûresi</h1><p>${s}. sûre (${esc(meaning)}), ${c} âyet, ${place} döneminde indi.</p></div>
     <p class="big" lang="ar" dir="rtl">${esc(ar)}</p>
     <div class="acts"><button type="button" class="solid" id="play-all">${ICON.play} Sûreyi dinle</button>
-      <a href="#sayfa-${p}">Mushaf sayfası ${p}</a>
+      <a href="#sayfa-${p}">Mushaf sayfası ${p}</a> <a href="#ezber-${s}">Ezberle</a>
       <label class="jump">Âyet <select id="jump">${rows.map((_, i) => `<option>${i + 1}</option>`).join('')}</select></label>
       ${showButtons()}</div>
   </div></section>
@@ -360,6 +364,8 @@ async function showPage(p) {
     <nav class="near" aria-label="Sayfalar">${p > 1 ? `<a href="#sayfa-${p - 1}">Önceki sayfa</a>` : '<span></span>'}
       <button type="button" class="solid" id="play-page">${ICON.play} Sayfayı dinle</button>
       ${p < 604 ? `<a href="#sayfa-${p + 1}">Sonraki sayfa</a>` : '<span></span>'}</nav>
+    <p class="done">${isRead(p) ? `<button type="button" class="plain" id="read" aria-pressed="true">${ICON.check} Okundu</button>` : `<button type="button" class="plain" id="read" aria-pressed="false">${p < 604 ? 'Okudum, sonraki sayfa' : 'Okudum'}</button>`}
+      <a href="#hatim">Hatim: ${hatim.pages.length} / 604</a></p>
     <p class="note">Meali görmek için bir âyete dokunun.</p>
     <div id="peek" hidden></div>
   </div>`;
@@ -369,6 +375,11 @@ async function showPage(p) {
     e.target.value = v;
   };
   main.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => openPicker(b.dataset.pick, need, juzOf(s0, a0)); });
+  $('#read').onclick = () => {
+    if (isRead(p)) { setRead([p], false); toast(`${p}. sayfanın işareti kaldırıldı`); showPage(p); return; }
+    setRead([p], true, true);
+    if (!nextUnread() || p === 604) location.hash = 'hatim'; else { toast(`${p}. sayfa okundu`); location.hash = `sayfa-${p + 1}`; }
+  };
   $('#play-page').onclick = () => play(s0, a0, a0 === 1);
   remember({ view: 'sayfa', p, s: s0, a: a0 });
   paintPlaying();
@@ -544,6 +555,215 @@ function about() {
   </div>`;
 }
 
+/* ---------- hatim: which of the 604 pages have been read ---------- */
+
+const dateStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return dateStr(d); };
+const hatim = Object.assign({ pages: [], end: '', done: 0, day: '', today: [] }, read('hatim', {}));
+const isRead = (p) => hatim.pages.includes(p);
+function setRead(list, on, counts) {  // counts: pages read just now, so they belong to today's target
+  if (hatim.day !== dateStr()) { hatim.day = dateStr(); hatim.today = []; }
+  const fresh = list.filter((p) => !isRead(p));
+  hatim.pages = hatim.pages.filter((p) => !list.includes(p));
+  if (on) hatim.pages = [...hatim.pages, ...list].sort((x, y) => x - y);
+  hatim.today = on ? [...hatim.today, ...(counts ? fresh : [])] : hatim.today.filter((p) => !list.includes(p));
+  write('hatim', hatim);
+}
+const nextUnread = (from = 1, to = 604) => { for (let p = from; p <= to; p += 1) if (!isRead(p)) return p; return 0; };
+function juzPages(j) {
+  const from = pageOf(...META.juzs[j - 1]), to = j < 30 ? pageOf(...META.juzs[j]) - 1 : 604;
+  return [...Array(to - from + 1)].map((_, i) => from + i);
+}
+function hatimPlan() {                // what is left for today, in words
+  const left = 604 - hatim.pages.length;
+  if (!hatim.end || !left) return '';
+  const days = Math.round((Date.parse(hatim.end) - Date.parse(dateStr())) / 864e5) + 1;
+  if (days < 1) return 'Hedef günü geçti. Yeni bir süre seçebilirsiniz.';
+  const now = hatim.day === dateStr() ? hatim.today.length : 0, goal = Math.ceil((left + now) / days);
+  const end = new Date(`${hatim.end}T12:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `${now >= goal ? `Bugünün hedefi tamam (${now} sayfa).` : `Bugün ${goal} sayfa; ${now ? `${now} sayfası okundu` : 'henüz okunmadı'}.`} Bitiş: ${end}.`;
+}
+const meter = (n, all, label) => `<div class="meter" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${n}"><i style="width:${(n / all) * 100}%"></i></div>`;
+
+function showHatim() {
+  document.title = "Hatim takibi | Kur'an-ı Kerim";
+  const n = hatim.pages.length, next = nextUnread(), plan = hatimPlan();
+  main.innerHTML = `<section class="head"><div class="in">
+    <div><h1>Hatim takibi</h1><p>${n ? `604 sayfanın ${n} sayfası okundu${next ? `, ${604 - n} sayfa kaldı` : ''}.` : 'Okuduğunuz sayfaları işaretleyin, kaldığınız yer kaybolmasın.'}${hatim.done ? ` Tamamlanan hatim: ${hatim.done}.` : ''}</p></div>
+    <p class="pct">%${Math.floor((n / 604) * 100)}</p>
+    ${meter(n, 604, 'Okunan sayfa')}
+    <div class="acts">${next ? `<a class="solid" href="#sayfa-${next}">${n ? 'Devam et' : 'Başla'}: ${next}. sayfa</a>` : '<button type="button" class="solid" id="h-new">Yeni hatme başla</button>'}
+      ${next ? `<label class="jump">Hedef <select id="h-days"><option value="">${hatim.end ? 'Değiştir' : 'Süre seçin'}</option>${[10, 15, 30, 40, 60, 90, 180, 365].map((d) => `<option value="${d}">${d} günde</option>`).join('')}${hatim.end ? '<option value="0">Hedefi kaldır</option>' : ''}</select></label>` : ''}</div>
+  </div></section>
+  <div class="in reader hatim">
+    ${next ? '' : '<p class="plan">Hatminiz tamam. Allah kabul etsin.</p>'}${plan ? `<p class="plan">${plan}</p>` : ''}
+    <p class="note">Mushaf sayfasının altındaki “Okudum” düğmesi sayfayı işaretler. Daha önce okuduğunuz cüzleri buradan topluca işaretleyebilirsiniz. Kayıt yalnızca bu tarayıcıda durur.</p>
+    <ol class="juzs">${META.juzs.map((_, i) => {
+      const pages = juzPages(i + 1), c = pages.filter(isRead).length, all = c === pages.length;
+      return `<li><a href="#sayfa-${nextUnread(pages[0], pages.at(-1)) || pages[0]}"><b>${i + 1}. cüz</b><small>${all ? 'Tamam' : `${c} / ${pages.length} sayfa`}</small>${meter(c, pages.length, `${i + 1}. cüz`)}</a>
+        <button type="button" data-juz="${i + 1}" aria-pressed="${all}" aria-label="${i + 1}. cüzün tamamını okudum">${ICON.check}</button></li>`;
+    }).join('')}</ol>
+    ${n && next ? '<p><button type="button" class="plain" id="h-reset">Hatmi sıfırla</button></p>' : ''}
+  </div>`;
+  main.querySelectorAll('[data-juz]').forEach((b) => {
+    b.onclick = () => { setRead(juzPages(+b.dataset.juz), b.getAttribute('aria-pressed') !== 'true'); showHatim(); $(`[data-juz="${b.dataset.juz}"]`).focus({ preventScroll: true }); };
+  });
+  const clear = (done) => { Object.assign(hatim, { pages: [], today: [], end: '', done: hatim.done + done }); write('hatim', hatim); showHatim(); scrollTo(0, 0); };
+  if ($('#h-days')) $('#h-days').onchange = (e) => { hatim.end = +e.target.value ? inDays(+e.target.value - 1) : ''; write('hatim', hatim); showHatim(); $('#h-days').focus(); };
+  if ($('#h-new')) $('#h-new').onclick = () => clear(1);
+  if ($('#h-reset')) $('#h-reset').onclick = (e) => {   // asks once more in place
+    if (e.target.dataset.sure) return clear(0);
+    e.target.dataset.sure = 1;
+    e.target.textContent = `${n} sayfanın işareti silinecek. Silmek için bir daha dokunun`;
+  };
+}
+
+/* ---------- installing on a phone or computer ---------- */
+
+let offer;                          // the browser's own install question, when it has one
+const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const canInstall = () => self === top && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone && (offer || iPhone);
+function paintInstall() { const b = $('.install'); if (b) b.hidden = !canInstall(); }
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; paintInstall(); });
+addEventListener('appinstalled', () => { offer = null; paintInstall(); toast('Uygulama yüklendi'); });
+main.addEventListener('click', async (e) => {
+  if (!e.target.closest('.install')) return;
+  if (!offer) return toast("Safari'de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokunun.", 7000);
+  offer.prompt();
+  await offer.userChoice;
+  offer = null;                     // a browser lets the question be asked once
+  paintInstall();
+});
+
+// The service worker keeps whatever is fetched, so fetching every text once is enough to read offline.
+let getting = false;
+async function getAll(tell) {
+  if (getting) return;
+  getting = true;
+  const files = [...META.surahs.flatMap((_, i) => [`data/${i + 1}.json`, `data/tefsir/${i + 1}.json`]), 'data/cevsen.json'];
+  const b = $('#get-all');
+  let n = 0;
+  try {
+    while (n < files.length) {
+      await Promise.all(files.slice(n, n + 8).map((f) => fetch(f).then((r) => { if (!r.ok) throw new Error(`${f} ${r.status}`); return r.blob(); })));
+      n = Math.min(files.length, n + 8);
+      b.textContent = `İndiriliyor: %${Math.floor((n / files.length) * 100)}`;
+    }
+    write('offline', true);
+    b.textContent = 'Bütün metinler indirildi';
+    if (tell) toast('Metinlerin hepsi artık internetsiz de açılır');
+  } catch {
+    b.textContent = 'İndirme yarım kaldı, yeniden dene';
+  }
+  getting = false;
+}
+$('#get-all').onclick = () => getAll(true);
+async function keepOffline() {       // an update clears the saved files, so fetch them again
+  if (!navigator.serviceWorker?.controller || !read('offline', false)) return;
+  $('#get-all').textContent = 'Bütün metinler indirildi';
+  if (!(await caches.match('data/cevsen.json')) || !(await caches.match('data/tefsir/114.json'))) getAll(false);
+}
+
+/* ---------- shortcuts ---------- */
+
+const NAMAZ = [1, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
+function shortcuts() {
+  const s = (n, t = name(n)) => [`sure-${n}`, t, `${n}. sûre, ${count(n)} âyet`];
+  const list = [['hatim', 'Hatim takibi', hatim.pages.length ? `${hatim.pages.length} / 604 sayfa` : 'Okuduğun sayfaları işaretle'],
+    ['ezber', 'Ezber', 'Dinle, tekrarla, kendini dene'], ['namaz', 'Namaz sûreleri', "Fâtiha ve Fîl'den Nâs'a"],
+    s(36), s(67, 'Mülk (Tebâreke)'), ['sayfa-582', 'Amme cüzü', '30. cüz, 582. sayfadan'], ['sure-2-255', 'Âyetel Kürsî', 'Bakara 255'],
+    s(18), s(55), s(56), s(48), ['cevsen', 'Cevşen', '100 bab ve kapanış duası']];
+  return `<section class="cuts"><div class="in"><h2>Kısa yollar</h2>
+    <ul>${list.map(([h, t, d]) => `<li><a href="#${h}"><b>${esc(t)}</b><small>${esc(d)}</small></a></li>`).join('')}</ul></div></section>`;
+}
+async function showNamaz() {
+  document.title = "Namaz sûreleri | Kur'an-ı Kerim";
+  const all = await Promise.all(NAMAZ.map(surah));
+  if (view.type !== 'namaz') return;
+  main.innerHTML = `<section class="head"><div class="in">
+    <div><h1>Namaz sûreleri</h1><p>Fâtiha ile Fîl'den Nâs'a kadar olan kısa sûreler.</p></div>
+    <div class="acts"><label class="jump">Sûre <select id="n-jump">${NAMAZ.map((s) => `<option value="${s}">${esc(name(s))}</option>`).join('')}</select></label>${showButtons()}</div>
+  </div></section>
+  <div class="in reader">${NAMAZ.map((s, i) => `<section id="n-${s}" class="short"><h2>${esc(name(s))} sûresi</h2>
+    <p class="go2"><button type="button" class="solid" data-play="${s}">${ICON.play} Dinle</button> <a href="#ezber-${s}">Ezberle</a></p>
+    ${s > 1 ? `<p class="basmala" lang="ar" dir="rtl">${BASMALA[set.yazi]}</p>` : ''}${all[i].map((_, j) => verseHTML(all[i], s, j + 1)).join('')}</section>`).join('')}</div>`;
+  main.querySelectorAll('[data-play]').forEach((b) => { b.onclick = () => play(+b.dataset.play, 1, true); });
+  $('#n-jump').onchange = (e) => document.getElementById(`n-${e.target.value}`).scrollIntoView({ block: 'start', behavior: 'instant' });
+  bindShow(async () => { const y = scrollY; await showNamaz(); scrollTo(0, y); });
+  paintPlaying();
+}
+
+/* ---------- memorising ---------- */
+
+const ezber = Object.assign({ s: 112, a: 1, b: 4, each: 3, loop: false, gap: false, hide: '', known: [] }, read('ezber', {}));
+async function showEzber() {
+  document.title = "Ezber | Kur'an-ı Kerim";
+  const { s, a, b } = ezber, rows = await surah(s);
+  if (view.type !== 'ezber' || ezber.s !== s || ezber.a !== a || ezber.b !== b) return;
+  const had = document.activeElement?.id, c = count(s);
+  const nums = (from, on) => [...Array(c - from + 1)].map((_, i) => `<option${from + i === on ? ' selected' : ''}>${from + i}</option>`).join('');
+  const known = () => ezber.known.filter((k) => k.startsWith(`${s}:`)).length;
+  const score = () => `${name(s)} sûresinde ${c} âyetin ${known()} tanesi ezberlendi.${ezber.known.length > known() ? ` Toplam ${ezber.known.length} âyet.` : ''}`;
+  main.innerHTML = `<section class="head"><div class="in">
+    <div><h1>Ezber</h1><p id="e-score">${esc(score())}</p></div>
+    <div class="acts drill">
+      <label>Sûre <select id="e-s">${META.surahs.map((x, i) => `<option value="${i + 1}"${i + 1 === s ? ' selected' : ''}>${i + 1}. ${esc(x[0])}</option>`).join('')}</select></label>
+      <label>İlk âyet <select id="e-a">${nums(1, a)}</select></label>
+      <label>Son âyet <select id="e-b">${nums(a, b)}</select></label>
+      <label>Her âyet <select id="e-each">${[1, 2, 3, 5, 7, 10, 20].map((n) => `<option value="${n}"${n === ezber.each ? ' selected' : ''}>${n} kez</option>`).join('')}</select></label>
+      <label>Gizle <select id="e-hide">${[['', 'Hiçbiri'], ['ar', 'Arapça'], ['ok', 'Okunuş'], ['ar ok', 'İkisi de']].map(([v, t]) => `<option value="${v}"${v === ezber.hide ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    </div>
+    <div class="acts drill"><label class="tick"><input type="checkbox" id="e-gap"${ezber.gap ? ' checked' : ''}> Arada benim tekrar etmem için bekle</label>
+      <label class="tick"><input type="checkbox" id="e-loop"${ezber.loop ? ' checked' : ''}> Bitince baştan al</label></div>
+    <div class="acts"><button type="button" class="solid" id="e-go">${ICON.play} Tekrarla dinle</button><a href="#sure-${s}-${a}">Sûre sayfası</a></div>
+  </div></section>
+  <div class="in reader ezber" data-hide="${ezber.hide}">
+    ${a === 1 && s !== 1 && s !== 9 ? `<p class="basmala" lang="ar" dir="rtl">${BASMALA[set.yazi]}</p>` : ''}
+    ${rows.slice(a - 1, b).map((r, i) => {
+      const v = a + i, k = `${s}:${v}`;
+      return `<article class="verse" id="v-${s}-${v}" data-k="${k}"><div class="tools"><a class="no" href="#sure-${s}-${v}" aria-label="${esc(name(s))} ${v}. âyet">${v}</a>
+          <button type="button" data-do="play" aria-label="${v}. âyetten başlayarak tekrarla">${ICON.play}</button></div>
+        <div class="text"><p class="ar" lang="ar" dir="rtl">${arText(r, s, v)}</p><p class="ok">${esc(r[1])}</p>${mealHTML(rows, s, v, set.meals[0] ?? 0)}
+          <p class="memo"><button type="button" class="plain" data-do="open" aria-pressed="false">Göster</button>
+          <button type="button" class="plain" data-do="known" aria-pressed="${ezber.known.includes(k)}">${ICON.check} Ezberledim</button></p></div></article>`;
+    }).join('')}
+    <nav class="near" aria-label="Âyet aralığı">${a > 1 ? `<a href="#ezber-${s}-${Math.max(1, a - (b - a + 1))}-${a - 1}">Önceki âyetler</a>` : '<span></span>'}${b < c ? `<a href="#ezber-${s}-${b + 1}-${Math.min(c, b + (b - a + 1))}">Sonraki âyetler</a>` : '<span></span>'}</nav>
+  </div>`;
+  const go = (x, y, z) => { location.hash = `ezber-${x}-${y}-${z}`; };
+  $('#e-s').onchange = (e) => { const n = +e.target.value; go(n, 1, Math.min(count(n), 5)); };
+  $('#e-a').onchange = (e) => { const n = +e.target.value; go(s, n, Math.min(c, Math.max(b, n))); };
+  $('#e-b').onchange = (e) => go(s, a, +e.target.value);
+  const keep = () => write('ezber', ezber);
+  $('#e-each').onchange = (e) => { ezber.each = +e.target.value; keep(); if (drill) drill.each = ezber.each; };
+  $('#e-gap').onchange = (e) => { ezber.gap = e.target.checked; keep(); if (drill) drill.gap = ezber.gap; };
+  $('#e-loop').onchange = (e) => { ezber.loop = e.target.checked; keep(); if (drill) drill.loop = ezber.loop; };
+  $('#e-hide').onchange = (e) => { ezber.hide = e.target.value; keep(); $('.ezber').dataset.hide = ezber.hide; main.querySelectorAll('.verse.open').forEach(shut); };
+  $('#e-go').onclick = () => startDrill(a);
+  showEzber.score = () => { $('#e-score').textContent = score(); };
+  if (had && /^e-/.test(had)) document.getElementById(had)?.focus({ preventScroll: true });
+  paintPlaying();
+}
+function shut(v) { v.classList.remove('open'); const b = $('[data-do=open]', v); b.setAttribute('aria-pressed', false); b.textContent = 'Göster'; }
+function startDrill(a) {
+  const { s, b, each, gap, loop } = ezber;
+  play(s, a);
+  if (now && now.s === s && now.a === a) drill = { s, a: ezber.a, b, each, gap, loop, n: 1 };
+  paintPlayer();
+}
+function drillOn() {                  // a verse has just ended
+  let { a } = now;
+  if (drill.n < drill.each) drill.n += 1;
+  else {
+    drill.n = 1;
+    if (a < drill.b) a += 1;
+    else if (drill.loop) a = drill.a;
+    else { drill = null; return paintPlayer(); }
+  }
+  if (!drill.gap) return start(now.s, a);
+  pause = setTimeout(() => start(now.s, a), Math.max(1500, (audio.duration || 3) * 1000));
+  paintPlayer();
+}
+
 /* ---------- recitation ---------- */
 
 const audio = new Audio();
@@ -552,6 +772,9 @@ const ahead = new Audio();
 ahead.preload = 'auto';
 let now = null;                     // {s, a, basmala}
 let repeat = false;
+let drill = null;                   // memorising: {s, a, b, each, gap, loop, n: which repeat this is}
+let pause = 0;                      // timer of the silence left for the listener to repeat the verse
+function hush() { clearTimeout(pause); pause = 0; }
 // Recitations bundled with the site (tools/pack_audio.py), for hosts that block outside sound.
 // Empty on a normal host: every verse then streams from everyayah.com.
 let PACK = {};
@@ -562,7 +785,9 @@ let waiting = false;                // a bundled verse is still loading
 const voice = () => RECITERS[PACK.reciter ?? set.reciter];
 const src = (s, a) => `https://everyayah.com/data/${set.reciter}/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`;
 
-function play(s, a, withBasmala) {
+function play(s, a, withBasmala) { drill = null; start(s, a, withBasmala); }
+function start(s, a, withBasmala) {
+  hush();
   if (PACK.surahs && !PACK.surahs[s]?.[a]) return toast('Bu sûrenin sesi önizlemede yok. Fâtiha, Yâsîn, Mülk ve Amme cüzü gibi çok okunanlar dinlenebilir.', 5000);
   now = { s, a, basmala: !!withBasmala && a === 1 && s !== 1 && s !== 9 };
   if (PACK.surahs) return playPacked(now.basmala ? [1, 1] : [s, a]);
@@ -600,12 +825,13 @@ async function playPacked([s, a]) {
 function skip(d) {
   if (!now) return;
   const n = step(now.s, now.a, d);
-  if (n) play(n[0], n[1], d > 0);
+  if (drill) { if (n && n[0] === drill.s && n[1] >= drill.a && n[1] <= drill.b) { drill.n = 1; start(...n); } return; }
+  if (n) start(n[0], n[1], d > 0);
 }
 audio.onended = () => {
   if (!now || waiting) return;
-  if (now.basmala) return play(now.s, now.a);
-  if (repeat) return play(now.s, now.a);
+  if (now.basmala || repeat) return start(now.s, now.a);
+  if (drill) return drillOn();
   // Reading by surah ends with the surah; reading by page carries on.
   if (now.a === count(now.s) && view.type !== 'sayfa') return paintPlayer();
   skip(1);
@@ -618,12 +844,12 @@ function paintPlayer() {
   document.body.classList.toggle('playing', !!now);
   if (!now) return;
   const b = $('#p-toggle');
-  const idle = audio.paused && !waiting;
+  const idle = audio.paused && !waiting && !pause;
   b.innerHTML = idle ? ICON.play : ICON.pause;
   b.setAttribute('aria-label', idle ? 'Çal' : 'Duraklat');
   const w = $('#p-where');
   w.href = `#sure-${now.s}-${now.a}`;
-  w.innerHTML = `<b>${esc(name(now.s))} ${now.a}</b><small>${esc(voice())}</small>`;
+  w.innerHTML = `<b>${esc(name(now.s))} ${now.a}</b><small>${drill ? `Tekrar ${drill.n} / ${drill.each}` : esc(voice())}</small>`;
   $('#p-repeat').setAttribute('aria-pressed', repeat);
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: `${name(now.s)} sûresi, ${now.a}. âyet`, artist: voice(), album: "Kur'an-ı Kerim" });
@@ -641,11 +867,11 @@ function paintPlaying(follow) {
     }
   } else if (follow && view.type === 'sayfa') location.hash = 'sayfa-' + pageOf(now.s, now.a);
 }
-$('#p-toggle').onclick = () => { if (waiting) { waiting = false; now = { ...now }; audio.pause(); paintPlayer(); } else if (audio.error || audio.ended || audio.src === SILENCE) play(now.s, now.a); else if (audio.paused) audio.play().catch(() => {}); else audio.pause(); };
+$('#p-toggle').onclick = () => { if (pause) { hush(); paintPlayer(); } else if (waiting) { waiting = false; now = { ...now }; audio.pause(); paintPlayer(); } else if (audio.error || audio.ended || audio.src === SILENCE) start(now.s, now.a); else if (audio.paused) audio.play().catch(() => {}); else audio.pause(); };
 $('#p-prev').onclick = () => skip(-1);
 $('#p-next').onclick = () => skip(1);
 $('#p-repeat').onclick = () => { repeat = !repeat; paintPlayer(); };
-$('#p-close').onclick = () => { now = null; waiting = false; audio.pause(); audio.removeAttribute('src'); paintPlayer(); paintPlaying(); };
+$('#p-close').onclick = () => { hush(); drill = null; now = null; waiting = false; audio.pause(); audio.removeAttribute('src'); paintPlayer(); paintPlaying(); };
 if ('mediaSession' in navigator) {
   const on = (k, f) => { try { navigator.mediaSession.setActionHandler(k, f); } catch { /* not supported */ } };
   on('previoustrack', () => skip(-1));
@@ -664,7 +890,18 @@ main.addEventListener('click', async (e) => {
     $('#peek').hidden = true;
     main.querySelectorAll('.w.target').forEach((x) => x.classList.remove('target'));
   }
-  if (b.dataset.do === 'play') play(s, a);
+  if (b.dataset.do === 'play') { if (view.type === 'ezber') startDrill(a); else play(s, a); }
+  if (b.dataset.do === 'open') {
+    const v = b.closest('.verse');
+    if (v.classList.contains('open')) shut(v); else { v.classList.add('open'); b.setAttribute('aria-pressed', true); b.textContent = 'Gizle'; }
+  }
+  if (b.dataset.do === 'known') {
+    const had = ezber.known.includes(k);
+    ezber.known = had ? ezber.known.filter((x) => x !== k) : [...ezber.known, k];
+    write('ezber', ezber);
+    b.setAttribute('aria-pressed', !had);
+    showEzber.score();
+  }
   if (b.dataset.do === 'mark') {
     const had = marks.includes(k);
     marks = had ? marks.filter((x) => x !== k) : [k, ...marks];
@@ -715,6 +952,7 @@ $('#open-settings').onclick = () => {
   dlg.querySelectorAll('[data-meal]').forEach((el) => { el.checked = set.meals.includes(+el.dataset.meal); });
   $('#s-reciter').disabled = !!PACK.surahs;
   if (PACK.reciter) $('#s-reciter').value = PACK.reciter;
+  $('#get-all').hidden = !navigator.serviceWorker?.controller;
   dlg.showModal();
 };
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
@@ -725,26 +963,38 @@ dlg.addEventListener('input', (e) => {
   write('settings', set);
   applySettings();
   if (el.type === 'checkbox' || k === 'yazi') dlg.dirty = true;
-  if (k === 'reciter') { if (now && !audio.paused) play(now.s, now.a); else if (now) { audio.src = src(now.s, now.a); paintPlayer(); } }
+  if (k === 'reciter') { if (now && !audio.paused) start(now.s, now.a); else if (now) { audio.src = src(now.s, now.a); paintPlayer(); } }
 });
 dlg.addEventListener('close', () => {
   if (!dlg.dirty) return;
   dlg.dirty = false;
-  if (view.type === 'sure') { view.a = last.a; showSurah(view.s, view.a > 1 ? view.a : 0); } else if (view.type === 'cevsen') showCevsen(+$('#jump').value); else if (view.type === 'kayitlar') marksView(); else if (view.type === 'sayfa') showPage(view.p); else if (view.type === 'ana') home();
+  if (view.type === 'sure') { view.a = last.a; showSurah(view.s, view.a > 1 ? view.a : 0); } else if (view.type === 'cevsen') showCevsen(+$('#jump').value); else if (view.type === 'kayitlar') marksView(); else if (view.type === 'sayfa') showPage(view.p); else if (view.type === 'ezber') showEzber(); else if (view.type === 'namaz') showNamaz(); else if (view.type === 'ana') home();
 });
 
 /* ---------- routing ---------- */
 
 async function route() {
-  const h = location.hash.slice(1), m = h.match(/^(sure|sayfa|cevsen)-(\d+)(?:-(\d+))?$/);
+  const h = location.hash.slice(1), m = h.match(/^(sure|sayfa|cevsen|ezber)-(\d+)(?:-(\d+))?(?:-(\d+))?$/);
   if (h === 'main') return;         // the skip link
   const n = m && +m[2], a = m && +(m[3] || 0);
   const was = view;
   if (m && m[1] === 'sure' && n >= 1 && n <= 114) view = { type: 'sure', s: n, a: a <= count(n) ? a : 0 };
   else if (m && m[1] === 'sayfa' && n >= 1 && n <= 604) view = { type: 'sayfa', p: n };
   else if (h === 'cevsen' || (m && m[1] === 'cevsen' && n >= 1 && n <= 101)) view = { type: 'cevsen', n: n || 0 };
-  else view = { type: ['ara', 'kayitlar', 'hakkinda'].includes(h) ? h : 'ana' };
-  document.querySelectorAll('[data-nav]').forEach((x) => x.toggleAttribute('aria-current', x.dataset.nav === view.type));
+  else if (h === 'ezber' || (m && m[1] === 'ezber' && n >= 1 && n <= 114)) {
+    view = { type: 'ezber' };
+    if (n) {
+      const from = Math.min(count(n), Math.max(1, a || 1)), to = Math.min(count(n), Math.max(from, +(m[4] || from + 4)));
+      if (drill && (n !== drill.s || from !== drill.a || to !== drill.b)) $('#p-close').click();
+      Object.assign(ezber, { s: n, a: from, b: to });
+      write('ezber', ezber);
+    }
+  } else view = { type: ['hatim', 'namaz', 'ara', 'kayitlar', 'hakkinda'].includes(h) ? h : 'ana' };
+  document.querySelectorAll('[data-nav]').forEach((x) => {
+    if (x.dataset.nav === view.type) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current');
+    if (x.dataset.nav === 'sayfa') x.href = `#sayfa-${view.type === 'sayfa' ? view.p : read('page', 1)}`;
+  });
+  if (view.type === 'sayfa') write('page', view.p);
   document.body.dataset.view = view.type;
   if (view.type === 'sure' && was.type === 'sure' && was.s === view.s && view.a && $('.verse')) return focusVerse(view.s, view.a);
   if (view.type === 'cevsen' && was.type === 'cevsen' && view.n && $('.bab')) return focusBab(view.n);
@@ -755,6 +1005,9 @@ async function route() {
     if (view.type === 'sure') await showSurah(view.s, view.a);
     else if (view.type === 'sayfa') await showPage(view.p);
     else if (view.type === 'cevsen') await showCevsen(view.n);
+    else if (view.type === 'ezber') await showEzber();
+    else if (view.type === 'namaz') await showNamaz();
+    else if (view.type === 'hatim') showHatim();
     else if (view.type === 'ara') searchView();
     else if (view.type === 'kayitlar') await marksView();
     else if (view.type === 'hakkinda') about();
@@ -775,6 +1028,7 @@ applySettings();
   PACK = await getJSON('data/ses.json').catch(() => ({}));
   addEventListener('hashchange', route);
   route();
+  keepOffline();
 })();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

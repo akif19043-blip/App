@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kur'an-ı Kerim</title>
-<meta name="claude:search" content="A Turkish Quran reader: all 114 surahs in Arabic with transliteration and three Turkish translations. Read verse by verse or by mushaf page, search the translations, open a short commentary (tefsir) under every verse, listen to recitation, and keep bookmarks. Also has the Cevşen (Jawshan al-Kabir) prayer. Cobalt, turquoise and coral Iznik tile look. Also known as Kuran meali, Kuran oku, mushaf.">
+<meta name="claude:search" content="A Turkish Quran reader: all 114 surahs in Arabic with transliteration and three Turkish translations. Read verse by verse or by mushaf page, search the translations, open a short commentary (tefsir) under every verse, listen to recitation, keep bookmarks, track a full reading (hatim) page by page with a daily target, and memorise verses with repeats and hidden text. Also has the Cevşen (Jawshan al-Kabir) prayer. Cobalt, turquoise and coral Iznik tile look. Also known as Kuran meali, Kuran oku, mushaf.">
 <meta name="description" content="Kur'an-ı Kerim'i Arapça metni, okunuşu ve Türkçe mealleriyle okuyun, dinleyin, içinde arayın.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1c4596">
@@ -19,7 +19,10 @@
 <header id="top">
   <a class="brand" href="#ana"><img src="img/icon.svg" alt="" width="36" height="36">Kur'an-ı Kerim</a>
   <nav aria-label="Ana menü">
-    <a href="#cevsen" data-nav="cevsen">Cevşen</a>
+    <a class="wide" href="#sayfa-1" data-nav="sayfa">Mushaf</a>
+    <a class="wide" href="#hatim" data-nav="hatim">Hatim</a>
+    <a class="wide" href="#ezber" data-nav="ezber">Ezber</a>
+    <a class="wide" href="#cevsen" data-nav="cevsen">Cevşen</a>
     <a href="#ara" data-nav="ara">Ara</a>
     <a href="#kayitlar" data-nav="kayitlar">Kayıtlar</a>
     <button id="open-settings" type="button" aria-haspopup="dialog">Ayarlar</button>
@@ -31,6 +34,14 @@
 <footer>
   <p>Arapça metin birden çok kaynakla karşılaştırılarak hazırlandı. <a href="#hakkinda">Kaynaklar ve hakkında</a></p>
 </footer>
+
+<nav id="dock" aria-label="Bölümler">
+  <a href="#ana" data-nav="ana"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.2l1.3 1.5L5 11.7V20h5v-5h4v5h5v-8.3l1.2 1 1.3-1.5z"/></svg>Ana sayfa</a>
+  <a href="#sayfa-1" data-nav="sayfa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6.2C9.3 5 6.5 4.5 3 4.5v13c3.5 0 6.3.5 8 1.7zm2 0C14.7 5 17.5 4.5 21 4.5v13c-3.5 0-6.3.5-8 1.7z"/></svg>Mushaf</a>
+  <a href="#hatim" data-nav="hatim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11h4v9zm6 0V4h4v16zm6 0v-6h4v6z"/></svg>Hatim</a>
+  <a href="#ezber" data-nav="ezber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.5L7 6l5 4.5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>Ezber</a>
+  <a href="#cevsen" data-nav="cevsen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5zm0 2.2L6 6.4V11c0 3.8 2.4 6.9 6 8.7 3.6-1.8 6-4.9 6-8.7V6.4z"/></svg>Cevşen</a>
+</nav>
 
 <section id="player" aria-label="Ses çalar" hidden>
   <button id="p-prev" type="button" aria-label="Önceki âyet"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg></button>
@@ -62,6 +73,7 @@
     <label class="row">Görünüm
       <select id="s-theme" data-set="theme"><option value="">Cihaza göre</option><option value="light">Açık</option><option value="dark">Koyu</option></select>
     </label>
+    <button type="button" class="plain" id="get-all" hidden>İnternetsiz okumak için hepsini indir</button>
     <button class="primary" value="ok">Tamam</button>
   </form>
 </dialog>

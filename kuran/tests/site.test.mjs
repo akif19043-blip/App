@@ -245,6 +245,70 @@ await test('Cevşen: all babs, refrains, jump, show buttons, remembered place', 
   await go(p, 'cevsen-101', '#b-101');
   assert.equal(await p.inputValue('#jump'), '101');
 });
+await test('home shortcuts all lead somewhere, prayer surahs in one page', async () => {
+  await go(p, 'ana', '.cuts li');
+  const links = await p.locator('.cuts a').evaluateAll((x) => x.map((e) => e.getAttribute('href').slice(1)));
+  assert.equal(links.length, 12);
+  for (const h of links) { await go(p, h, h.startsWith('sayfa') ? '.leaf' : '.head'); assert.equal(await p.locator('.loading, .cuts').count(), 0, h); }
+  await go(p, 'namaz', '#v-114-6');
+  assert.equal(await p.locator('.short').count(), 11);
+  assert.equal(await p.locator('.basmala').count(), 10);
+  await shot(p, 'namaz');
+});
+await test('hatim: page button, daily target, juz button, undo, reset asks twice', async () => {
+  await go(p, 'sayfa-1', '#read');
+  await p.click('#read'); await p.waitForSelector('.w[data-k="2:1"]');
+  await p.click('#read'); await p.waitForSelector('.w[data-k="2:6"]');
+  assert.match(await p.textContent('.done a'), /2 \/ 604/);
+  await go(p, 'hatim', '#h-days');
+  assert.match(await p.textContent('.acts .solid'), /Devam et: 3\. sayfa/);
+  await p.selectOption('#h-days', '30');
+  // 602 pages left and 2 read today: 604 / 30 rounds up to 21
+  assert.match(await p.textContent('.plan'), /Bugün 21 sayfa; 2 sayfası okundu/);
+  await p.click('[data-juz="1"]');
+  assert.match(await p.textContent('.juzs li:first-child small'), /Tamam/);
+  assert.match(await p.textContent('.head p'), /21 sayfası okundu/);
+  await shot(p, 'hatim');
+  await p.reload(); await p.waitForSelector('[data-juz="1"][aria-pressed=true]');
+  await go(p, 'sayfa-5', '#read[aria-pressed=true]'); await p.click('#read'); await p.waitForSelector('#read[aria-pressed=false]');
+  await go(p, 'hatim', '#h-reset');
+  assert.match(await p.textContent('.acts .solid'), /5\. sayfa/);
+  await p.click('#h-reset'); assert.match(await p.textContent('#h-reset'), /20 sayfanın işareti silinecek/);
+  await p.click('#h-reset'); await p.waitForFunction(() => /Başla: 1\. sayfa/.test(document.querySelector('.acts .solid').textContent));
+  // every page exactly once across the 30 juzs, then the finish
+  for (let j = 1; j <= 30; j += 1) await p.click(`[data-juz="${j}"]`);
+  assert.match(await p.textContent('.pct'), /%100/);
+  assert.match(await p.textContent('.plan'), /Hatminiz tamam/);
+  await p.click('#h-new'); await p.waitForFunction(() => /Tamamlanan hatim: 1/.test(document.querySelector('.head p').textContent));
+});
+await test('memorising: range, repeats, waiting, hidden text, known verses', async () => {
+  await go(p, 'ezber-112', '#v-112-4');
+  await p.selectOption('#e-b', '2'); await p.waitForFunction(() => document.querySelectorAll('.verse').length === 2);
+  await p.selectOption('#e-each', '2');
+  await p.evaluate(() => { window.heard = []; const f = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.heard.push(this.src.split('/').pop()); return f.call(this); }; });
+  await p.click('#e-go');
+  await p.waitForFunction(() => window.heard.length === 4 && document.querySelector('#p-toggle').getAttribute('aria-label') === 'Çal', null, { timeout: 15000 });
+  await p.waitForTimeout(700);
+  assert.deepEqual(await p.evaluate(() => window.heard), ['112001.mp3', '112001.mp3', '112002.mp3', '112002.mp3']);
+  await p.check('#e-gap'); await p.evaluate(() => { window.heard = []; });
+  await p.click('#v-112-2 [data-do=play]');
+  await p.waitForTimeout(1000);           // the clip lasts 0.4 s; at least 1.5 s of silence follows
+  assert.equal(await p.evaluate(() => window.heard.length), 1);
+  assert.equal(await p.getAttribute('#p-toggle', 'aria-label'), 'Duraklat');
+  assert.match(await p.textContent('#p-where'), /Tekrar 2 \/ 2/);
+  await p.waitForFunction(() => window.heard.length === 2);
+  await p.click('#p-close'); await p.uncheck('#e-gap');
+  await p.selectOption('#e-hide', 'ar');
+  const seen = () => p.locator('#v-112-1 .ar').evaluate((e) => getComputedStyle(e).visibility);
+  assert.equal(await seen(), 'hidden'); await shot(p, 'ezber');
+  await p.click('#v-112-1 [data-do=open]'); assert.equal(await seen(), 'visible');
+  await p.click('#v-112-1 [data-do=known]'); assert.match(await p.textContent('#e-score'), /4 âyetin 1 tanesi/);
+  await p.reload(); await p.waitForSelector('#v-112-1 [data-do=known][aria-pressed=true]');
+  await p.selectOption('#e-hide', '');
+  await p.selectOption('#e-s', '2'); await p.waitForSelector('#v-2-5');
+  assert.equal(await p.locator('.verse').count(), 5);
+  await p.click('.near a'); await p.waitForSelector('#v-2-10'); assert.equal(await p.locator('.verse').count(), 5);
+});
 await test('about page and unknown address', async () => {
   await go(p, 'hakkinda', '.prose'); await shot(p, 'about');
   await go(p, 'sure-999', '#list li');
@@ -257,13 +321,19 @@ await test('works offline after the first visit', async () => {
   await go(q, 'sure-36', '#v-36-83');
   await q.context().setOffline(true);
   await q.reload(); await q.waitForSelector('#v-36-83');
+  await q.context().setOffline(false);
+  await q.click('#open-settings'); await q.click('#get-all');
+  await q.waitForFunction(() => /indirildi/.test(document.querySelector('#get-all').textContent), null, { timeout: 30000 });
+  await q.click('#settings .primary'); await q.context().setOffline(true);
+  await q.goto(URL0 + '#sure-73'); await q.reload(); await q.waitForSelector('#v-73-20'); // never opened before
+  await q.click('#v-73-1 .tef summary'); await q.waitForSelector('#v-73-1 .out'); assert.equal(await q.locator('#v-73-1 .tef .meal').count(), 1);
   await q.context().close();
 });
 
 // ---- phone, dark ----
 await test('phone: nothing wider than the screen', async () => {
   const m = await open({ viewport: { width: 360, height: 740 }, colorScheme: 'dark', hasTouch: true, deviceScaleFactor: 2 });
-  for (const [h, sel] of [['ana', '#list li'], ['sure-2-282', '#v-2-282.target'], ['sayfa-50', '.w'], ['ara', '#q'], ['cevsen-34', '#b-34'], ['hakkinda', '.prose']]) {
+  for (const [h, sel] of [['ana', '#list li'], ['sure-2-282', '#v-2-282.target'], ['sayfa-50', '.w'], ['ara', '#q'], ['cevsen-34', '#b-34'], ['hakkinda', '.prose'], ['hatim', '.juzs'], ['namaz', '.short'], ['ezber-36', '#v-36-5']]) {
     await go(m, h, sel); await fits(m, h); await shot(m, 'phone-' + h);
   }
   await go(m, 'sure-36-12', '#v-36-12.target'); await m.click('#v-36-12 .tef summary'); await m.waitForSelector('#v-36-12 .src');
@@ -272,6 +342,11 @@ await test('phone: nothing wider than the screen', async () => {
   await m.click('#peek .tef summary'); await m.waitForSelector('#peek .src');
   await m.waitForFunction(() => { const c = document.querySelector('#peek').getBoundingClientRect(), t = document.querySelector('#peek .tef .meal').getBoundingClientRect(); return t.top > c.top && t.top < c.top + 90; });
   await shot(m, 'phone-peek');
+  assert(await m.isVisible('#dock')); assert.equal(await m.locator('#top .wide:visible').count(), 0);
+  await m.click('#dock [data-nav=ezber]'); await m.waitForSelector('#v-36-5'); await m.click('#e-go'); await shot(m, 'phone-drill');
+  const gap = await m.evaluate(() => document.querySelector('#dock').getBoundingClientRect().top - document.querySelector('#player').getBoundingClientRect().bottom);
+  assert(Math.abs(gap) < 1, 'player and tab bar overlap: ' + gap); await m.click('#p-close');
+  await go(m, 'ana', '.cuts li'); await m.locator('.cuts').scrollIntoViewIfNeeded(); await shot(m, 'phone-cuts');
   await go(m, 'sayfa-1', '[data-pick=j]');
   await m.click('[data-pick=j]'); await shot(m, 'phone-juz');
   await m.click('#pick-s'); await shot(m, 'phone-pick'); await fits(m, 'picker');
