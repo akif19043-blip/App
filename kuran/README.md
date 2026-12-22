@@ -55,6 +55,8 @@ Kullanım şartı: metin değiştirilmez, kaynak ve sürüm sayfada yazar, yeni 
 Arapçayla ses ses karşılaştırır, listelenmemiş bir fark bulursa durur. Birleşen
 harfler ve ü / u ayrımı Kur'an'daki gibi yazılır (`Yâ Mel lehü'l-mülkü`).
 
+Mealindeki düzeltmeler `tools/cevsen_meal.py` içinde satır satır listelenir.
+
 Dışarıdan sese izin vermeyen yerlerde (ör. claude.ai önizlemesi)
 `tools/pack_audio.py` çok okunan sûrelerin sesini paketler: çıkan `ses/`
 klasörünü ve `ses.json` dosyasını (`data/ses.json` olarak) siteyle yayınlayın.

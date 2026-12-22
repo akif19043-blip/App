@@ -77,6 +77,12 @@ await test('data: Cevşen has 100 babs and the closing prayer', () => {
   assert.equal(ok(94, 1), 'Yâ Hayra zâkiriv ve mezkûr');
   assert.equal(ok(73, 1), 'Yâ Men hüve ehadüm bilâ dıdd');
   assert.equal(ok(1, 10), 'Yâ Mükîm');
+  const tr = (b, i) => babs[b - 1][i - 1][2];
+  assert.equal(tr(41, 6), 'Ey bütün mahlûkatı yoktan var eden Fâtır,');
+  assert.equal(tr(39, 1), "Ey Kendisinden korkulanların en hayırlısı,");
+  for (const [, , t] of babs.slice(0, 100).flat()) {
+    assert.match(t, /^(Ey |Allah'ım! ).*[,:]$/); assert.doesNotMatch(t, / ,|  |kendisi|mükafat|nimet|\p{Ll}\p{Lu}/u, t);
+  }
   for (const [, t] of babs.flat()) assert.doesNotMatch(t, /n [lrmyvb]|nb/, t);      // every n melts into these
   assert.deepEqual(load('ses'), {}, 'the repository streams its audio');
 });

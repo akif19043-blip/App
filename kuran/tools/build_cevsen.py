@@ -23,6 +23,7 @@ import re
 import sys
 import unicodedata as ud
 
+import cevsen_meal
 import okunus as reading
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'cevsen.json')
@@ -63,6 +64,7 @@ FORCED = {
     (44, 8): 'Yâ Er\'efu min külli raûf', (56, 6): 'Yâ Raûf', (67, 8): "Yâ Men ce'ale's-semâe binâa",
     (66, 9): "Yâ Men yüsebbihu'r-ra'dü bihamdihî ve'l-melâiketü min hîfetih",
     (72, 1): "Ve es'elüke biesmâike Yâ Mübdi'", (88, 7): "Yâ Mübdi'", (78, 7): "Yâ İsmete'l-hâifi'l-müstecîr",
+    (78, 2): 'Yâ Men lâ şebîhe lehû velâ nazîr',       # "equal"; nezîr would be "warner"
     (25, 3): "Yâ Âlime'l-hafiyyât", (28, 4): 'Yâ Gıyâse men lâ gıyâse leh', (19, 3): 'Yâ Men lâ yuntezaru illâ birrüh',
 }
 # Right as written; the reader below just does not follow these spellings.
@@ -73,8 +75,6 @@ CLOSING = [('kudsi ke', 'kudsike'), ('lâ ilahe', 'lâ ilâhe'), ('lâ uhsi ', '
            ('Muhammedin, Bis', 'Muhammed, Bis'), ('Yâ Rahman,', 'Yâ Rahmân,'), ('takdîye havâicenâ', 'takdiye havâyicenâ'),
            ('tuhtime', 'tahtime'), ('teczîye', 'tecziye'), ('ruknike\'l-lezî', "ruknike'llezî"), ('tahfaznâ', 'tahfazanâ'),
            ("terzuknâ's", "terzukane's"), ('Said en-Nursî', "Sa'îdi'n-Nûrsî")]
-TR_FIXES = {(41, 6): [('bütün Ey mahlûkatı', 'bütün mahlûkatı')], (46, 7): [('Koruyucu ,', 'Koruyucu,')],
-            (101, 2): [('bağışlayan Gafur', 'bağışlayan Gaffâr!')]}
 
 CONS = dict(ب='b', ت='t', ث='s', ج='c', ح='h', خ='h', د='d', ذ='z', ر='r', ز='z', س='s', ش='ş', ص='s', ض='d', ط='t',
             ظ='z', غ='g', ف='f', ق='k', ك='k', ل='l', م='m', ن='n', ه='h', و='v', ى='y', ي='y', ة='t')
@@ -293,8 +293,8 @@ def main():
                 for word in STOPS:
                     ok = ok.replace(word + ' ', word + ', ')
             ok = finish(ar, ok)
-            tr = patch(tr, TR_FIXES.get(key, []))
             tr = re.sub(r'yalvarıyorum: ?Ey', 'yalvarıyorum: Ey', tr).strip()
+            tr = cevsen_meal.correct((c['bab_number'], j - 1), tr)
             rows.append([ar, ok, tr])
         babs.append(rows)
     if problems:
