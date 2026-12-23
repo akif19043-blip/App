@@ -17,6 +17,12 @@ Bu tarayıcı sürümü fikri denemek içindir; asıl hedef Roblox. Gerçek para
 
 Test: `node --test piksel/test/*.mjs`
 
+## Roblox klasörü
+`roblox/ortak/` içindeki iki dosya Roblox'a taşınacak ilk parçalar: `Veri.luau` (sayılar) ve `Savas.luau` (kurallar).
+`Veri.luau` elle değişmez; `veri.js` değişince `node piksel/roblox/cevir.mjs` yeniden üretir.
+`roblox/test/esit.mjs` aynı 150 maçı iki dilde oynatıp olay olay karşılaştırır (bir Luau çalıştırıcısı ister: `LUAU=...`).
+Roblox Studio içinde henüz denenmedi. Ekran, kayıt ve çok oyunculu kısım daha yazılmadı.
+
 ## Yeni kahraman eklemek
 1. `gorunus.js` içine görünüşünü yaz (saç, yüz, kıyafet, silah türü).
 2. `veri.js` içindeki `KADRO` listesine elementini, canını ve gücünü ekle.
@@ -26,7 +32,7 @@ Birleşimler elemente bağlı olduğu için yeni kahraman var olan 15 birleşimi
 ## Takvim
 | Zaman | Hedef |
 |---|---|
-| Ocak 2027 | Deneme sürümünü oynayıp fikri netleştirmek, kuralları Luau'ya taşımak |
+| Ocak 2027 | Deneme sürümünü oynayıp fikri netleştirmek, kuralları Luau'ya taşımak (kurallar taşındı) |
 | Şubat | Roblox'ta savaş, ekranlar, kayıt |
 | Mart | Yeni kahramanlar ve bölümler; oyun mart sonunda hazır |
 | Nisan | Arkadaşlarla deneme, düzeltme |
