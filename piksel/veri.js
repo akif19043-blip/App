@@ -15,6 +15,10 @@ const VERI = (() => {
     { id: 'bora', ad: 'Boulder Max', kisa: 'Max', el: 'toprak', rol: 'Tank', nadir: 'epic', on: true, hp: 980, atk: 48, def: 44, hiz: 2.1, soz: 'Stand behind me.', guc: { ad: 'Stone Guard', acik: 'Smashes the ground, shields the team and draws every attack to himself.', hedef: 'hepsi', kat: .9, vt: [1.02], sure: 1.65, kalkan: .2, tahrik: 5 } },
     { id: 'efe', ad: 'Volt Ace', kisa: 'Ace', el: 'simsek', rol: 'Fighter', nadir: 'epic', on: true, hp: 560, atk: 66, def: 22, hiz: 1.35, soz: 'Blink and it is over.', guc: { ad: 'Lightning Dash', acik: 'Dashes through every enemy in a flash.', hedef: 'hepsi', kat: 2.0, vt: [1.0], sure: 1.55 } },
     { id: 'nil', ad: 'Shadow Nyx', kisa: 'Nyx', el: 'golge', rol: 'Assassin', nadir: 'legend', on: true, hp: 520, atk: 80, def: 18, hiz: 1.55, soz: 'You never saw me.', guc: { ad: 'Shadow Step', acik: 'Appears behind the weakest enemy for a sure critical hit.', hedef: 'zayif', kat: 3.4, krit: true, vt: [.95], sure: 1.55 } },
+    { id: 'roxy', ad: 'Quake Roxy', kisa: 'Roxy', el: 'toprak', rol: 'Fighter', nadir: 'rare', on: true, hp: 700, atk: 58, def: 32, hiz: 1.85, soz: 'I knock on doors. Doors fall down.', guc: { ad: 'Rock Breaker', acik: 'Punches the ground so hard that every enemy is stunned.', hedef: 'hepsi', kat: 1.25, vt: [1.0], sure: 1.6, sers: 1.8 } },
+    { id: 'kai', ad: 'Glacier Kai', kisa: 'Kai', el: 'buz', rol: 'Lancer', nadir: 'epic', on: true, hp: 660, atk: 64, def: 30, hiz: 1.7, soz: 'One thrust is enough.', guc: { ad: 'Glacier Lance', acik: 'Pierces the strongest enemy and freezes it for a long time.', hedef: 'guclu', kat: 3.0, vt: [.98], sure: 1.6, don: 3.2 } },
+    { id: 'zoe', ad: 'Spark Zoe', kisa: 'Zoe', el: 'simsek', rol: 'Support', nadir: 'epic', uzak: true, hp: 470, atk: 48, def: 18, hiz: 1.7, soz: 'Turn it up!', guc: { ad: 'Power Up', acik: 'Charges everyone else, so the next fusion is ready much sooner.', hedef: 'dost', enerji: 45, hizT: 4, vt: [.85], sure: 1.5 } },
+    { id: 'vera', ad: 'Ember Vera', kisa: 'Vera', el: 'ates', rol: 'Mage', nadir: 'legend', uzak: true, hp: 460, atk: 76, def: 16, hiz: 1.85, soz: 'It is getting warm in here.', guc: { ad: 'Ember Rain', acik: 'Fireballs fall on every enemy and set them on fire.', hedef: 'hepsi', kat: 1.8, vt: [.95, 1.2], sure: 1.75, yan: [.35, 4] } },
   ];
   /* İki güç arka arkaya gelince çıkan birleşimler. fx: gösteri türü */
   const F = (a, b, ad, acik, o) => [[a, b].sort().join('+'), { ad, acik, el: [a, b], hedef: 'hepsi', vt: [1.35, 1.55, 1.75, 1.95], sure: 2.7, ...o }];
@@ -41,12 +45,15 @@ const VERI = (() => {
     kaptan: { ad: 'Captain Claw', boss: true, hp: 2300, atk: 46, def: 25, hiz: 2.3, guc: { ad: 'Tidal Slam', kat: 1.7, bekle: 9, sarj: 2.4, fx: 'dalga' } },
     titan: { ad: 'Crystal Titan', boss: true, hp: 3000, atk: 52, def: 40, hiz: 2.5, guc: { ad: 'Crystal Quake', kat: 1.8, bekle: 9, sarj: 2.4, fx: 'kristal' } },
   };
-  const J = 'jole', Y = 'yengec', B = 'yarasa', M = 'mantar', KJ = 'kjole', KB = 'kyarasa', KM = 'kmantar', G = 'golem';
-  const DUNYA = [{ ad: 'Dusk Harbor', yer: 'liman' }, { ad: 'Crystal Caves', yer: 'magara' }];
+  Object.assign(DUSMAN, { gjole: { ad: 'Sungloop', hp: 330, atk: 34, def: 15, hiz: 2.2 }, gyarasa: { ad: 'Dawn Bat', hp: 240, atk: 38, def: 0, hiz: 1.65, uzak: true, ucar: true }, bulut: { ad: 'Nimbo', hp: 290, atk: 36, def: 5, hiz: 1.9, uzak: true, ucar: true }, totem: { ad: 'Old Guard', hp: 560, atk: 45, def: 50, hiz: 2.8 },
+    ejder: { ad: 'Tempest Wyrm', boss: true, hp: 3500, atk: 56, def: 40, hiz: 2.3, guc: { ad: 'Thunder Roar', kat: 1.8, bekle: 8.5, sarj: 2.4, fx: 'yildirim' } } });
+  const GJ = 'gjole', GB = 'gyarasa', N = 'bulut', T = 'totem', J = 'jole', Y = 'yengec', B = 'yarasa', M = 'mantar', KJ = 'kjole', KB = 'kyarasa', KM = 'kmantar', G = 'golem';
+  const DUNYA = [{ ad: 'Dusk Harbor', yer: 'liman' }, { ad: 'Crystal Caves', yer: 'magara' }, { ad: 'Sky Temple', yer: 'tapinak' }];
   /* g: düşman gücü katı */
   const BOLUM = [
     { d: 0, g: .9, dalga: [[J, J], [J, M]] }, { d: 0, g: 1.3, dalga: [[J, B], [M, J, B]] }, { d: 0, g: 1.75, dalga: [[Y, J], [B, B, M], [Y, M, B]] }, { d: 0, g: 2.2, dalga: [[M, M, B], [Y, Y], [Y, J, J, B]] }, { d: 0, g: 2.8, dalga: [[J, J, J], ['kaptan']] },
-    { d: 1, g: 3.1, dalga: [[KJ, KJ], [KM, KB, KJ]] }, { d: 1, g: 3.7, dalga: [[KB, KB, KM], [G, KJ], [KM, KM, KB]] }, { d: 1, g: 4.3, dalga: [[KJ, KM, KB], [G, KB, KB], [G, KM, KJ]] }, { d: 1, g: 4.9, dalga: [[G, KJ, KJ], [KM, KM, KB, KB], [G, G, KB]] }, { d: 1, g: 5.0, dalga: [[KJ, KM, KB], ['titan']] },
+    { d: 1, g: 3.1, dalga: [[KJ, KJ], [KM, KB, KJ]] }, { d: 1, g: 3.6, dalga: [[KB, KB, KM], [G, KJ], [KM, KM, KB]] }, { d: 1, g: 4.0, dalga: [[KJ, KM, KB], [G, KB, KB], [G, KM, KJ]] }, { d: 1, g: 4.2, dalga: [[G, KJ, KJ], [KM, KM, KB, KB], [G, G, KB]] }, { d: 1, g: 4.2, dalga: [[KJ, KM, KB], ['titan']] },
+    { d: 2, g: 4.4, dalga: [[GJ, GJ, N], [T, N, GJ]] }, { d: 2, g: 4.6, dalga: [[N, N, GJ], [T, GB, GB], [GJ, GJ, N, GB]] }, { d: 2, g: 4.8, dalga: [[T, GJ, N], [N, N, GB, GB], [T, T, N]] }, { d: 2, g: 4.9, dalga: [[T, T], [GJ, GJ, GJ, N], [T, GJ, GB, N]] }, { d: 2, g: 4.8, dalga: [[T, N, GB], ['ejder']] },
   ];
   const AYAR = {
     basla: { elmas: 200, altin: 100, takim: ['can', 'mert'] }, cekme: 100, enCok: { lv: 30, yil: 6 },

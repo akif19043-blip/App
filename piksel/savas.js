@@ -46,7 +46,7 @@ const Savas = (() => {
     const atk = f && o ? { ...u, atk: (u.atk + o.atk) / 2 * 1.1, kor: 0 } : { ...u, kor: 0 };
     while (F.i < g.vt.length && F.t >= g.vt[F.i]) { const ilk = F.i === 0, son = F.i === g.vt.length - 1; F.i++; ev(S, 'isabet', { i: F.i - 1, son, f: !!f, kim: u.id, hedef: F.hedef });
       if (g.kat) for (const id of F.hedef) { const b = bul(S, id); if (!b || b.hp <= 0) continue; yarala(S, atk, b, g.kat / g.vt.length, { krit: g.krit || null, guc: true }); if (b.hp > 0 && (son || (ilk && (g.don || g.sers)))) { const bk = b.boss ? .5 : 1; if (g.don) b.don = max(b.don, g.don * bk); if (g.sers) b.sers = max(b.sers, g.sers * bk); if ((g.don || g.sers) && b.hal === 'sarj') { b.hal = 'dur'; b.sarj = b.h.guc.bekle; ev(S, 'kesildi', { kim: b.id }); } if (son && g.yan) b.yan = { d: atk.atk * g.yan[0], t: g.yan[1], n: 1, kim: { id: u.id, atk: atk.atk, taraf: 0 } }; if (son && g.zayif) b.zayif = g.zayif; if (son && g.kor) b.kor = g.kor; } }
-      if (son) { const D = canli(S, 0); if (g.iyi) D.forEach(x => iyiles(S, x, g.iyi)); if (g.hizT) D.forEach(x => { x.hizT = g.hizT; }); if (g.kalkan) D.forEach(x => { x.kalkan = max(x.kalkan, round(u.enk * g.kalkan)); }); if (g.tahrik) S.tahrik = { id: u.id, t: g.tahrik }; } }
+      if (son) { const D = canli(S, 0); if (g.iyi) D.forEach(x => iyiles(S, x, g.iyi)); if (g.hizT) D.forEach(x => { x.hizT = g.hizT; }); if (g.enerji) D.forEach(x => { if (x === u) return; const e = x.en; x.en = min(100, e + g.enerji); if (e < 100 && x.en >= 100) ev(S, 'dolu', { kim: x.id }); }); if (g.kalkan) D.forEach(x => { x.kalkan = max(x.kalkan, round(u.enk * g.kalkan)); }); if (g.tahrik) S.tahrik = { id: u.id, t: g.tahrik }; } }
     if (F.t >= g.sure) { u.hal = u.hp > 0 ? 'dur' : 'ol'; u.ht = 0; if (o && o.hp > 0) { o.hal = 'dur'; o.ht = 0; } S.film = null; if (!f && canli(S, 1).length) { S.bag = { el: u.el, kim: u.id, t: BAG }; ev(S, 'bag', { kim: u.id, el: u.el }); } }
   }
   function birim(S, u, dt) {
@@ -66,7 +66,7 @@ const Savas = (() => {
     if (S.faz === 'gir') { S.ft -= dt; if (S.ft <= 0) S.faz = 'savas'; return; }
     if (S.film) { filmAdim(S, dt); for (const u of S.b) if (u.hp <= 0) u.ht += dt; }
     else { if (S.sira.length && canli(S, 1).length) { filmBasla(S, S.sira.shift()); return; } if (S.bag) { S.bag.t -= dt; if (S.bag.t <= 0) { S.bag = null; ev(S, 'bagBitti', {}); } } if (S.tahrik) { S.tahrik.t -= dt; if (S.tahrik.t <= 0) S.tahrik = null; }
-      if (S.oto) for (const u of S.b) if (u.taraf === 0 && hazir(S, u) && !S.sira.length && !(u.h.guc.hedef === 'dost' && canli(S, 0).every(x => x.hp > x.enk * .8) && !S.bag)) guc(S, u.id);
+      if (S.oto) for (const u of S.b) if (u.taraf === 0 && hazir(S, u) && !S.sira.length && !(u.h.guc.iyi && canli(S, 0).every(x => x.hp > x.enk * .8) && !S.bag)) guc(S, u.id);
       for (const u of S.b) birim(S, u, dt); }
     if (S.film) return; const D = canli(S, 0).length, R = canli(S, 1).length;
     if (!D) { S.faz = 'bitti'; S.kazandi = false; ev(S, 'bitti', { kazandi: false }); } else if (!R) { for (const id of S.sira) { const u = bul(S, id); if (u) u.en = 100; } S.sira = []; S.bag = null; for (const u of S.b) if (u.taraf === 0 && u.hp > 0) { u.hal = 'dur'; u.don = u.sers = 0; } if (S.dalga >= S.dalgalar.length - 1) { S.faz = 'bitti'; S.kazandi = true; S.yildiz = S.dusen === 0 ? 3 : S.dusen === 1 ? 2 : 1; ev(S, 'bitti', { kazandi: true, yildiz: S.yildiz }); } else { S.faz = 'gecis'; S.ft = 2; for (const u of canli(S, 0)) iyiles(S, u, .1); ev(S, 'gecis', {}); } }

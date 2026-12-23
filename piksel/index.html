@@ -45,11 +45,11 @@ h1,h2,h3{font-weight:400;line-height:1;text-wrap:balance}h2{font-size:34px}
 #bSandik{min-height:54px;text-align:left;justify-content:flex-start}#bSandik small{display:block;font-size:17px;font-weight:400}
 .nok::after{content:"!";position:absolute;right:-9px;top:-11px;width:24px;height:24px;background:var(--mercan);color:#fff;font-size:22px;line-height:24px;text-align:center;box-shadow:0 0 0 3px var(--murek)}
 /* Harita */
-#yol{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:16px}
-#yol .kutu{display:flex;flex-direction:column;padding:12px 8px 8px;background-size:cover;background-position:center}#yol h3{font-size:24px;padding-left:8px;text-shadow:0 2px 0 var(--murek),2px 0 0 var(--murek),-2px 0 0 var(--murek),0 -2px 0 var(--murek)}
+#yol{flex:1;min-height:0;display:grid}
+#yol .dg:disabled{opacity:.35}#yol .kutu{display:flex;flex-direction:column;padding:8px 10px;background-size:cover;background-position:center}#yol h3{font-size:24px;padding-left:8px;text-shadow:0 2px 0 var(--murek),2px 0 0 var(--murek),-2px 0 0 var(--murek),0 -2px 0 var(--murek)}
 #yol .sr{flex:1;display:flex;align-items:center;justify-content:space-around}
-.dug{width:58px;height:76px;display:flex;flex-direction:column;align-items:center;gap:7px;justify-content:center}.dug b{width:46px;height:46px;display:grid;place-items:center;font-size:29px;background:var(--gok);color:#0c2a4a;box-shadow:0 -4px 0 var(--murek),0 4px 0 var(--murek),-4px 0 0 var(--murek),4px 0 0 var(--murek),inset 0 -5px 0 rgba(20,14,50,.3),inset 0 3px 0 rgba(255,255,255,.4)}.dug:nth-child(even){transform:translateY(-14px)}.dug:nth-child(odd){transform:translateY(12px)}
-.dug.boss b{background:var(--mercan);color:#fff}.dug.sec b{background:var(--altin);color:#3d2400;animation:zip .9s steps(2) infinite}.dug:disabled b{background:#4a4668;color:#8f8ab4}.dug span{display:flex;height:14px}
+.dug{width:78px;height:96px;display:flex;flex-direction:column;align-items:center;gap:7px;justify-content:center}.dug b{width:60px;height:60px;display:grid;place-items:center;font-size:37px;background:var(--gok);color:#0c2a4a;box-shadow:0 -4px 0 var(--murek),0 4px 0 var(--murek),-4px 0 0 var(--murek),4px 0 0 var(--murek),inset 0 -5px 0 rgba(20,14,50,.3),inset 0 3px 0 rgba(255,255,255,.4)}.dug:nth-child(even){transform:translateY(-14px)}.dug:nth-child(odd){transform:translateY(12px)}
+.dug.boss b{background:var(--mercan);color:#fff}.dug.sec b{background:var(--altin);color:#3d2400;animation:zip .9s steps(2) infinite}.dug:disabled b{background:#4a4668;color:#8f8ab4}.dug span{display:flex;height:18px}
 @keyframes zip{50%{transform:translateY(-4px)}}
 #bilgi{display:flex;align-items:center;gap:14px;min-height:84px}#bilgi .dus{display:flex;align-items:flex-end;gap:6px;height:56px}#bilgi .dus canvas{max-height:56px}
 /* Kahramanlar */
