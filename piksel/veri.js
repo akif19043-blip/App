@@ -1,0 +1,58 @@
+/* Fusion Squad — oyunun bütün sayıları ve yazıları.
+   Kod değil veri: Roblox sürümünde aynı tablo Luau'ya çevrilecek. Süreler saniye, oranlar saldırı gücünün katıdır. */
+const VERI = (() => {
+  'use strict';
+  const ELEMENT = {
+    ates: { ad: 'Fire', renk: '#ff7a2a', koyu: '#a82a1c', acik: '#ffd257' }, buz: { ad: 'Ice', renk: '#58b8f5', koyu: '#2457a8', acik: '#e8fbff' }, simsek: { ad: 'Volt', renk: '#ffd23e', koyu: '#4c46d6', acik: '#fffbe0' },
+    toprak: { ad: 'Rock', renk: '#c98a4a', koyu: '#6a432a', acik: '#ffd79a' }, ruzgar: { ad: 'Wind', renk: '#3fd394', koyu: '#1c7a56', acik: '#e6fff2' }, golge: { ad: 'Shadow', renk: '#b45af0', koyu: '#3a2166', acik: '#f0d0ff' },
+  };
+  const NADIR = { rare: { ad: 'Rare', renk: '#58b8f5', pay: 50 }, epic: { ad: 'Epic', renk: '#c06af5', pay: 35 }, legend: { ad: 'Legendary', renk: '#ffb52e', pay: 15 } };
+  /* on: ön sıra. hiz: iki vuruş arası. guc.vt: isabet anları, sure: gösterinin toplam süresi */
+  const KADRO = [
+    { id: 'can', ad: 'Blaze Cole', kisa: 'Cole', el: 'ates', rol: 'Fighter', nadir: 'rare', on: true, hp: 620, atk: 62, def: 26, hiz: 1.7, soz: 'Hits first, thinks later.', guc: { ad: 'Flare Fist', acik: 'One huge punch at the front enemy. Leaves it burning.', hedef: 'on', kat: 3.6, vt: [.95], sure: 1.55, yan: [.35, 4] } },
+    { id: 'mert', ad: 'Gale Finn', kisa: 'Finn', el: 'ruzgar', rol: 'Healer', nadir: 'rare', uzak: true, hp: 480, atk: 44, def: 18, hiz: 1.8, soz: 'Every storm has a calm side.', guc: { ad: 'Healing Gale', acik: 'Heals the whole team and speeds everyone up.', hedef: 'dost', iyi: .26, hizT: 5, vt: [.85], sure: 1.5 } },
+    { id: 'ela', ad: 'Frost Ivy', kisa: 'Ivy', el: 'buz', rol: 'Archer', nadir: 'rare', uzak: true, hp: 450, atk: 58, def: 16, hiz: 1.75, soz: 'Aim small, freeze big.', guc: { ad: 'Ice Rain', acik: 'Arrows fall on every enemy and freeze them.', hedef: 'hepsi', kat: 1.35, vt: [.95, 1.15], sure: 1.7, don: 2 } },
+    { id: 'bora', ad: 'Boulder Max', kisa: 'Max', el: 'toprak', rol: 'Tank', nadir: 'epic', on: true, hp: 980, atk: 48, def: 44, hiz: 2.1, soz: 'Stand behind me.', guc: { ad: 'Stone Guard', acik: 'Smashes the ground, shields the team and draws every attack to himself.', hedef: 'hepsi', kat: .9, vt: [1.02], sure: 1.65, kalkan: .2, tahrik: 5 } },
+    { id: 'efe', ad: 'Volt Ace', kisa: 'Ace', el: 'simsek', rol: 'Fighter', nadir: 'epic', on: true, hp: 560, atk: 66, def: 22, hiz: 1.35, soz: 'Blink and it is over.', guc: { ad: 'Lightning Dash', acik: 'Dashes through every enemy in a flash.', hedef: 'hepsi', kat: 2.0, vt: [1.0], sure: 1.55 } },
+    { id: 'nil', ad: 'Shadow Nyx', kisa: 'Nyx', el: 'golge', rol: 'Assassin', nadir: 'legend', on: true, hp: 520, atk: 80, def: 18, hiz: 1.55, soz: 'You never saw me.', guc: { ad: 'Shadow Step', acik: 'Appears behind the weakest enemy for a sure critical hit.', hedef: 'zayif', kat: 3.4, krit: true, vt: [.95], sure: 1.55 } },
+  ];
+  /* İki güç arka arkaya gelince çıkan birleşimler. fx: gösteri türü */
+  const F = (a, b, ad, acik, o) => [[a, b].sort().join('+'), { ad, acik, el: [a, b], hedef: 'hepsi', vt: [1.35, 1.55, 1.75, 1.95], sure: 2.7, ...o }];
+  const FUZYON = Object.fromEntries([
+    F('ates', 'ruzgar', 'Fire Tornado', 'A burning tornado sweeps over every enemy.', { fx: 'hortum', kat: 3.2, yan: [.4, 4] }),
+    F('ates', 'buz', 'Steam Burst', 'Boiling steam. Enemies take more damage for a while.', { fx: 'patlama', kat: 2.6, zayif: 6 }),
+    F('ates', 'simsek', 'Plasma Beam', 'A white-hot beam through the whole line.', { fx: 'isin', kat: 3.6 }),
+    F('ates', 'toprak', 'Meteor Drop', 'Burning rocks fall from the sky and stun.', { fx: 'meteor', kat: 3.0, sers: 1.6 }),
+    F('ates', 'golge', 'Black Flame', 'Dark fire that burns for a very long time.', { fx: 'alev', kat: 1.9, yan: [.6, 7] }),
+    F('buz', 'simsek', 'Frozen Thunder', 'Lightning jumps between frozen enemies.', { fx: 'zincir', kat: 2.7, don: 2.2 }),
+    F('buz', 'toprak', 'Avalanche', 'Ice and rock bury every enemy.', { fx: 'meteor', kat: 2.9, don: 1.4 }),
+    F('buz', 'ruzgar', 'Blizzard', 'A snowstorm freezes everyone solid.', { fx: 'kar', kat: 2.0, don: 3.4 }),
+    F('buz', 'golge', 'Black Ice', 'Dark crystals shatter the strongest enemy.', { fx: 'kristal', hedef: 'guclu', kat: 6.4, don: 1.5 }),
+    F('simsek', 'toprak', 'Magnet Storm', 'Pulls enemies together and stuns them.', { fx: 'miknatis', kat: 2.5, sers: 2.4 }),
+    F('ruzgar', 'simsek', 'Thunderstorm', 'Bolts rain down again and again.', { fx: 'yildirim', kat: 3.7, vt: [1.2, 1.4, 1.6, 1.8, 2.0, 2.2] }),
+    F('golge', 'simsek', 'Phantom Bolt', 'A hundred cuts at the speed of light.', { fx: 'kesik', hedef: 'guclu', kat: 6.8, krit: true, vt: [1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 2.0] }),
+    F('ruzgar', 'toprak', 'Sandstorm', 'Blinds enemies. Half of their hits miss.', { fx: 'kum', kat: 2.4, kor: 7 }),
+    F('golge', 'toprak', 'Night Spikes', 'Stone spikes burst out of the shadows.', { fx: 'diken', kat: 3.3 }),
+    F('golge', 'ruzgar', 'Soul Drain', 'Steals life from every enemy for your team.', { fx: 'emme', kat: 2.4, iyi: .3 }),
+  ]);
+  const DUSMAN = {
+    jole: { ad: 'Gloop', hp: 250, atk: 26, def: 5, hiz: 2.3 }, yengec: { ad: 'Snipclaw', hp: 330, atk: 32, def: 25, hiz: 2.5 }, yarasa: { ad: 'Flitter', hp: 190, atk: 30, def: 0, hiz: 1.8, uzak: true, ucar: true }, mantar: { ad: 'Capling', hp: 270, atk: 30, def: 8, hiz: 2.2 },
+    kjole: { ad: 'Shardgloop', hp: 300, atk: 32, def: 12, hiz: 2.3 }, kyarasa: { ad: 'Echo Bat', hp: 220, atk: 35, def: 0, hiz: 1.7, uzak: true, ucar: true }, kmantar: { ad: 'Gleamcap', hp: 310, atk: 34, def: 12, hiz: 2.1 }, golem: { ad: 'Craglet', hp: 520, atk: 42, def: 45, hiz: 2.9 },
+    kaptan: { ad: 'Captain Claw', boss: true, hp: 2300, atk: 46, def: 25, hiz: 2.3, guc: { ad: 'Tidal Slam', kat: 1.7, bekle: 9, sarj: 2.4, fx: 'dalga' } },
+    titan: { ad: 'Crystal Titan', boss: true, hp: 3000, atk: 52, def: 40, hiz: 2.5, guc: { ad: 'Crystal Quake', kat: 1.8, bekle: 9, sarj: 2.4, fx: 'kristal' } },
+  };
+  const J = 'jole', Y = 'yengec', B = 'yarasa', M = 'mantar', KJ = 'kjole', KB = 'kyarasa', KM = 'kmantar', G = 'golem';
+  const DUNYA = [{ ad: 'Dusk Harbor', yer: 'liman' }, { ad: 'Crystal Caves', yer: 'magara' }];
+  /* g: düşman gücü katı */
+  const BOLUM = [
+    { d: 0, g: .9, dalga: [[J, J], [J, M]] }, { d: 0, g: 1.3, dalga: [[J, B], [M, J, B]] }, { d: 0, g: 1.75, dalga: [[Y, J], [B, B, M], [Y, M, B]] }, { d: 0, g: 2.2, dalga: [[M, M, B], [Y, Y], [Y, J, J, B]] }, { d: 0, g: 2.8, dalga: [[J, J, J], ['kaptan']] },
+    { d: 1, g: 3.1, dalga: [[KJ, KJ], [KM, KB, KJ]] }, { d: 1, g: 3.7, dalga: [[KB, KB, KM], [G, KJ], [KM, KM, KB]] }, { d: 1, g: 4.3, dalga: [[KJ, KM, KB], [G, KB, KB], [G, KM, KJ]] }, { d: 1, g: 4.9, dalga: [[G, KJ, KJ], [KM, KM, KB, KB], [G, G, KB]] }, { d: 1, g: 5.0, dalga: [[KJ, KM, KB], ['titan']] },
+  ];
+  const AYAR = {
+    basla: { elmas: 200, altin: 100, takim: ['can', 'mert'] }, cekme: 100, enCok: { lv: 30, yil: 6 },
+    lvBedel: lv => Math.round(28 * Math.pow(lv, 1.32)), odul: (n, ilk, yil) => ({ altin: Math.round((55 + n * 28) * (ilk ? 1.6 : 1)), elmas: (ilk ? 60 : 0) + (yil === 3 ? 5 : 0) }), fuzyonOdul: 30, sandik: { dk: 3, enFazlaSaat: 8 },
+    lvKat: .09, yilKat: .16, parca: y => y * 1,
+  };
+  return { ELEMENT, NADIR, KADRO, FUZYON, DUSMAN, DUNYA, BOLUM, AYAR, bul: id => KADRO.find(h => h.id === id), cift: (a, b) => FUZYON[[a, b].sort().join('+')] || null, ciftId: (a, b) => [a, b].sort().join('+') };
+})();
+if (typeof module !== 'undefined') module.exports = VERI;
