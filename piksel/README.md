@@ -3,9 +3,11 @@
 Piksel kahramanlarla takım savaşı. Kahramanlar kendileri dövüşür; oyuncu güçleri seçer.
 Farklı elementten iki güç **arka arkaya** kullanılırsa birleşir (15 birleşim). Birleşim vurduktan sonra ikinci kahraman kendi gücünü de yapar
 (Cole + Finn: önce Fire Tornado, ardından Healing Gale takımı iyileştirir). Oyun yazıları İngilizce, ekran yatay.
-**Perfect:** ilk gücün vurduğu anda ikinci karta basılırsa (kartın çevresindeki çerçeve altın olunca) birleşim %50 daha sert vurur. Sayıları `savas.js` içindeki `TAM`.
+**Perfect:** ilk gücün vurduğu anda ikinci karta basılırsa (kartın çevresindeki çerçeve altın olunca) birleşim de ikinci kahramanın kendi gücü de %50 daha güçlü olur. Sayıları `savas.js` içindeki `TAM`. Auto Perfect yapmaz ve her güçten sonra 1 saniye bekler (`OTO`).
 **Zayıflık:** her düşmanın bir zayıf elementi var (`veri.js`, `DUSMAN` içindeki `zaaf`); o elementten gelen vuruş %50 daha çok acıtır (`AYAR.zaaf`).
 Füzyonda iki elementten birinin tutması yeter. Lava Forge baştan sona buza, Frost Peak ateşe zayıf.
+**Zorluk:** hedef, 30 bölüm boyunca Auto ile ortalama 5, elle oynayınca 3-4 yenilgi (deneme botlarıyla ölçüldü). Bölüm gücü `veri.js`, `BOLUM` içindeki `g`.
+Legendary kahramanlar aynı rolde ötekilerden belirgin güçlü olmalı; testlerde kontrolü var.
 16 kahraman, 6 dünya, 30 bölüm, 6 boss var. 10. bölümden sonra bitmeyen mod (Endless Tower) açılır; sayıları `veri.js` içindeki `AYAR.kule`.
 Bu tarayıcı sürümü fikri denemek içindir; asıl hedef Roblox. Gerçek para yok.
 
