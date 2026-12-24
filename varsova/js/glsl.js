@@ -6,19 +6,22 @@ export const FRAG = `precision highp float; precision highp int; precision highp
 layout(location=0) out highp vec4 o;
 uniform vec3 cameraPosition;
 uniform vec3 uSunDir, uSunCol, uSkyUp, uSkyHor, uGnd, uFogCol, uFogSun; uniform float uFogDen, uNight, uWet, uTime;
-uniform samplerCube uEnv; uniform sampler2D uNoise, uLampTex; uniform vec4 uWorld;
+uniform samplerCube uEnv; uniform sampler2D uNoise, uLampTex, uZone; uniform vec4 uWorld;
 uniform sampler2DShadow uSh0, uSh1, uSh2; uniform mat4 uSM0, uSM1, uSM2;
 uniform vec3 uHLp, uHLd; uniform float uHLk, uCloud;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 // ---- prosedürel gürültü: değer gürültüsü, fBm ve analitik eğimli kabartma
 float vn(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); i=mod(i,4096.); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y); }
 vec3 vnd(vec2 p){ vec2 i=floor(p), f=p-i, u=f*f*(3.-2.*f), d=6.*f*(1.-f); i=mod(i,4096.); float a=h21(i), b=h21(i+vec2(1.,0.)), c=h21(i+vec2(0.,1.)), e=h21(i+1.); float k=a-b-c+e; return vec3(a+(b-a)*u.x+(c-a)*u.y+k*u.x*u.y, d*(vec2(b-a,c-a)+k*u.yx)); }
-float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p+17.3; a*=.5; } return s*1.067; }
+float fbm(vec2 p){ return texture(uNoise,p/12.).b*.72+texture(uNoise,p/2.9+.37).b*.28; } // döşenebilir gürültü dokusundan: 16 karma hesabı yerine 2 okuma
+#define DET(q1,q2) (dist<(SH_Q>1?q2:q1)) // ayrıntı menzili: Orta / Yüksek+
+/** çim rengi: zemin ve 3B çim aynı işlevi kullanır, geçiş görünmez */
+vec3 lawn(vec2 p){ float a=fbm(p/19.), b=fbm(p*.55+7.), c=vn(p*3.1); vec3 g=mix(vec3(.052,.080,.022),vec3(.098,.118,.036),a); g=mix(g,vec3(.165,.145,.070),smoothstep(.56,.80,b)*.60); return g*(.78+.44*c); }
 float ign(){ return fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); }
 /** bulut gölgesi: rüzgârla kayan fBm güneşi yer yer kısar */
 float cloud(vec3 wp){ return uCloud<.01?1.:1.-uCloud*smoothstep(.46,.66,fbm((wp.xz+uSunDir.xz*wp.y)/210.+uTime*vec2(.013,.006))); }
 /** yaprak/çim altyüzey saçılımı: ışık arkadan geçerken kalınlığa göre süzülür */
-vec3 sss(vec3 N, vec3 V, vec3 tint, float thin){ vec3 H=normalize(uSunDir+N*.45); float t=pow(clamp(dot(V,-H),0.,1.),3.5)*1.9+.22*max(dot(-N,uSunDir),0.); return tint*uSunCol*t*thin; }
+vec3 sss(vec3 N, vec3 V, vec3 tint, float thin){ vec3 H=normalize(uSunDir+N*.45); float t=pow(clamp(dot(V,-H),0.,1.),3.5)*1.9+.22*max(dot(-N,uSunDir),0.); return tint*uSunCol*t*thin*.50; }
 /** Fresnel kenar ışığı: ufuk parıltısı + güneşe karşı bakarken ışık halkası */
 vec3 rim(vec3 N, vec3 V, float s, float k){ float f=pow(1.-clamp(dot(N,V),0.,1.),3.2); float b=pow(max(dot(-V,uSunDir),0.),2.); return (uSkyHor*.55*(.4+.6*max(N.y+.3,0.))+uSunCol*b*(.25+.75*s)*.42)*f*k; }
 float tap(sampler2DShadow s, vec3 p, float t){ return .25*(texture(s,p+vec3(t*.7,t*.3,0.))+texture(s,p+vec3(-t*.3,t*.7,0.))+texture(s,p+vec3(-t*.7,-t*.3,0.))+texture(s,p+vec3(t*.3,-t*.7,0.))); }

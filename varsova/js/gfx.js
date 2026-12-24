@@ -9,10 +9,10 @@ export const SKIES = {
   yagmur: { ad: 'Sağanak yağmur', cl: 0, az: 230, el: 48, sun: [.25, .27, .30], up: [.60, .66, .74], hor: [.52, .57, .63], gnd: [.20, .20, .20], fog: [.44, .48, .53], fogS: [.46, .50, .55], den: .0019, night: .45, wet: 1, rain: 1, scale: 4, exp: 1.02, disc: 0 },
 };
 export const TIERS = [
-  { ad: 'Düşük', shq: 0, shn: 4, ao: 0, pr: 1, msaa: 0, sh: 1024, refl: 0, dyn: 0, bloom: 3, mb: 0, tree: 70, far: 1100 },
-  { ad: 'Orta', shq: 1, shn: 7, ao: 0, pr: 1.35, msaa: 2, sh: 1536, refl: 0, dyn: 128, bloom: 4, mb: 0, tree: 95, far: 1600 },
-  { ad: 'Yüksek', shq: 1, shn: 12, ao: 8, pr: 1.75, msaa: 4, sh: 2048, refl: .4, dyn: 128, bloom: 4, mb: 1, tree: 130, far: 2400 },
-  { ad: 'Ultra', shq: 1, shn: 18, ao: 14, pr: 2, msaa: 4, sh: 2048, refl: .55, dyn: 256, bloom: 5, mb: 1, tree: 170, far: 3200 },
+  { ad: 'Düşük', grass: 0, det: 45, shq: 0, shn: 4, ao: 0, pr: 1, msaa: 0, sh: 1024, refl: 0, dyn: 0, bloom: 3, mb: 0, tree: 70, far: 1100 },
+  { ad: 'Orta', grass: 56, det: 80, shq: 1, shn: 7, ao: 0, pr: 1.35, msaa: 2, sh: 1536, refl: 0, dyn: 128, bloom: 4, mb: 0, tree: 95, far: 1600 },
+  { ad: 'Yüksek', grass: 84, det: 120, shq: 2, shn: 12, ao: 8, pr: 1.75, msaa: 4, sh: 2048, refl: .4, dyn: 128, bloom: 4, mb: 1, tree: 130, far: 2400 },
+  { ad: 'Ultra', grass: 124, det: 170, shq: 2, shn: 18, ao: 14, pr: 2, msaa: 4, sh: 2048, refl: .55, dyn: 256, bloom: 5, mb: 1, tree: 170, far: 3200 },
 ];
 export const L_MAIN = 0, L_GROUND = 1, L_SELF = 2, L_CAST = 3, L_FX = 4, L_CCAST = 5, L_REFL = 6;   // katmanlar
 
@@ -27,7 +27,7 @@ export class Gfx {
     const f = (v) => ({ value: v }), V = () => new THREE.Vector3();
     const e2 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); e2.needsUpdate = true;
     this.blank = e2; this.U = { uSunDir: f(V()), uSunCol: f(V()), uSkyUp: f(V()), uSkyHor: f(V()), uGnd: f(V()), uFogCol: f(V()), uFogSun: f(V()), uFogDen: f(.001), uNight: f(0), uWet: f(0), uTime: f(0), uEnv: f(null), uNoise: f(null), uLampTex: f(e2), uWorld: f(new THREE.Vector4()),
-      uSh0: f(null), uSh1: f(null), uSh2: f(null), uSM0: f(new THREE.Matrix4()), uSM1: f(new THREE.Matrix4()), uSM2: f(new THREE.Matrix4()), uHLp: f(V()), uHLd: f(new THREE.Vector3(1, 0, 0)), uHLk: f(0), uRefl: f(e2), uReflM: f(new THREE.Matrix4()), uReflK: f(0), uReflD: f(0), uReflW: f(0), uCloud: f(0), uMS: f(0) };
+      uSh0: f(null), uSh1: f(null), uSh2: f(null), uSM0: f(new THREE.Matrix4()), uSM1: f(new THREE.Matrix4()), uSM2: f(new THREE.Matrix4()), uHLp: f(V()), uHLd: f(new THREE.Vector3(1, 0, 0)), uHLk: f(0), uRefl: f(e2), uReflM: f(new THREE.Matrix4()), uReflK: f(0), uReflD: f(0), uReflW: f(0), uCloud: f(0), uMS: f(0), uZone: f(e2), uDet: f(120) };
     this.mats = []; this.sh = [];
     this.focus = V(); this.fx = { blur: 0, shake: 0, fade: 0, desat: 0 }; this.ema = 16.7; this.bad = 0; this.good = 0; this.hold = 3;
     this._post(); this._sky();

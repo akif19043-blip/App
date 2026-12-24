@@ -67,7 +67,7 @@ def tree():
             for c, q in ((a, r0), (b, r1)): V.extend([tuple(c + q * (math.cos(t) * x + math.sin(t) * y)) for t in np.linspace(0, 2 * np.pi, n + 1)[:-1]])
             F.extend([(k + i, k + (i + 1) % n, k + n + (i + 1) % n, k + n + i) for i in range(n)]); MI.extend([0] * n)
         def leaf(c, s, nn):
-            nn = nn / np.linalg.norm(nn); x = np.cross(nn, r.normal(size=3)); x /= np.linalg.norm(x); y = np.cross(nn, x); k = len(V); V.extend([tuple(c + s * q) for q in (-y, x * .45 - y * .1, y, -x * .45 - y * .1)]); F.append((k, k + 1, k + 2, k + 3)); MI.append(1 + int(r.random() < .35))
+            nn = nn / np.linalg.norm(nn); x = np.cross(nn, r.normal(size=3)); x /= np.linalg.norm(x); y = np.cross(nn, x); k = len(V); f = nn * .16; V.extend([tuple(c + s * q) for q in (-y, x * .34 - y * .55 + f, x * .46 + y * .02 + f, x * .26 + y * .58 + f, y, -x * .26 + y * .58 + f, -x * .46 + y * .02 + f, -x * .34 - y * .55 + f)]); m = 1 + int(r.random() < .35); F.extend([(k, k + 1, k + 2, k + 3, k + 4), (k, k + 4, k + 5, k + 6, k + 7)]); MI.extend([m, m])
         if var < 3:   # tile: 8 x 8 m ; taç küreleri
             wd, h0, h1 = ((3.1, 2.0, 7.6), (2.4, 1.6, 7.8), (3.5, 2.2, 6.9))[var]; tube((0, 0, 0), (.05, 0, h0 + 1), .17, .12); tube((.05, 0, h0 + 1), (0, .1, h1 * .75), .12, .05); bl = []
             for i in range(64):
@@ -75,9 +75,9 @@ def tree():
             for c, q in bl:
                 for _ in range(1000): u = r.normal(size=3); u /= np.linalg.norm(u); p = c + u * q * (r.random() ** .45) * r.uniform(.8, 1.15) * [1, 1, .85]; leaf(p, r.uniform(.055, .10), u + r.normal(size=3) * .7 + [0, 0, .5])
         else:         # yaprak kümesi kartı
-            for i in range(26): a = r.uniform(0, 6.28); L = r.uniform(1.4, 3.4); c = np.array([L * math.cos(a), r.uniform(-.3, .3), 4 + L * math.sin(a)]); tube((0, 0, 4), c, .05, .02, 5); [leaf(np.array([0, 0, 4.]) + (c - [0, 0, 4]) * r.uniform(.2, 1.08) + r.normal(size=3) * .38, r.uniform(.24, .40), r.normal(size=3) * .6 + [0, -1, .3]) for _ in range(46)]
+            for i in range(26): a = r.uniform(0, 6.28); L = r.uniform(1.4, 3.4); c = np.array([L * math.cos(a), r.uniform(-.3, .3), 4 + L * math.sin(a)]); tube((0, 0, 4), c, .05, .02, 5); [leaf(np.array([0, 0, 4.]) + (c - [0, 0, 4]) * r.uniform(.2, 1.08) + r.normal(size=3) * .38, r.uniform(.13, .23), r.normal(size=3) * .6 + [0, -1, .3]) for _ in range(150)]
         me = bpy.data.meshes.new('t'); me.from_pydata([tuple(map(float, v)) for v in V], [], F); ob = bpy.data.objects.new('t', me); sc.collection.objects.link(ob)
-        for n, c, tr in (('bark', (.13, .10, .075), 0), ('l1', (.115, .20, .035), .5), ('l2', (.17, .255, .055), .5)):
+        for n, c, tr in (('bark', (.13, .10, .075), 0), ('l1', (.095, .150, .038), .5), ('l2', (.140, .190, .052), .5)):
             m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*c, 1); b.inputs['Roughness'].default_value = .6; b.inputs['Specular IOR Level'].default_value = .15
             if tr: x = nt.nodes.new('ShaderNodeBsdfTranslucent'); x.inputs[0].default_value = (c[0] * 1.5, c[1] * 1.5, c[2], 1); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = .35; nt.links.new(b.outputs[0], mx.inputs[1]); nt.links.new(x.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], nt.nodes['Material Output'].inputs[0])
             me.materials.append(m)
