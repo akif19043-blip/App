@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = {'.git', 'node_modules', 'tests', 'tools', 'docs', '.test-shots'}
 SKIP_NAMES = {'sw.js', 'package.json', 'package-lock.json'}
 INCLUDE_EXT = {'.html', '.css', '.js', '.json', '.webmanifest',
-               '.woff2', '.png', '.svg', '.bin'}
+               '.woff2', '.png', '.svg'}
 
 
 def collect():

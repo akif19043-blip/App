@@ -1,5 +1,5 @@
 /**
- * The model pack: reads assets/models.bin and turns its parts into geometry.
+ * The model pack: reads assets/models.json and turns its parts into geometry.
  *
  * A part stores which colour swatch each vertex uses rather than a colour, so
  * the same soldier can be painted for any kingdom. `compose` paints a list of
@@ -9,34 +9,27 @@
 
 import * as THREE from '../vendor/three/three.module.min.js';
 
-let head = null;
-let bytes = null;
-let offset = 0;
+let head = null; // colour swatches and skeletons
+const parts = new Map();
+const motions = new Map();
 const decoded = new Map();
 
-export async function loadPack(url = 'assets/models.bin') {
+export async function loadPack(url = 'assets/models.json') {
   if (head) return;
   const reply = await fetch(url);
   if (!reply.ok) throw new Error(`${url}: ${reply.status}`);
-  const buffer = await reply.arrayBuffer();
-  const view = new DataView(buffer);
-  if (view.getUint32(0) !== 0x454a4452) throw new Error('Model paketi okunamadı');
-  const length = view.getUint32(4, true);
-  bytes = buffer;
-  offset = 8 + length;
-  head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, length)));
+  const [first, ...records] = await reply.json();
+  for (const r of records) (r.clip ? motions : parts).set(r.clip ?? r.part, r);
+  head = first;
 }
-
-const slice = (Type, at, count) => new Type(bytes, offset + at, count);
 
 /** One part, unpacked to plain arrays. */
 function part(name) {
   if (decoded.has(name)) return decoded.get(name);
-  const p = head.parts[name];
+  const p = parts.get(name);
   if (!p) throw new Error(`Paket parçası yok: ${name}`);
-  const packed = slice(Int16Array, p.pos, p.v * 3);
-  const pos = Float32Array.from(packed, (x) => (x / 32767) * p.size);
-  const folded = slice(Int8Array, p.nrm, p.v * 2);
+  const pos = Float32Array.from(p.pos, (x) => (x / 9999) * p.size);
+  const folded = p.nrm;
   const nrm = new Float32Array(p.v * 3);
   for (let i = 0; i < p.v; i += 1) {
     let x = folded[i * 2] / 127;
@@ -52,12 +45,13 @@ function part(name) {
   }
   const out = {
     count: p.v, pos, nrm,
-    look: slice(Uint8Array, p.look, p.v * 3),
-    tri: slice(Uint16Array, p.tri, p.i),
-    bone: p.bone === undefined ? null : slice(Uint8Array, p.bone, p.v * 4),
-    weight: p.weight === undefined ? null : slice(Uint8Array, p.weight, p.v * 4),
+    look: Uint8Array.from(p.look),
+    tri: Uint16Array.from(p.tri),
+    bone: p.bone ? Uint8Array.from(p.bone) : null,
+    weight: p.weight ? Uint8Array.from(p.weight) : null,
   };
   decoded.set(name, out);
+  parts.delete(name); // the plain numbers take far more room
   return out;
 }
 
@@ -215,18 +209,17 @@ const clips = new Map();
 /** A recorded clip for the soldiers' skeleton. */
 export function recorded(name) {
   if (clips.has(name)) return clips.get(name);
-  const { n, len, rot, hips } = head.clips[name];
+  const { n, len, rot, hips } = motions.get(name);
   const rig = head.rigs.figure;
   const times = Float32Array.from({ length: n }, (_, i) => (i / (n - 1)) * len);
-  const all = slice(Int16Array, rot, n * rig.length * 4);
   const tracks = rig.map(([bone], b) => {
     const values = new Float32Array(n * 4);
     for (let f = 0; f < n; f += 1) {
-      for (let k = 0; k < 4; k += 1) values[f * 4 + k] = all[(f * rig.length + b) * 4 + k] / 32767;
+      for (let k = 0; k < 4; k += 1) values[f * 4 + k] = rot[(f * rig.length + b) * 4 + k] / 9999;
     }
     return new THREE.QuaternionKeyframeTrack(`${boneName(bone)}.quaternion`, times, values);
   });
-  const path = Float32Array.from(slice(Int16Array, hips, n * 3), (x) => x / 8192);
+  const path = Float32Array.from(hips, (x) => x / 5000);
   tracks.push(new THREE.VectorKeyframeTrack('hips.position', times, path));
   const clip = new THREE.AnimationClip(name, len, tracks).optimize();
   clips.set(name, clip);

@@ -47,11 +47,11 @@ js/land.js      zemin, kıyı ve su, orman, dağ, keşfedilmemiş yerin bulutlar
 js/towns.js     krallığa ve seviyeye göre şehir düzenleri
 js/figures.js   birlikler: donanım, krallık renkleri, hareketler
 js/effects.js   kıvılcım, toz, duman, alev, büyü
-js/pack.js      assets/models.bin dosyasını okur, parçaları boyayıp birleştirir
+js/pack.js      assets/models.json dosyasını okur, parçaları boyayıp birleştirir
 js/panels.js    panellerin metni, doğrudan kural tablolarından
 js/main.js      ekranlar ve tur akışı
 js/hex.js  js/rng.js  js/tags.js  js/audio.js  js/save.js
-assets/models.bin   bütün modeller ve hareketler, tek dosyada
+assets/models.json  bütün modeller ve hareketler, tek dosyada
 tools/models/   o dosyayı üreten betikler
 vendor/three/   three.js r180 (MIT)
 fonts/          Grenze Gotisch ve Alegreya Sans (SIL OFL)
@@ -68,7 +68,7 @@ Askerler, binalar, ağaçlar ve dağlar Kay Lousberg'in
 Adventurers ve Skeletons (CC0 1.0). Ejderha, binekler, yay, elf kulakları ve ork
 dişleri `tools/models/creatures.py` içinde bu oyun için modellendi.
 
-Paketler depoda durmaz. `models.bin` hazır geldiği için oynamaya gerekmezler;
+Paketler depoda durmaz. `models.json` hazır geldiği için oynamaya gerekmezler;
 yalnızca bir modeli değiştireceksen üç paketi bir klasöre indirip şunu çalıştır:
 
 ```bash

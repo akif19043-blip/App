@@ -1,4 +1,4 @@
-"""Bake every 3D model of the game into one compact file, assets/models.bin.
+"""Bake every 3D model of the game into one file, assets/models.json.
 
     python tools/models/build.py <folder with the three KayKit packs>
 
@@ -14,7 +14,6 @@ Needs Python 3.13 with `pip install bpy numpy pillow` (Blender as a module).
 import glob
 import json
 import os
-import struct
 import sys
 from multiprocessing import Pool
 
@@ -316,18 +315,6 @@ def held(figure, pose, slot, want):
 
 # -------------------------------------------------------------------- pack
 
-class Pack:
-    def __init__(self):
-        self.data = bytearray()
-
-    def add(self, array):
-        while len(self.data) % 4:
-            self.data.append(0)
-        at = len(self.data)
-        self.data += np.ascontiguousarray(array).tobytes()
-        return at
-
-
 def octa(n):
     """Unit normals folded onto a square: two bytes instead of three."""
     n = n / np.abs(n).sum(1, keepdims=True)
@@ -338,32 +325,25 @@ def octa(n):
 
 
 def write(path, parts, rigs, clips, swatches):
-    pack = Pack()
-    head = {'swatches': swatches.list, 'rigs': rigs, 'fps': FPS, 'clips': {}, 'parts': {}}
+    """Plain JSON, one record to a line: colours and skeletons, clips, parts."""
+    whole = lambda a, scale=1: np.round(np.asarray(a, float) * scale).astype(int).ravel().tolist()
+    records = [{'swatches': swatches.list, 'rigs': rigs}]
     for name, (rot, hips, length) in clips.items():
-        head['clips'][name] = {
-            'n': len(rot), 'len': round(float(length), 4),
-            'rot': pack.add(np.round(rot * 32767).astype('<i2')),
-            'hips': pack.add(np.round(hips * 8192).astype('<i2')),
-        }
+        records.append({'clip': name, 'n': len(rot), 'len': round(float(length), 4),
+                        'rot': whole(rot, 9999), 'hips': whole(hips, 5000)})
     for name, p in parts.items():
         size = float(np.abs(p.pos).max())
         entry = {
-            'v': len(p.pos), 'i': int(p.tri.size), 'size': round(size, 5),
-            'pos': pack.add(np.round(p.pos / size * 32767).astype('<i2')), 'nrm': pack.add(octa(p.nrm)),
-            'look': pack.add(np.stack([p.swatch, p.ramp, np.round(p.ao * 255).astype(np.uint8)], 1).astype(np.uint8)),
-            'tri': pack.add(p.tri.astype('<u2')),
+            'part': name, 'v': len(p.pos), 'size': round(size, 5), 'pos': whole(p.pos / size, 9999), 'nrm': whole(octa(p.nrm)),
+            'look': whole(np.stack([p.swatch, p.ramp, p.ao * 255], 1)), 'tri': whole(p.tri),
         }
         if p.joints is not None:
             w = np.round(p.weights / p.weights.sum(1, keepdims=True) * 255).astype(int)
             w[:, 0] += 255 - w.sum(1)
-            entry['bone'] = pack.add(p.joints.astype(np.uint8))
-            entry['weight'] = pack.add(w.astype(np.uint8))
-        head['parts'][name] = entry
-    text = json.dumps(head, separators=(',', ':')).encode()
-    text += b' ' * (-len(text) % 4)
-    with open(path, 'wb') as f:
-        f.write(b'EJDR' + struct.pack('<I', len(text)) + text + pack.data)
+            entry |= {'bone': whole(p.joints), 'weight': whole(w)}
+        records.append(entry)
+    with open(path, 'w') as f:
+        f.write('[\n' + ',\n'.join(json.dumps(r, separators=(',', ':')) for r in records) + '\n]\n')
 
 
 def main(source):
@@ -446,7 +426,7 @@ def main(source):
         for (name, _), ao in zip(jobs, pool.map(occlusion, [j for _, j in jobs], chunksize=1)):
             glow = [i for i, w in enumerate(swatches.list) if w['k'].endswith(':eye')]
             parts[name].ao = np.where(np.isin(parts[name].swatch, glow), 1.0, ao)
-    out = os.path.join(HERE, '..', '..', 'assets', 'models.bin')
+    out = os.path.join(HERE, '..', '..', 'assets', 'models.json')
     write(out, parts, rigs, {k: c for k, c in clips.items() if k not in SCAFFOLD}, swatches)
     for n, p in parts.items():
         print(f'{n:14s} {len(p.pos):6d} points {len(p.tri):6d} triangles  shade {p.ao.mean():.2f}')

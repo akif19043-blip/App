@@ -6,12 +6,12 @@
  * of leaving players on a stale mix of old and new files.
  */
 
-const CACHE = 'ejder-tahti-5091c74b046a';
+const CACHE = 'ejder-tahti-990e10832a4b';
 const ASSETS = [
   "./",
   "assets/icon-192.png",
   "assets/icon-512.png",
-  "assets/models.bin",
+  "assets/models.json",
   "css/style.css",
   "fonts/alegreya-sans-latin-500-normal.woff2",
   "fonts/alegreya-sans-latin-700-normal.woff2",
