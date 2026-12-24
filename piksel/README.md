@@ -3,6 +3,7 @@
 Piksel kahramanlarla takım savaşı. Kahramanlar kendileri dövüşür; oyuncu güçleri seçer.
 Farklı elementten iki güç **arka arkaya** kullanılırsa birleşir (15 birleşim). Birleşim vurduktan sonra ikinci kahraman kendi gücünü de yapar
 (Cole + Finn: önce Fire Tornado, ardından Healing Gale takımı iyileştirir). Oyun yazıları İngilizce, ekran yatay.
+**Perfect:** ilk gücün vurduğu anda ikinci karta basılırsa (kartın çevresindeki çerçeve altın olunca) birleşim %50 daha sert vurur. Sayıları `savas.js` içindeki `TAM`.
 16 kahraman, 6 dünya, 30 bölüm, 6 boss var. 10. bölümden sonra bitmeyen mod (Endless Tower) açılır; sayıları `veri.js` içindeki `AYAR.kule`.
 Bu tarayıcı sürümü fikri denemek içindir; asıl hedef Roblox. Gerçek para yok.
 
