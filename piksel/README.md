@@ -1,7 +1,8 @@
 # Fusion Squad (deneme sürümü)
 
 Piksel kahramanlarla takım savaşı. Kahramanlar kendileri dövüşür; oyuncu güçleri seçer.
-Farklı elementten iki güç **arka arkaya** kullanılırsa birleşir (15 birleşim). Oyun yazıları İngilizce, ekran yatay.
+Farklı elementten iki güç **arka arkaya** kullanılırsa birleşir (15 birleşim). Birleşim vurduktan sonra ikinci kahraman kendi gücünü de yapar
+(Cole + Finn: önce Fire Tornado, ardından Healing Gale takımı iyileştirir). Oyun yazıları İngilizce, ekran yatay.
 16 kahraman, 6 dünya, 30 bölüm, 6 boss var. 10. bölümden sonra bitmeyen mod (Endless Tower) açılır; sayıları `veri.js` içindeki `AYAR.kule`.
 Bu tarayıcı sürümü fikri denemek içindir; asıl hedef Roblox. Gerçek para yok.
 
@@ -19,6 +20,9 @@ Bu tarayıcı sürümü fikri denemek içindir; asıl hedef Roblox. Gerçek para
 Test: `node --test piksel/test/*.mjs`
 
 ## Roblox klasörü
+**Şu an bilerek geride.** Roblox sürümü en sona kaldı; her değişikliği iki yerde yapmamak için `roblox/` klasörü 43e5915 kaydındaki kurallarda duruyor.
+Bu yüzden `esit.mjs` şimdi çalıştırılırsa geçmez. Tarayıcı sürümü bitince önce `cevir.mjs`, sonra `Savas.luau` güncellenecek ve test yeniden geçecek.
+
 `roblox/ortak/` içindeki iki dosya Roblox'a taşınacak ilk parçalar: `Veri.luau` (sayılar) ve `Savas.luau` (kurallar).
 `Veri.luau` elle değişmez; `veri.js` değişince `node piksel/roblox/cevir.mjs` yeniden üretir.
 `roblox/test/esit.mjs` aynı 270 maçı iki dilde oynatıp olay olay karşılaştırır (bir Luau çalıştırıcısı ister: `LUAU=...`).

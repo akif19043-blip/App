@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Fusion Squad</title>
-<meta name="claude:search" content="Pixel art hero battle game in the browser. Build a team of up to four heroes, tap a hero to use a power, and chain two different powers to create a fusion such as Fire Tornado or Frozen Thunder. Ten stages, two bosses, summoning and upgrades. Landscape, phone and computer. Auto battler, hero collector RPG.">
+<meta name="claude:search" content="Pixel art hero battle game in the browser. Build a team of up to four heroes, tap a hero to use a power, and chain two different powers to create a fusion such as Fire Tornado or Frozen Thunder. The hero who completes the fusion also uses their own power. 16 heroes, 30 stages in 6 worlds, 6 bosses, an endless tower, summoning and upgrades. Landscape, phone and computer. Auto battler, hero collector RPG.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1a1530">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -90,6 +90,8 @@ h1,h2,h3{font-weight:400;line-height:1;text-wrap:balance}h2{font-size:34px}
 .fz{position:absolute;inset:0}.fz .yar{position:absolute;top:-6%;height:112%;width:56%;overflow:hidden}.fz .yar canvas{position:absolute;top:10%}.fz .sol{left:0;background:var(--a);clip-path:polygon(0 0,100% 0,78% 100%,0 100%);animation:sol 1.25s steps(24) both}.fz .sag{right:0;background:var(--b);clip-path:polygon(22% 0,100% 0,100% 100%,0 100%);animation:sag 1.25s steps(24) both}.fz .sol canvas{right:26%}.fz .sag canvas{left:26%;transform:scaleX(-1)}
 @keyframes sol{0%{transform:translateX(-100%)}18%{transform:none}78%{transform:none}100%{transform:translateX(-100%)}}@keyframes sag{0%{transform:translateX(100%)}18%{transform:none}78%{transform:none}100%{transform:translateX(100%)}}
 .fz b{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:71px;line-height:1;color:#fff;text-shadow:0 5px 0 var(--murek),5px 0 0 var(--murek),-5px 0 0 var(--murek),0 -5px 0 var(--murek),0 10px 0 var(--murek);animation:ad 1.7s steps(20) both}.fz b small{display:block;font-size:27px;color:var(--altin);text-shadow:0 3px 0 var(--murek),3px 0 0 var(--murek),-3px 0 0 var(--murek),0 -3px 0 var(--murek);margin-bottom:8px}@keyframes ad{0%,14%{transform:scale(3);opacity:0}24%{transform:none;opacity:1}86%{opacity:1}100%{opacity:0}}
+/* Birleşimin ardından çalışan gücün adı */
+.balon{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:28px;line-height:1;color:#fff;background:var(--murek);padding:5px 12px 6px 8px;box-shadow:0 0 0 3px var(--er);animation:gel .16s steps(3)}
 /* Sonuç */
 #sonuc{align-items:center;justify-content:center;text-align:center;gap:14px}#sonuc h2{font-size:64px;text-shadow:0 5px 0 var(--murek)}#yil{display:flex;gap:12px;justify-content:center;height:58px}#yil img{animation:gel .35s steps(6) both}
 #tost{position:absolute;left:50%;top:calc(66px + var(--sa));transform:translateX(-50%);background:var(--krem);color:var(--murek);font-weight:400;padding:8px 16px;box-shadow:0 0 0 4px var(--murek);pointer-events:none;text-align:center;max-width:70%}
