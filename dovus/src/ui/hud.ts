@@ -80,6 +80,7 @@ export class Hud {
   private shownCall: string | null = null;
   private shownSeconds = -1;
   private shownCurtain = -1;
+  private readonly fps: HTMLElement;
 
   constructor(
     private readonly parent: HTMLElement,
@@ -89,7 +90,9 @@ export class Hud {
     this.curtain = add(this.root, 'div', 'hud-curtain');
     this.top = add(this.root, 'div', 'hud-top');
     const kor = new Side(this.top, NAMES[0]);
-    this.time = add(this.top, 'div', 'hud-time');
+    const middle = add(this.top, 'div', 'hud-middle');
+    this.time = add(middle, 'div', 'hud-time');
+    this.fps = add(middle, 'div', 'hud-fps');
     this.sides = [kor, new Side(this.top, NAMES[1])];
     this.call = add(this.root, 'div', 'hud-call');
     this.call.setAttribute('role', 'status');
@@ -127,6 +130,10 @@ export class Hud {
     (document.activeElement as HTMLElement | null)?.blur();
     const label = RIVALS.find(([rival]) => rival === this.rival)![1];
     this.sides[1].rename(this.rival === 'human' ? NAMES[1] : `${NAMES[1]} (${label})`);
+  }
+
+  showFps(fps: number): void {
+    this.fps.textContent = `${fps} FPS`;
   }
 
   /** Her çizimde çağrılır. */

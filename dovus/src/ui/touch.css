@@ -1,0 +1,54 @@
+/* Düğmeler yalnızca dokunmatik ekranda görünür. */
+.touch-zone { position: fixed; bottom: 0; width: 46%; height: 72%; display: none; touch-action: none; }
+:root.touch .touch-zone { display: block; }
+.touch-left { left: 0; }
+.touch-right { right: 0; }
+
+.touch-pad { position: absolute; left: 20px; bottom: 18px; width: 160px; height: 160px; border-radius: 50%; background: rgb(43 35 66 / 0.8); border: 2px solid #6a5b8f; transform-origin: left bottom; }
+.touch-arrow { position: absolute; width: 0; height: 0; border: 14px solid transparent; }
+.touch-arrow[data-button='up'] { left: 64px; top: 8px; border-bottom: 21px solid #f1ecfb; }
+.touch-arrow[data-button='down'] { left: 64px; bottom: 8px; border-top: 21px solid #f1ecfb; }
+.touch-arrow[data-button='left'] { top: 64px; left: 8px; border-right: 21px solid #f1ecfb; }
+.touch-arrow[data-button='right'] { top: 64px; right: 8px; border-left: 21px solid #f1ecfb; }
+.touch-arrow[data-button='up'].on { border-bottom-color: #ffc94d; }
+.touch-arrow[data-button='down'].on { border-top-color: #ffc94d; }
+.touch-arrow[data-button='left'].on { border-right-color: #ffc94d; }
+.touch-arrow[data-button='right'].on { border-left-color: #ffc94d; }
+
+.touch-attacks { position: absolute; right: 14px; bottom: 14px; width: 186px; height: 190px; transform-origin: right bottom; }
+.touch-button { position: absolute; display: grid; place-content: center; text-align: center; border-radius: 50%; border: 2px solid transparent; color: #fff; font: 700 16px/1.1 system-ui, sans-serif; background: rgb(217 74 34 / 0.88); }
+.touch-button[data-button='punch'] { width: 88px; height: 88px; left: 0; bottom: 0; }
+.touch-button[data-button='kick'] { width: 88px; height: 88px; right: 0; bottom: 34px; }
+.touch-button[data-button='block'] { width: 72px; height: 72px; left: 10px; top: 22px; background: rgb(62 50 98 / 0.88); border-color: #8d7cb8; }
+.touch-button[data-button='special'] { width: 60px; height: 60px; right: 20px; top: 0; background: rgb(43 35 66 / 0.6); border: 2px dashed #8d7cb8; color: #c9bfe3; font-size: 14px; }
+.touch-button[data-button='special']::after { content: 'yakında'; font-size: 11px; font-weight: 500; }
+.touch-button.on { transform: scale(0.93); filter: brightness(1.4); }
+
+/* Zorluk seçerken düğmeler araya girmez. */
+.menu-open ~ .touch-zone { display: none !important; }
+
+/* Yatayda dövüşçüler düğmelerin arkasından seçilsin. */
+@media (min-aspect-ratio: 1/1) {
+  .touch-pad { background: rgb(43 35 66 / 0.55); }
+  .touch-button { background: rgb(217 74 34 / 0.72); }
+  .touch-button[data-button='block'] { background: rgb(62 50 98 / 0.7); }
+  /* Yazı sol üstteki "Kutular" ve "Baştan" düğmelerine binmesin. */
+  :root.touch .hud-call:not(.ko) { font-size: clamp(30px, 6.6cqw, 64px); }
+}
+/* Çok basık ekran: adres çubuğu açık küçük telefon. */
+@media (min-aspect-ratio: 1/1) and (max-height: 290px) {
+  .touch-pad, .touch-attacks { transform: scale(0.82); }
+}
+
+/* Telefon dikken oyun üstte, düğmeler altta. */
+@media (max-aspect-ratio: 1/1) {
+  :root.touch { --band: min(84vw, 100dvh - 270px); --below: calc(100dvh - var(--band) - 62px); }
+  :root.touch #game { height: var(--band); }
+  .touch-zone { width: 47%; height: var(--below); }
+  .touch-right { width: 53%; }
+  .touch-pad { left: max(8px, 25vw - 90px); bottom: max(14px, (var(--below) - 160px) / 2); }
+  .touch-attacks { right: max(6px, 25vw - 93px); bottom: max(8px, (var(--below) - 190px) / 2); }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 359px) {
+  .touch-pad, .touch-attacks { transform: scale(0.8); }
+}

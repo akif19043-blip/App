@@ -1,12 +1,14 @@
 import { AiInput } from './game/ai';
 import { FixedClock } from './game/clock';
 import { stepFight } from './game/fight';
-import { NO_INPUT, type InputSource } from './game/input';
+import { combine, NO_INPUT, type InputSource } from './game/input';
 import { createMatch, resetMatch, stepMatch } from './game/match';
 import { KeyboardInput, PLAYER_1_KEYS, PLAYER_2_KEYS } from './input/keyboard';
 import { loadModel } from './render/models';
+import { FpsMeter, QualityControl } from './render/quality';
 import { Stage } from './render/stage';
 import { Hud, type Rival } from './ui/hud';
+import { TouchControls } from './ui/touchControls';
 
 async function start(): Promise<void> {
   const models = await Promise.all([loadModel('kor'), loadModel('poyraz')]);
@@ -15,8 +17,14 @@ async function start(): Promise<void> {
   const container = document.getElementById('game')!;
   const stage = new Stage(container, fight, models);
   const clock = new FixedClock();
+  const quality = new QualityControl();
+  const fps = new FpsMeter();
+  const touch = new TouchControls(document.body);
   const keyboard2 = new KeyboardInput(window, PLAYER_2_KEYS);
-  const players: [InputSource, InputSource] = [new KeyboardInput(window, PLAYER_1_KEYS), keyboard2];
+  const players: [InputSource, InputSource] = [
+    combine(new KeyboardInput(window, PLAYER_1_KEYS), touch.input),
+    keyboard2,
+  ];
 
   // Zorluk seçilene kadar dövüşçüler yerinde bekler.
   let playing = false;
@@ -26,14 +34,19 @@ async function start(): Promise<void> {
     playing = true;
   });
 
+  function restart(): void {
+    if (!playing) return;
+    playing = false;
+    touch.input.clear();
+    resetMatch(match);
+    hud.openMenu();
+  }
+  document.getElementById('restart')!.addEventListener('click', restart);
+  document.getElementById('boxes')!.addEventListener('click', () => stage.boxes.toggle());
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code === 'KeyH') stage.boxes.toggle();
-    if (event.code === 'KeyR' && playing) {
-      playing = false;
-      resetMatch(match);
-      hud.openMenu();
-    }
+    if (event.code === 'KeyR') restart();
   });
 
   let last = performance.now();
@@ -48,6 +61,9 @@ async function start(): Promise<void> {
     }
     stage.draw(clock.alpha, seconds);
     hud.update(match);
+    const measured = fps.add(seconds);
+    if (measured !== null) hud.showFps(measured);
+    if (quality.add(seconds)) stage.setQuality(quality.level);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

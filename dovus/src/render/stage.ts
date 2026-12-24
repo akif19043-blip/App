@@ -4,6 +4,7 @@ import { createArena } from './arena';
 import { BoxView } from './boxView';
 import { FighterView } from './fighterView';
 import type { FighterModel } from './models';
+import { QUALITY_LEVELS } from './quality';
 
 const SKY = 0x171326;
 
@@ -16,6 +17,8 @@ export class Stage {
   private readonly views: FighterView[];
   private cameraX = 0;
   private cameraLift = 0;
+  private readonly sun = new THREE.DirectionalLight(0xfff1e2, 2.5);
+  private quality = QUALITY_LEVELS[0];
 
   constructor(
     private readonly parent: HTMLElement,
@@ -27,10 +30,9 @@ export class Stage {
 
     this.renderer.shadowMap.enabled = true;
 
-    const sun = new THREE.DirectionalLight(0xfff1e2, 2.5);
+    const { sun } = this;
     sun.position.set(1.5, 6.5, 6);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.02;
     const area = sun.shadow.camera;
@@ -44,8 +46,19 @@ export class Stage {
     this.scene.add(...this.views.map((view) => view.root), this.boxes.root);
 
     parent.appendChild(this.renderer.domElement);
+    this.setQuality(0);
+    // Telefon dönünce veya adres çubuğu gizlenince kutunun boyutu değişir.
+    new ResizeObserver(() => this.resize()).observe(parent);
+  }
+
+  /** Çözünürlüğü ve gölge ayrıntısını değiştirir; `level` QUALITY_LEVELS içindeki sıradır. */
+  setQuality(level: number): void {
+    this.quality = QUALITY_LEVELS[level];
+    const { shadow } = this.sun;
+    shadow.mapSize.setScalar(this.quality.shadowSize);
+    shadow.map?.dispose();
+    shadow.map = null;
     this.resize();
-    window.addEventListener('resize', () => this.resize());
   }
 
   /** Dövüşün her sabit adımından sonra çağrılır. */
@@ -77,10 +90,12 @@ export class Stage {
   }
 
   private resize(): void {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.pixelRatio));
     const { clientWidth: width, clientHeight: height } = this.parent;
     this.renderer.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    // Boyut değişince tuval silinir; sonraki kareye kadar siyah kalmasın.
+    this.renderer.render(this.scene, this.camera);
   }
 }

@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1 ve öne alınan Aşama 4 onaylandı. Aşama 2 yapıldı, kullanıcının oynayıp onaylaması bekleniyor. Aşama 3'e başlanmadı.
+**Şu anki durum:** Aşama 1, 2 ve öne alınan Aşama 4 onaylandı. Aşama 3 yapıldı; kullanıcının kendi telefonunda oynayıp onaylaması ve FPS'i söylemesi bekleniyor. Aşama 5'e başlanmadı.
 
 ## Oyun
 
@@ -15,8 +15,8 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | Aşama | Ne yapılacak | Bitti sayılması için | Durum |
 |---|---|---|---|
 | 1 | Kutu karakterler, hareket, yumruk, tekme, blok | İki karakter dövüşebiliyor | Bitti |
-| 2 | Can barı, raunt, süre, rakip | Baştan sona maç oynanıyor | Yapıldı, oynama onayı bekliyor |
-| 3 | Dokunmatik tuşlar, telefon testi | Telefonda akıcı çalışıyor | Bekliyor |
+| 2 | Can barı, raunt, süre, rakip | Baştan sona maç oynanıyor | Bitti |
+| 3 | Dokunmatik tuşlar, telefon testi | Telefonda akıcı çalışıyor | Yapıldı, telefonda oynama onayı bekliyor |
 | 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Bitti (öne alındı) |
 | 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Bekliyor |
 | 6 | Menü, karakter seçimi, Android | Uygulama telefona kuruluyor | Bekliyor |
@@ -37,13 +37,12 @@ Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonraki
 
 Açmak için `dovus/` klasöründe: `npm install`, sonra `npm run dev`. Testler: `npm test`.
 
-Kullanıcı oyunu kurmadan, claude.ai üzerindeki özel bir sayfadan da açabiliyor. O sayfada denemek
-için basit ekran düğmeleri var (`page/`). Aşama 3'ün düğmeleri ve telefon testi ayrıca yapılacak.
+Kullanıcı oyunu kurmadan, claude.ai üzerindeki özel bir sayfadan da açabiliyor. Oyun aynı oyundur.
 
-| Tuşlar | Hareket | Yumruk | Tekme | Blok |
-|---|---|---|---|---|
-| Oyuncu 1 | A / D, W zıpla, S eğil | J | K | L |
-| Oyuncu 2 | Ok tuşları | I | O | P |
+| Tuşlar | Hareket | Yumruk | Tekme | Blok | Özel (Aşama 5) |
+|---|---|---|---|---|---|
+| Oyuncu 1 | A / D, W zıpla, S eğil | J | K | L | Ş |
+| Oyuncu 2 | Ok tuşları | I | O | P | Ğ |
 
 H hitbox kutularını gösterir, R zorluk seçimini açıp maçı baştan başlatır.
 Oyuncu 2 tuşları yalnızca "2 kişi" seçilince çalışır.
@@ -66,10 +65,24 @@ karakter seçimi Aşama 6'da.
 
 ## Aşama 3: Telefon
 
-- [ ] Solda yön; sağda yumruk, tekme, blok ve özel tuşları
-- [ ] Aynı anda birden fazla parmak
-- [ ] Ekranda FPS
-- [ ] Aynı Wi-Fi'daki telefondan açma anlatımı
+- [x] Solda yön; sağda yumruk, tekme, blok ve özel tuşları
+- [x] Aynı anda birden fazla parmak; parmak kaldırılmadan başka tuşa kayabiliyor
+- [x] Ekranda FPS (sürenin altında)
+- [x] Yavaş telefonda görüntü kendiliğinden sadeleşiyor
+- [x] Aynı Wi-Fi'daki telefondan açma anlatımı
+- [ ] Gerçek telefonda FPS ölçümü (kullanıcı söyleyecek)
+
+Özel tuşu basılıyor ama henüz bir şey yapmıyor; özel hareketler Aşama 5'te.
+Telefon dik tutulunca oyun üstte, düğmeler altta durur.
+
+**Telefondan açmak (aynı Wi-Fi):**
+
+1. Bilgisayarda `dovus/` klasöründe `npm install`, sonra `npm run phone` yaz.
+2. Çıkan yazıda `Network:` satırındaki adresi bul. Örnek: `http://192.168.1.20:4173/`
+3. Telefon aynı Wi-Fi'dayken bu adresi telefonun tarayıcısına yaz.
+4. Açılmazsa bilgisayarın güvenlik duvarı sorusuna "izin ver" de. Misafir Wi-Fi'ı kullanma.
+
+Bilgisayardaki pencere açık kaldıkça oyun telefonda çalışır. Kapatmak için Ctrl+C.
 
 ## Aşama 4: Modeller
 
@@ -81,7 +94,7 @@ Kaynaklar `CREDITS.md`, üretim adımları `blender/README.md` dosyasında.
 - [x] Her durum için animasyon: bekleme, yürüme, zıplama, eğilme, yumruk, tekme, blok, darbe, yere düşme, kazanma
 - [x] GLB dosyaları telefon için küçük: her dövüşçü yaklaşık 1,4 MB
 - [x] Animasyonlar saldırı sürelerine uyuyor; süre `config.ts` içinde değişirse animasyon da uyar
-- [ ] Gerçek telefonda akıcılık ölçümü (Aşama 3 ile birlikte)
+- Gerçek telefonda akıcılık ölçümü Aşama 3'te
 
 ## Aşama 5: His
 
