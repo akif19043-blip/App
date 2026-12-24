@@ -455,12 +455,54 @@ Veri.DUSMAN = {
 		hiz = 2.3,
 		guc = { ad = "Thunder Roar", kat = 1.8, bekle = 8.5, sarj = 2.4, fx = "yildirim" },
 	},
+	ljole = { ad = "Cindergloop", hp = 350, atk = 36, def = 15, hiz = 2.2 },
+	kor = { ad = "Emberling", hp = 270, atk = 40, def = 0, hiz = 1.8, uzak = true },
+	lyengec = { ad = "Magma Claw", hp = 430, atk = 40, def = 35, hiz = 2.4 },
+	lgolem = { ad = "Scorchlet", hp = 600, atk = 46, def = 50, hiz = 2.8 },
+	magma = {
+		ad = "Magma Brute",
+		boss = true,
+		hp = 3800,
+		atk = 58,
+		def = 40,
+		hiz = 2.4,
+		guc = { ad = "Lava Rain", kat = 1.5, bekle = 8.5, sarj = 2.4, fx = "lav", yan = { 0.22, 4 } },
+	},
+	bjole = { ad = "Frostgloop", hp = 370, atk = 37, def = 18, hiz = 2.2 },
+	penguen = { ad = "Waddle", hp = 400, atk = 42, def = 15, hiz = 1.9 },
+	byarasa = { ad = "Snow Bat", hp = 270, atk = 42, def = 0, hiz = 1.65, uzak = true, ucar = true },
+	bgolem = { ad = "Glacielet", hp = 640, atk = 47, def = 55, hiz = 2.8 },
+	yeti = {
+		ad = "Frost Yeti",
+		boss = true,
+		hp = 4100,
+		atk = 60,
+		def = 45,
+		hiz = 2.4,
+		guc = { ad = "Blizzard Roar", kat = 1.5, bekle = 8.5, sarj = 2.4, fx = "tipi", don = 1.8 },
+	},
+	gmantar = { ad = "Gloomcap", hp = 400, atk = 40, def = 18, hiz = 2.1 },
+	nyarasa = { ad = "Night Bat", hp = 290, atk = 44, def = 0, hiz = 1.6, uzak = true, ucar = true },
+	hayalet = { ad = "Wisp", hp = 330, atk = 42, def = 10, hiz = 1.8, uzak = true, ucar = true },
+	sovalye = { ad = "Dusk Guard", hp = 620, atk = 50, def = 50, hiz = 2.4 },
+	kral = {
+		ad = "Shadow King",
+		boss = true,
+		hp = 4600,
+		atk = 64,
+		def = 45,
+		hiz = 2.1,
+		guc = { ad = "Soul Harvest", kat = 1.7, bekle = 8, sarj = 2.4, fx = "ruh", em = 0.05 },
+	},
 } :: any
 
 Veri.DUNYA = {
-	{ ad = "Dusk Harbor", yer = "liman" },
-	{ ad = "Crystal Caves", yer = "magara" },
-	{ ad = "Sky Temple", yer = "tapinak" },
+	{ ad = "Dusk Harbor", yer = "liman", dus = { "jole", "mantar", "yengec", "yarasa" }, boss = "kaptan" },
+	{ ad = "Crystal Caves", yer = "magara", dus = { "kjole", "kmantar", "golem", "kyarasa" }, boss = "titan" },
+	{ ad = "Sky Temple", yer = "tapinak", dus = { "gjole", "totem", "bulut", "gyarasa" }, boss = "ejder" },
+	{ ad = "Lava Forge", yer = "volkan", dus = { "ljole", "lyengec", "lgolem", "kor" }, boss = "magma" },
+	{ ad = "Frost Peak", yer = "zirve", dus = { "bjole", "penguen", "bgolem", "byarasa" }, boss = "yeti" },
+	{ ad = "Shadow Castle", yer = "kale", dus = { "gmantar", "sovalye", "hayalet", "nyarasa" }, boss = "kral" },
 } :: any
 
 Veri.BOLUM = {
@@ -519,6 +561,85 @@ Veri.BOLUM = {
 		dalga = { { "totem", "totem" }, { "gjole", "gjole", "gjole", "bulut" }, { "totem", "gjole", "gyarasa", "bulut" } },
 	},
 	{ d = 2, g = 4.8, dalga = { { "totem", "bulut", "gyarasa" }, { "ejder" } } },
+	{ d = 3, g = 5, dalga = { { "ljole", "ljole", "kor" }, { "lyengec", "kor", "ljole" } } },
+	{
+		d = 3,
+		g = 5.2,
+		dalga = { { "ljole", "lyengec", "kor" }, { "lgolem", "kor", "kor" }, { "lyengec", "lyengec", "ljole" } },
+	},
+	{
+		d = 3,
+		g = 5.3,
+		dalga = { { "lgolem", "ljole", "kor" }, { "lyengec", "lyengec", "kor", "kor" }, { "lgolem", "lgolem" } },
+	},
+	{
+		d = 3,
+		g = 5.4,
+		dalga = {
+			{ "lgolem", "lyengec", "kor" },
+			{ "ljole", "ljole", "ljole", "kor" },
+			{ "lgolem", "lgolem", "kor", "kor" },
+		},
+	},
+	{ d = 3, g = 5.1, dalga = { { "lgolem", "lyengec", "kor" }, { "magma" } } },
+	{ d = 4, g = 5.5, dalga = { { "bjole", "bjole", "byarasa" }, { "penguen", "penguen", "penguen" } } },
+	{
+		d = 4,
+		g = 5.7,
+		dalga = {
+			{ "penguen", "bjole", "byarasa" },
+			{ "bgolem", "byarasa", "byarasa" },
+			{ "penguen", "penguen", "bjole", "byarasa" },
+		},
+	},
+	{
+		d = 4,
+		g = 5.7,
+		dalga = {
+			{ "bgolem", "penguen", "byarasa" },
+			{ "penguen", "penguen", "penguen", "penguen" },
+			{ "bgolem", "bgolem", "byarasa" },
+		},
+	},
+	{
+		d = 4,
+		g = 5.9,
+		dalga = {
+			{ "bgolem", "bgolem" },
+			{ "bjole", "bjole", "byarasa", "byarasa" },
+			{ "bgolem", "penguen", "penguen", "byarasa" },
+		},
+	},
+	{ d = 4, g = 5.7, dalga = { { "bgolem", "penguen", "byarasa" }, { "yeti" } } },
+	{ d = 5, g = 6.1, dalga = { { "gmantar", "gmantar", "nyarasa" }, { "sovalye", "hayalet", "gmantar" } } },
+	{
+		d = 5,
+		g = 6.3,
+		dalga = {
+			{ "sovalye", "nyarasa", "nyarasa" },
+			{ "gmantar", "gmantar", "hayalet", "hayalet" },
+			{ "sovalye", "sovalye" },
+		},
+	},
+	{
+		d = 5,
+		g = 6.3,
+		dalga = {
+			{ "sovalye", "gmantar", "hayalet" },
+			{ "sovalye", "hayalet", "hayalet", "nyarasa" },
+			{ "sovalye", "sovalye", "nyarasa" },
+		},
+	},
+	{
+		d = 5,
+		g = 6.4,
+		dalga = {
+			{ "sovalye", "sovalye", "hayalet" },
+			{ "gmantar", "gmantar", "nyarasa", "nyarasa" },
+			{ "sovalye", "sovalye", "hayalet", "hayalet" },
+		},
+	},
+	{ d = 5, g = 6.2, dalga = { { "sovalye", "sovalye", "hayalet" }, { "kral" } } },
 } :: any
 
 Veri.AYAR = {
@@ -527,6 +648,7 @@ Veri.AYAR = {
 	enCok = { lv = 30, yil = 6 },
 	fuzyonOdul = 30,
 	sandik = { dk = 3, enFazlaSaat = 8 },
+	kule = { ac = 10, g = 3, art = 1.08, iyi = 0.3, dalga = 100, tas = 10 },
 	lvKat = 0.09,
 	yilKat = 0.16,
 } :: any
@@ -537,6 +659,10 @@ end
 
 function Veri.odul(n: number, ilk: boolean, yil: number)
 	return { altin = math.floor((55 + n * 28) * (if ilk then 1.6 else 1) + 0.5), elmas = (if ilk then 60 else 0) + (if yil == 3 then 5 else 0) }
+end
+
+function Veri.kuleOdul(n: number): number
+	return 35 * n + 5 * n * n
 end
 
 local sozluk: { [string]: any } = {}

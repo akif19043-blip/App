@@ -4,10 +4,17 @@ require = yukle
 local Veri, Savas = yukle("Veri"), yukle("Savas")
 local ids = {}
 for _, h in Veri.KADRO do table.insert(ids, h.id) end
-for no = 1, 150 do
+for no = 1, 270 do
 	local takim = {}
 	for i = 0, no % 4 do table.insert(takim, { id = ids[(no * 3 + i * 7) % #ids + 1], lv = 1 + no % 11, yil = 1 + no % 4 }) end
-	local S = Savas.kur({ takim = takim, bolum = (no - 1) % #Veri.BOLUM + 1, tohum = no * 7919, oto = no % 3 == 0 })
+	local p: any = { takim = takim, tohum = no * 7919, oto = no % 3 == 0 }
+	if no > 240 then
+		local Q = Savas.kule(no)
+		p.dalga, p.g, p.art, p.iyi = Q.dalga, Q.g, Q.art, Q.iyi
+	else
+		p.bolum = (no - 1) % #Veri.BOLUM + 1
+	end
+	local S = Savas.kur(p)
 	local n = 0
 	while S.faz ~= "bitti" and n < 24000 do
 		n += 1
@@ -23,4 +30,4 @@ for no = 1, 150 do
 	end
 	print(no, n, #S.olay, t, #S.fuzyon, tostring(S.kazandi), h)
 end
-for lv = 1, 30 do print("lv", lv, Veri.lvBedel(lv), Veri.odul(lv, lv % 2 == 0, lv % 4).altin) end
+for lv = 1, 30 do print("lv", lv, Veri.lvBedel(lv), Veri.odul(lv, lv % 2 == 0, lv % 4).altin, Veri.kuleOdul(lv)) end

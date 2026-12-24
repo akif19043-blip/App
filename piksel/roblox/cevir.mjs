@@ -16,6 +16,10 @@ function Veri.odul(n: number, ilk: boolean, yil: number)
 	return { altin = math.floor((55 + n * 28) * (if ilk then 1.6 else 1) + 0.5), elmas = (if ilk then 60 else 0) + (if yil == 3 then 5 else 0) }
 end
 
+function Veri.kuleOdul(n: number): number
+	return 35 * n + 5 * n * n
+end
+
 local sozluk: { [string]: any } = {}
 for _, h in Veri.KADRO do
 	sozluk[h.id] = h

@@ -2,6 +2,7 @@
 
 Piksel kahramanlarla takım savaşı. Kahramanlar kendileri dövüşür; oyuncu güçleri seçer.
 Farklı elementten iki güç **arka arkaya** kullanılırsa birleşir (15 birleşim). Oyun yazıları İngilizce, ekran yatay.
+6 dünya, 30 bölüm, 6 boss var. 10. bölümden sonra bitmeyen mod (Endless Tower) açılır; sayıları `veri.js` içindeki `AYAR.kule`.
 Bu tarayıcı sürümü fikri denemek içindir; asıl hedef Roblox. Gerçek para yok.
 
 ## Dosyalar
@@ -20,7 +21,7 @@ Test: `node --test piksel/test/*.mjs`
 ## Roblox klasörü
 `roblox/ortak/` içindeki iki dosya Roblox'a taşınacak ilk parçalar: `Veri.luau` (sayılar) ve `Savas.luau` (kurallar).
 `Veri.luau` elle değişmez; `veri.js` değişince `node piksel/roblox/cevir.mjs` yeniden üretir.
-`roblox/test/esit.mjs` aynı 150 maçı iki dilde oynatıp olay olay karşılaştırır (bir Luau çalıştırıcısı ister: `LUAU=...`).
+`roblox/test/esit.mjs` aynı 270 maçı iki dilde oynatıp olay olay karşılaştırır (bir Luau çalıştırıcısı ister: `LUAU=...`).
 Roblox Studio içinde henüz denenmedi. Ekran, kayıt ve çok oyunculu kısım daha yazılmadı.
 
 ## Yeni kahraman eklemek

@@ -71,9 +71,27 @@ local function birimKur(o)
 	return o
 end
 
+-- Bitmeyen modun dalgaları: her 5 dalga bir dünyadan, beşincisi boss
+function Savas.kule(tohum: number)
+	local r, Q, D = rast(tohum + 77), Veri.AYAR.kule, {}
+	for n = 0, Q.dalga - 1 do
+		local w = Veri.DUNYA[n // 5 % #Veri.DUNYA + 1]
+		local L = {}
+		if n % 5 == 4 then
+			table.insert(L, w.boss)
+		else
+			for _ = 1, min(4, 2 + (if n % 5 > 1 then 1 else 0) + (if n > 9 then 1 else 0)) do
+				table.insert(L, w.dus[r() * #w.dus // 1 + 1])
+			end
+		end
+		table.insert(D, L)
+	end
+	return { dalga = D, g = Q.g, art = Q.art, iyi = Q.iyi }
+end
+
 function Savas.kur(p)
 	local B = if p.bolum then Veri.BOLUM[p.bolum] else { dalga = p.dalga, g = p.g }
-	local S = { t = 0, r = rast(p.tohum or 1), b = {}, olay = {}, dalgalar = B.dalga, g = B.g, dalga = 0, faz = "gecis", ft = 1.1, sira = {}, oto = p.oto or false, dusen = 0, fuzyon = {}, no = 0 }
+	local S = { t = 0, r = rast(p.tohum or 1), b = {}, olay = {}, dalgalar = B.dalga, g = B.g, art = p.art or 1, iyi = p.iyi or 0.1, dalga = 0, faz = "gecis", ft = 1.1, sira = {}, oto = p.oto or false, dusen = 0, fuzyon = {}, no = 0 }
 	for i, k in p.takim do
 		local h = Veri.bul(k.id)
 		local s = Savas.gucu(h, k.lv, k.yil)
@@ -84,6 +102,9 @@ end
 
 local function dalgaKur(S)
 	S.dalga += 1
+	if S.dalga > 1 then
+		S.g *= S.art
+	end
 	local T = {}
 	for _, u in S.b do
 		if u.taraf == 0 then
@@ -399,7 +420,19 @@ local function birim(S, u, dt: number)
 			u.vurdu = true
 			ev(S, "bossVur", { kim = u.id })
 			for _, b in canli(S, 0) do
-				yarala(S, u, b, u.h.guc.kat, { krit = false, guc = true })
+				local g = u.h.guc
+				yarala(S, u, b, g.kat, { krit = false, guc = true })
+				if b.hp > 0 then
+					if g.don then
+						b.don = max(b.don, g.don)
+					end
+					if g.yan then
+						b.yan = { d = u.atk * g.yan[1], t = g.yan[2], n = 1, kim = { id = u.id, atk = u.atk, taraf = 1 } }
+					end
+				end
+			end
+			if u.h.guc.em and u.hp > 0 then
+				iyiles(S, u, u.h.guc.em)
 			end
 		end
 		if u.ht >= 1.1 then
@@ -479,7 +512,7 @@ local function sonBak(S)
 		end
 		S.sira, S.bag = {}, nil
 		for _, u in D do
-			u.hal, u.don, u.sers = "dur", 0, 0
+			u.hal, u.don, u.sers, u.yan = "dur", 0, 0, nil
 		end
 		if S.dalga >= #S.dalgalar then
 			S.faz, S.kazandi = "bitti", true
@@ -488,7 +521,7 @@ local function sonBak(S)
 		else
 			S.faz, S.ft = "gecis", 2
 			for _, u in D do
-				iyiles(S, u, 0.1)
+				iyiles(S, u, S.iyi)
 			end
 			ev(S, "gecis", {})
 		end

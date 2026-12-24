@@ -9,12 +9,14 @@ const Savas = (() => {
   const ev = (S, tip, o) => S.olay.push({ tip, ...o });
   const canli = (S, taraf) => S.b.filter(u => u.taraf === taraf && u.hp > 0), bul = (S, id) => S.b.find(u => u.id === id);
 
-  function kur({ takim, bolum, dalga, g, tohum = 1, oto = false }) {
-    const B = bolum != null ? V.BOLUM[bolum] : { dalga, g }, S = { t: 0, r: rast(tohum), b: [], olay: [], dalgalar: B.dalga, g: B.g, dalga: -1, faz: 'gecis', ft: 1.1, sira: [], film: null, bag: null, tahrik: null, odak: null, oto, dusen: 0, fuzyon: [], no: 0 };
+  /* Bitmeyen modun dalgaları: her 5 dalga bir dünyadan, beşincisi boss */
+  function kule(tohum) { const r = rast(tohum + 77), Q = A.kule, D = []; for (let n = 0; n < Q.dalga; n++) { const w = V.DUNYA[Math.floor(n / 5) % V.DUNYA.length], L = []; if (n % 5 === 4) L.push(w.boss); else for (let i = min(4, 2 + (n % 5 > 1 ? 1 : 0) + (n > 9 ? 1 : 0)); i > 0; i--) L.push(w.dus[Math.floor(r() * w.dus.length)]); D.push(L); } return { dalga: D, g: Q.g, art: Q.art, iyi: Q.iyi }; }
+  function kur({ takim, bolum, dalga, g, art = 1, iyi = .1, tohum = 1, oto = false }) {
+    const B = bolum != null ? V.BOLUM[bolum] : { dalga, g }, S = { t: 0, r: rast(tohum), b: [], olay: [], dalgalar: B.dalga, g: B.g, art, iyi, dalga: -1, faz: 'gecis', ft: 1.1, sira: [], film: null, bag: null, tahrik: null, odak: null, oto, dusen: 0, fuzyon: [], no: 0 };
     takim.forEach((k, i) => { const h = V.bul(k.id), s = gucu(h, k.lv, k.yil); S.b.push({ id: k.id, taraf: 0, yer: i, h, ad: h.kisa, el: h.el, on: !!h.on, uzak: !!h.uzak, ...s, enk: s.hp, en: ENERJI.basla, hiz: h.hiz, say: .4 + i * .3, hal: 'dur', ht: 0, don: 0, sers: 0, yan: null, kalkan: 0, hizT: 0, zayif: 0, kor: 0 }); });
     return S;
   }
-  function dalgaKur(S) { S.dalga++; S.b = S.b.filter(u => u.taraf === 0); S.dalgalar[S.dalga].forEach((tur, i) => { const d = V.DUSMAN[tur], hp = round(d.hp * S.g); S.b.push({ id: `d${S.no++}`, tur, taraf: 1, yer: i, h: d, ad: d.ad, on: !d.uzak, uzak: !!d.uzak, boss: !!d.boss, hp, enk: hp, atk: d.atk * S.g, def: d.def, hiz: d.hiz, say: .9 + i * .35 + S.r() * .4, sarj: d.guc ? d.guc.bekle * .7 : 0, hal: 'dur', ht: 0, don: 0, sers: 0, yan: null, kalkan: 0, hizT: 0, zayif: 0, kor: 0 }); }); S.odak = null; ev(S, 'dalga', { n: S.dalga, son: S.dalga === S.dalgalar.length - 1 }); }
+  function dalgaKur(S) { S.dalga++; if (S.dalga > 0) S.g *= S.art; S.b = S.b.filter(u => u.taraf === 0); S.dalgalar[S.dalga].forEach((tur, i) => { const d = V.DUSMAN[tur], hp = round(d.hp * S.g); S.b.push({ id: `d${S.no++}`, tur, taraf: 1, yer: i, h: d, ad: d.ad, on: !d.uzak, uzak: !!d.uzak, boss: !!d.boss, hp, enk: hp, atk: d.atk * S.g, def: d.def, hiz: d.hiz, say: .9 + i * .35 + S.r() * .4, sarj: d.guc ? d.guc.bekle * .7 : 0, hal: 'dur', ht: 0, don: 0, sers: 0, yan: null, kalkan: 0, hizT: 0, zayif: 0, kor: 0 }); }); S.odak = null; ev(S, 'dalga', { n: S.dalga, son: S.dalga === S.dalgalar.length - 1 }); }
 
   function yarala(S, a, b, kat, { krit = null, guc = false, dot = false } = {}) {
     if (b.hp <= 0) return 0; if (!dot && !guc && a.kor > 0 && S.r() < .5) { ev(S, 'iska', { kime: b.id }); return 0; }
@@ -55,7 +57,7 @@ const Savas = (() => {
     if (u.don > 0 || u.sers > 0) { u.don = max(0, u.don - dt); u.sers = max(0, u.sers - dt); if (u.hal === 'vur') u.hal = 'dur'; return; }
     u.ht += dt;
     if (u.hal === 'sarj') { if (u.ht >= u.h.guc.sarj) { u.hal = 'bguc'; u.ht = 0; u.vurdu = false; ev(S, 'bossGuc', { kim: u.id, g: u.h.guc }); } return; }
-    if (u.hal === 'bguc') { if (!u.vurdu && u.ht >= .55) { u.vurdu = true; ev(S, 'bossVur', { kim: u.id }); for (const b of canli(S, 0)) yarala(S, u, b, u.h.guc.kat, { krit: false, guc: true }); } if (u.ht >= 1.1) { u.hal = 'dur'; u.sarj = u.h.guc.bekle; u.say = .8; } return; }
+    if (u.hal === 'bguc') { if (!u.vurdu && u.ht >= .55) { u.vurdu = true; ev(S, 'bossVur', { kim: u.id }); for (const b of canli(S, 0)) { const g = u.h.guc; yarala(S, u, b, g.kat, { krit: false, guc: true }); if (b.hp > 0) { if (g.don) b.don = max(b.don, g.don); if (g.yan) b.yan = { d: u.atk * g.yan[0], t: g.yan[1], n: 1, kim: { id: u.id, atk: u.atk, taraf: 1 } }; } } if (u.h.guc.em && u.hp > 0) iyiles(S, u, u.h.guc.em); } if (u.ht >= 1.1) { u.hal = 'dur'; u.sarj = u.h.guc.bekle; u.say = .8; } return; }
     if (u.hal === 'vur') { const z = u.uzak ? VUR.uzak : VUR.yakin, b = bul(S, u.hedef); if (!u.vurdu && u.ht >= z.isabet) { u.vurdu = true; if (b && b.hp > 0) { yarala(S, u, b, 1); if (u.taraf === 0) { const o = u.en; u.en = min(100, u.en + ENERJI.vur); if (o < 100 && u.en >= 100) ev(S, 'dolu', { kim: u.id }); } } } if (u.ht >= z.sure) { u.hal = 'dur'; u.ht = 0; u.say = max(.1, u.hiz - z.sure) * (.92 + S.r() * .16); } return; }
     if (u.boss) { u.sarj -= dt; if (u.sarj <= 0) { u.hal = 'sarj'; u.ht = 0; ev(S, 'sarj', { kim: u.id, g: u.h.guc }); return; } }
     u.say -= dt * (u.hizT > 0 ? 1.45 : 1); if (u.say <= 0) { const b = hedefSec(S, u); if (!b) return; u.hal = 'vur'; u.ht = 0; u.vurdu = false; u.hedef = b.id; ev(S, 'vur', { kim: u.id, kime: b.id }); }
@@ -69,8 +71,8 @@ const Savas = (() => {
       if (S.oto) for (const u of S.b) if (u.taraf === 0 && hazir(S, u) && !S.sira.length && !(u.h.guc.iyi && canli(S, 0).every(x => x.hp > x.enk * .8) && !S.bag)) guc(S, u.id);
       for (const u of S.b) birim(S, u, dt); }
     if (S.film) return; const D = canli(S, 0).length, R = canli(S, 1).length;
-    if (!D) { S.faz = 'bitti'; S.kazandi = false; ev(S, 'bitti', { kazandi: false }); } else if (!R) { for (const id of S.sira) { const u = bul(S, id); if (u) u.en = 100; } S.sira = []; S.bag = null; for (const u of S.b) if (u.taraf === 0 && u.hp > 0) { u.hal = 'dur'; u.don = u.sers = 0; } if (S.dalga >= S.dalgalar.length - 1) { S.faz = 'bitti'; S.kazandi = true; S.yildiz = S.dusen === 0 ? 3 : S.dusen === 1 ? 2 : 1; ev(S, 'bitti', { kazandi: true, yildiz: S.yildiz }); } else { S.faz = 'gecis'; S.ft = 2; for (const u of canli(S, 0)) iyiles(S, u, .1); ev(S, 'gecis', {}); } }
+    if (!D) { S.faz = 'bitti'; S.kazandi = false; ev(S, 'bitti', { kazandi: false }); } else if (!R) { for (const id of S.sira) { const u = bul(S, id); if (u) u.en = 100; } S.sira = []; S.bag = null; for (const u of S.b) if (u.taraf === 0 && u.hp > 0) { u.hal = 'dur'; u.don = u.sers = 0; u.yan = null; } if (S.dalga >= S.dalgalar.length - 1) { S.faz = 'bitti'; S.kazandi = true; S.yildiz = S.dusen === 0 ? 3 : S.dusen === 1 ? 2 : 1; ev(S, 'bitti', { kazandi: true, yildiz: S.yildiz }); } else { S.faz = 'gecis'; S.ft = 2; for (const u of canli(S, 0)) iyiles(S, u, S.iyi); ev(S, 'gecis', {}); } }
   }
-  return { kur, adim, guc, hazir, aday, gucu, canli, bul, VUR, BAG };
+  return { kur, kule, adim, guc, hazir, aday, gucu, canli, bul, VUR, BAG };
 })();
 if (typeof module !== 'undefined') module.exports = Savas;

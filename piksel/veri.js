@@ -47,17 +47,35 @@ const VERI = (() => {
   };
   Object.assign(DUSMAN, { gjole: { ad: 'Sungloop', hp: 330, atk: 34, def: 15, hiz: 2.2 }, gyarasa: { ad: 'Dawn Bat', hp: 240, atk: 38, def: 0, hiz: 1.65, uzak: true, ucar: true }, bulut: { ad: 'Nimbo', hp: 290, atk: 36, def: 5, hiz: 1.9, uzak: true, ucar: true }, totem: { ad: 'Old Guard', hp: 560, atk: 45, def: 50, hiz: 2.8 },
     ejder: { ad: 'Tempest Wyrm', boss: true, hp: 3500, atk: 56, def: 40, hiz: 2.3, guc: { ad: 'Thunder Roar', kat: 1.8, bekle: 8.5, sarj: 2.4, fx: 'yildirim' } } });
+  /* Lava Forge, Frost Peak, Shadow Castle. Boss güçlerinin ek etkisi: yan (yakar), don (dondurur), em (kendini iyileştirir) */
+  Object.assign(DUSMAN, {
+    ljole: { ad: 'Cindergloop', hp: 350, atk: 36, def: 15, hiz: 2.2 }, kor: { ad: 'Emberling', hp: 270, atk: 40, def: 0, hiz: 1.8, uzak: true }, lyengec: { ad: 'Magma Claw', hp: 430, atk: 40, def: 35, hiz: 2.4 }, lgolem: { ad: 'Scorchlet', hp: 600, atk: 46, def: 50, hiz: 2.8 },
+    magma: { ad: 'Magma Brute', boss: true, hp: 3800, atk: 58, def: 40, hiz: 2.4, guc: { ad: 'Lava Rain', kat: 1.5, bekle: 8.5, sarj: 2.4, fx: 'lav', yan: [.22, 4] } },
+    bjole: { ad: 'Frostgloop', hp: 370, atk: 37, def: 18, hiz: 2.2 }, penguen: { ad: 'Waddle', hp: 400, atk: 42, def: 15, hiz: 1.9 }, byarasa: { ad: 'Snow Bat', hp: 270, atk: 42, def: 0, hiz: 1.65, uzak: true, ucar: true }, bgolem: { ad: 'Glacielet', hp: 640, atk: 47, def: 55, hiz: 2.8 },
+    yeti: { ad: 'Frost Yeti', boss: true, hp: 4100, atk: 60, def: 45, hiz: 2.4, guc: { ad: 'Blizzard Roar', kat: 1.5, bekle: 8.5, sarj: 2.4, fx: 'tipi', don: 1.8 } },
+    gmantar: { ad: 'Gloomcap', hp: 400, atk: 40, def: 18, hiz: 2.1 }, nyarasa: { ad: 'Night Bat', hp: 290, atk: 44, def: 0, hiz: 1.6, uzak: true, ucar: true }, hayalet: { ad: 'Wisp', hp: 330, atk: 42, def: 10, hiz: 1.8, uzak: true, ucar: true }, sovalye: { ad: 'Dusk Guard', hp: 620, atk: 50, def: 50, hiz: 2.4 },
+    kral: { ad: 'Shadow King', boss: true, hp: 4600, atk: 64, def: 45, hiz: 2.1, guc: { ad: 'Soul Harvest', kat: 1.7, bekle: 8, sarj: 2.4, fx: 'ruh', em: .05 } },
+  });
+  const LJ = 'ljole', K = 'kor', LY = 'lyengec', LG = 'lgolem', BJ = 'bjole', P = 'penguen', BB = 'byarasa', BG = 'bgolem', GM = 'gmantar', NB = 'nyarasa', HY = 'hayalet', S = 'sovalye';
   const GJ = 'gjole', GB = 'gyarasa', N = 'bulut', T = 'totem', J = 'jole', Y = 'yengec', B = 'yarasa', M = 'mantar', KJ = 'kjole', KB = 'kyarasa', KM = 'kmantar', G = 'golem';
-  const DUNYA = [{ ad: 'Dusk Harbor', yer: 'liman' }, { ad: 'Crystal Caves', yer: 'magara' }, { ad: 'Sky Temple', yer: 'tapinak' }];
+  const DUNYA = [
+    { ad: 'Dusk Harbor', yer: 'liman', dus: [J, M, Y, B], boss: 'kaptan' }, { ad: 'Crystal Caves', yer: 'magara', dus: [KJ, KM, G, KB], boss: 'titan' }, { ad: 'Sky Temple', yer: 'tapinak', dus: [GJ, T, N, GB], boss: 'ejder' },
+    { ad: 'Lava Forge', yer: 'volkan', dus: [LJ, LY, LG, K], boss: 'magma' }, { ad: 'Frost Peak', yer: 'zirve', dus: [BJ, P, BG, BB], boss: 'yeti' }, { ad: 'Shadow Castle', yer: 'kale', dus: [GM, S, HY, NB], boss: 'kral' },
+  ];
   /* g: düşman gücü katı */
   const BOLUM = [
-    { d: 0, g: .95, dalga: [[J, J], [J, M]] }, { d: 0, g: 1.4, dalga: [[J, B], [M, J, B]] }, { d: 0, g: 1.95, dalga: [[Y, J], [B, B, M], [Y, M, B]] }, { d: 0, g: 2.5, dalga: [[M, M, B], [Y, Y], [Y, J, J, B]] }, { d: 0, g: 3.1, dalga: [[J, J, J], ['kaptan']] },
+    { d: 0, g: 0.95, dalga: [[J, J], [J, M]] }, { d: 0, g: 1.4, dalga: [[J, B], [M, J, B]] }, { d: 0, g: 1.95, dalga: [[Y, J], [B, B, M], [Y, M, B]] }, { d: 0, g: 2.5, dalga: [[M, M, B], [Y, Y], [Y, J, J, B]] }, { d: 0, g: 3.1, dalga: [[J, J, J], ['kaptan']] },
     { d: 1, g: 3.4, dalga: [[KJ, KJ], [KM, KB, KJ]] }, { d: 1, g: 3.8, dalga: [[KB, KB, KM], [G, KJ], [KM, KM, KB]] }, { d: 1, g: 4.1, dalga: [[KJ, KM, KB], [G, KB, KB], [G, KM, KJ]] }, { d: 1, g: 4.3, dalga: [[G, KJ, KJ], [KM, KM, KB, KB], [G, G, KB]] }, { d: 1, g: 4.3, dalga: [[KJ, KM, KB], ['titan']] },
     { d: 2, g: 4.5, dalga: [[GJ, GJ, N], [T, N, GJ]] }, { d: 2, g: 4.7, dalga: [[N, N, GJ], [T, GB, GB], [GJ, GJ, N, GB]] }, { d: 2, g: 4.8, dalga: [[T, GJ, N], [N, N, GB, GB], [T, T, N]] }, { d: 2, g: 4.9, dalga: [[T, T], [GJ, GJ, GJ, N], [T, GJ, GB, N]] }, { d: 2, g: 4.8, dalga: [[T, N, GB], ['ejder']] },
+    { d: 3, g: 5.0, dalga: [[LJ, LJ, K], [LY, K, LJ]] }, { d: 3, g: 5.2, dalga: [[LJ, LY, K], [LG, K, K], [LY, LY, LJ]] }, { d: 3, g: 5.3, dalga: [[LG, LJ, K], [LY, LY, K, K], [LG, LG]] }, { d: 3, g: 5.4, dalga: [[LG, LY, K], [LJ, LJ, LJ, K], [LG, LG, K, K]] }, { d: 3, g: 5.1, dalga: [[LG, LY, K], ['magma']] },
+    { d: 4, g: 5.5, dalga: [[BJ, BJ, BB], [P, P, P]] }, { d: 4, g: 5.7, dalga: [[P, BJ, BB], [BG, BB, BB], [P, P, BJ, BB]] }, { d: 4, g: 5.7, dalga: [[BG, P, BB], [P, P, P, P], [BG, BG, BB]] }, { d: 4, g: 5.9, dalga: [[BG, BG], [BJ, BJ, BB, BB], [BG, P, P, BB]] }, { d: 4, g: 5.7, dalga: [[BG, P, BB], ['yeti']] },
+    { d: 5, g: 6.1, dalga: [[GM, GM, NB], [S, HY, GM]] }, { d: 5, g: 6.3, dalga: [[S, NB, NB], [GM, GM, HY, HY], [S, S]] }, { d: 5, g: 6.3, dalga: [[S, GM, HY], [S, HY, HY, NB], [S, S, NB]] }, { d: 5, g: 6.4, dalga: [[S, S, HY], [GM, GM, NB, NB], [S, S, HY, HY]] }, { d: 5, g: 6.2, dalga: [[S, S, HY], ['kral']] },
   ];
   const AYAR = {
     basla: { elmas: 200, altin: 100, takim: ['can', 'mert'] }, cekme: 100, enCok: { lv: 30, yil: 6 },
     lvBedel: lv => Math.round(28 * Math.pow(lv, 1.32)), odul: (n, ilk, yil) => ({ altin: Math.round((55 + n * 28) * (ilk ? 1.6 : 1)), elmas: (ilk ? 60 : 0) + (yil === 3 ? 5 : 0) }), fuzyonOdul: 30, sandik: { dk: 3, enFazlaSaat: 8 },
+    /* Bitmeyen mod: her dalgada düşman "art" katı güçlenir, 5 dalgada bir boss gelir. odul: geçilen dalga sayısına göre altın; tas: her 5 yeni rekor dalgasına elmas */
+    kule: { ac: 10, g: 3, art: 1.08, iyi: .3, dalga: 100, tas: 10, odul: n => Math.round(35 * n + 5 * n * n) },
     lvKat: .09, yilKat: .16, parca: y => y * 1,
   };
   return { ELEMENT, NADIR, KADRO, FUZYON, DUSMAN, DUNYA, BOLUM, AYAR, bul: id => KADRO.find(h => h.id === id), cift: (a, b) => FUZYON[[a, b].sort().join('+')] || null, ciftId: (a, b) => [a, b].sort().join('+') };
