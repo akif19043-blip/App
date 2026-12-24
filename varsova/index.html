@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Varşova GT</title>
+<meta name="claude:search" content="Varşova GT: Varşova merkezinin gerçek harita verisi üzerinde Nissan Skyline GT-R R34 ile 3B araba yarışı. Oyuncu üç şehir parkurunda rakiplerle yarışır, serbest sürüşte simge yapıları keşfeder, garajda renk seçer. Gün batımı, gece, yağmur; telefon ve bilgisayar için dokunmatik, klavye, oyun kolu.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0c10"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+</head><body>
+<canvas id="c" aria-label="Oyun görüntüsü"></canvas>
+<div id="load"><div class="in"><h1>Varşova <b>GT</b></h1><p id="loadT">Şehir yükleniyor</p><div class="bar"><i id="loadB"></i></div><p class="tip" id="tip"></p></div></div>
+<div id="hud" hidden>
+  <div id="tl"><div id="pos"><b id="posN">1</b><span id="posT">/8</span></div><div id="lap"><span id="lapL">Tur</span> <b id="lapN">1/3</b></div><div id="time"></div><div id="last"></div></div>
+  <div id="tr"><button id="bPause" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><canvas id="map" width="300" height="300"></canvas><div id="street"></div></div>
+  <div id="board"></div>
+  <div id="spd"><svg viewBox="0 0 220 120"><path class="bg" d="M14 112A98 98 0 0 1 206 112"/><path class="rl" d="M14 112A98 98 0 0 1 206 112" pathLength="100"/><path id="tach" d="M14 112A98 98 0 0 1 206 112" pathLength="100"/></svg><b id="gear">1</b><div class="k"><b id="kmh">0</b><span>km/s</span></div><i id="tc">TCS</i><i id="bst"><u id="bstB"></u></i></div>
+  <div id="msg"></div><div id="wrong">Ters yön</div><div id="toast"></div>
+</div>
+<div id="touch" hidden>
+  <div id="steer"><div id="knob"></div><button id="sL" aria-label="Sola"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z"/></svg></button><button id="sR" aria-label="Sağa"><svg viewBox="0 0 24 24"><path d="m8 4 10 8-10 8z"/></svg></button></div>
+  <button id="pBrk">Fren</button><button id="pGas">Gaz</button><button id="pHb">El freni</button>
+</div>
+<div id="tools" hidden><button id="bRew" aria-label="Geri sar"><svg viewBox="0 0 24 24"><path d="M12 5v14L3 12zM21 5v14l-9-7z"/></svg></button><button id="bCam" aria-label="Kamera"><svg viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4v12H4zm8 2.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="bRst" aria-label="Yola dön"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.6 4.7l1.9.7A5 5 0 1 0 12 7v3L7 6l5-4z"/></svg></button></div>
+<div id="menu" hidden></div>
+<div id="rot"><p>Telefonu yan çevir</p></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

@@ -1,0 +1,21 @@
+const $ = (i) => document.getElementById(i), cl = (v) => v < -1 ? -1 : v > 1 ? 1 : v;
+export class Input {
+  constructor(opt) {
+    this.o = opt; this.k = {}; this.t = { gas: 0, brk: 0, hb: 0, l: 0, r: 0, s: 0 }; this.steer = 0; this.tilt = 0; this.on = {}; this.touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+    const map = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'h' }; const act = { KeyC: 'cam', KeyR: 'rst', Backspace: 'rew', KeyF: 'rew', Escape: 'pause', KeyP: 'pause', KeyE: 'up', KeyQ: 'dn' };
+    addEventListener('keydown', (e) => { if (map[e.code]) { this.k[map[e.code]] = 1; if (this.active) e.preventDefault(); } if (act[e.code] && !e.repeat) { if (this.active) e.preventDefault(); this.fire(act[e.code], 1); } }); addEventListener('keyup', (e) => { if (map[e.code]) this.k[map[e.code]] = 0; if (act[e.code]) this.fire(act[e.code], 0); }); addEventListener('blur', () => { this.k = {}; Object.keys(this.t).forEach((q) => this.t[q] = 0); });
+    const hold = (el, key) => { const d = (v) => (e) => { e.preventDefault(); if (v) { try { el.setPointerCapture(e.pointerId); } catch { } } this.t[key] = v; el.classList.toggle('on', !!v); }; el.addEventListener('pointerdown', d(1)); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(q, d(0)); el.addEventListener('contextmenu', (e) => e.preventDefault()); };
+    hold($('pGas'), 'gas'); hold($('pBrk'), 'brk'); hold($('pHb'), 'hb'); hold($('sL'), 'l'); hold($('sR'), 'r');
+    const st = $('steer'); let id = null, x0 = 0; st.addEventListener('pointerdown', (e) => { if (this.o.steer !== 'sld') return; e.preventDefault(); id = e.pointerId; x0 = e.clientX; try { st.setPointerCapture(id); } catch { } const k = $('knob'); k.style.left = Math.max(4, x0 - 95) + 'px'; k.style.bottom = Math.max(8, innerHeight - e.clientY - 29) + 'px'; }); st.addEventListener('pointermove', (e) => { if (e.pointerId === id) this.t.s = cl((e.clientX - x0) / 68); }); const end = (e) => { if (e.pointerId === id) { id = null; this.t.s = 0; } }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+    addEventListener('deviceorientation', (e) => { if (e.beta == null) return; this.hasTilt = true; const a = (screen.orientation?.angle ?? window.orientation ?? 90); const v = a === 90 ? e.beta : a === 270 || a === -90 ? -e.beta : e.gamma; this.tilt = cl(v / 26); });
+    for (const [b, a] of [['bRew', 'rew'], ['bCam', 'cam'], ['bRst', 'rst'], ['bPause', 'pause']]) { const el = $(b); el.addEventListener('pointerdown', (e) => { e.preventDefault(); this.fire(a, 1); }); for (const q of ['pointerup', 'pointercancel']) el.addEventListener(q, () => this.fire(a, 0)); el.addEventListener('click', (e) => { if (e.detail === 0) { this.fire(a, 1); this.fire(a, 0); } }); }
+    addEventListener('gamepadconnected', () => { this.pad = true; }); this.pb = [];
+  }
+  fire(a, v) { this.on[a]?.(v); }
+  read(dt, sp) {
+    const { k, t, o } = this; let s = (k.r || 0) - (k.l || 0), g = k.u || 0, b = k.d || 0, h = k.h || 0, an = false; if (o.steer === 'btn') s += t.r - t.l; else if (o.steer === 'sld') { if (t.s) { s = Math.sign(t.s) * Math.abs(t.s) ** 1.25; an = true; } } else if (o.steer === 'tilt') { const q = Math.abs(this.tilt) < .05 ? 0 : this.tilt; s += Math.sign(q) * Math.abs(q) ** 1.15; an = true; }
+    g = Math.max(g, t.gas); b = Math.max(b, t.brk); h = Math.max(h, t.hb); if (o.autogas && !b && !h) g = 1;
+    if (this.pad) { const p = navigator.getGamepads?.().find((q) => q); if (p) { const x = p.axes[0]; if (Math.abs(x) > .10) { s = Math.sign(x) * ((Math.abs(x) - .1) / .9) ** 1.5; an = true; } g = Math.max(g, p.buttons[7]?.value || 0); b = Math.max(b, p.buttons[6]?.value || 0); h = Math.max(h, p.buttons[0]?.value || 0); const e = (i, a) => { const v = p.buttons[i]?.pressed; if (v !== this.pb[i]) { this.pb[i] = v; this.fire(a, v ? 1 : 0); } }; e(3, 'cam'); e(2, 'rew'); e(9, 'pause'); e(8, 'rst'); e(5, 'up'); e(4, 'dn'); } }
+    s = cl(s); const r = an ? 14 : (Math.abs(s) < Math.abs(this.steer) || s * this.steer < 0 ? 7 : 3.4 - Math.min(1.5, sp * .022)); const d = s - this.steer; this.steer += Math.sign(d) * Math.min(Math.abs(d), r * dt); return { steer: this.steer, thr: g, brk: b, hb: h };
+  }
+}
