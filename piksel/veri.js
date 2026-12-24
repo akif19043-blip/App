@@ -51,9 +51,9 @@ const VERI = (() => {
   const DUNYA = [{ ad: 'Dusk Harbor', yer: 'liman' }, { ad: 'Crystal Caves', yer: 'magara' }, { ad: 'Sky Temple', yer: 'tapinak' }];
   /* g: düşman gücü katı */
   const BOLUM = [
-    { d: 0, g: .9, dalga: [[J, J], [J, M]] }, { d: 0, g: 1.3, dalga: [[J, B], [M, J, B]] }, { d: 0, g: 1.75, dalga: [[Y, J], [B, B, M], [Y, M, B]] }, { d: 0, g: 2.2, dalga: [[M, M, B], [Y, Y], [Y, J, J, B]] }, { d: 0, g: 2.8, dalga: [[J, J, J], ['kaptan']] },
-    { d: 1, g: 3.1, dalga: [[KJ, KJ], [KM, KB, KJ]] }, { d: 1, g: 3.6, dalga: [[KB, KB, KM], [G, KJ], [KM, KM, KB]] }, { d: 1, g: 4.0, dalga: [[KJ, KM, KB], [G, KB, KB], [G, KM, KJ]] }, { d: 1, g: 4.2, dalga: [[G, KJ, KJ], [KM, KM, KB, KB], [G, G, KB]] }, { d: 1, g: 4.2, dalga: [[KJ, KM, KB], ['titan']] },
-    { d: 2, g: 4.4, dalga: [[GJ, GJ, N], [T, N, GJ]] }, { d: 2, g: 4.6, dalga: [[N, N, GJ], [T, GB, GB], [GJ, GJ, N, GB]] }, { d: 2, g: 4.8, dalga: [[T, GJ, N], [N, N, GB, GB], [T, T, N]] }, { d: 2, g: 4.9, dalga: [[T, T], [GJ, GJ, GJ, N], [T, GJ, GB, N]] }, { d: 2, g: 4.8, dalga: [[T, N, GB], ['ejder']] },
+    { d: 0, g: .95, dalga: [[J, J], [J, M]] }, { d: 0, g: 1.4, dalga: [[J, B], [M, J, B]] }, { d: 0, g: 1.95, dalga: [[Y, J], [B, B, M], [Y, M, B]] }, { d: 0, g: 2.5, dalga: [[M, M, B], [Y, Y], [Y, J, J, B]] }, { d: 0, g: 3.1, dalga: [[J, J, J], ['kaptan']] },
+    { d: 1, g: 3.4, dalga: [[KJ, KJ], [KM, KB, KJ]] }, { d: 1, g: 3.8, dalga: [[KB, KB, KM], [G, KJ], [KM, KM, KB]] }, { d: 1, g: 4.1, dalga: [[KJ, KM, KB], [G, KB, KB], [G, KM, KJ]] }, { d: 1, g: 4.3, dalga: [[G, KJ, KJ], [KM, KM, KB, KB], [G, G, KB]] }, { d: 1, g: 4.3, dalga: [[KJ, KM, KB], ['titan']] },
+    { d: 2, g: 4.5, dalga: [[GJ, GJ, N], [T, N, GJ]] }, { d: 2, g: 4.7, dalga: [[N, N, GJ], [T, GB, GB], [GJ, GJ, N, GB]] }, { d: 2, g: 4.8, dalga: [[T, GJ, N], [N, N, GB, GB], [T, T, N]] }, { d: 2, g: 4.9, dalga: [[T, T], [GJ, GJ, GJ, N], [T, GJ, GB, N]] }, { d: 2, g: 4.8, dalga: [[T, N, GB], ['ejder']] },
   ];
   const AYAR = {
     basla: { elmas: 200, altin: 100, takim: ['can', 'mert'] }, cekme: 100, enCok: { lv: 30, yil: 6 },

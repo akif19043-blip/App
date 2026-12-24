@@ -464,44 +464,44 @@ Veri.DUNYA = {
 } :: any
 
 Veri.BOLUM = {
-	{ d = 0, g = 0.9, dalga = { { "jole", "jole" }, { "jole", "mantar" } } },
-	{ d = 0, g = 1.3, dalga = { { "jole", "yarasa" }, { "mantar", "jole", "yarasa" } } },
+	{ d = 0, g = 0.95, dalga = { { "jole", "jole" }, { "jole", "mantar" } } },
+	{ d = 0, g = 1.4, dalga = { { "jole", "yarasa" }, { "mantar", "jole", "yarasa" } } },
 	{
 		d = 0,
-		g = 1.75,
+		g = 1.95,
 		dalga = { { "yengec", "jole" }, { "yarasa", "yarasa", "mantar" }, { "yengec", "mantar", "yarasa" } },
 	},
 	{
 		d = 0,
-		g = 2.2,
+		g = 2.5,
 		dalga = { { "mantar", "mantar", "yarasa" }, { "yengec", "yengec" }, { "yengec", "jole", "jole", "yarasa" } },
 	},
-	{ d = 0, g = 2.8, dalga = { { "jole", "jole", "jole" }, { "kaptan" } } },
-	{ d = 1, g = 3.1, dalga = { { "kjole", "kjole" }, { "kmantar", "kyarasa", "kjole" } } },
+	{ d = 0, g = 3.1, dalga = { { "jole", "jole", "jole" }, { "kaptan" } } },
+	{ d = 1, g = 3.4, dalga = { { "kjole", "kjole" }, { "kmantar", "kyarasa", "kjole" } } },
 	{
 		d = 1,
-		g = 3.6,
+		g = 3.8,
 		dalga = { { "kyarasa", "kyarasa", "kmantar" }, { "golem", "kjole" }, { "kmantar", "kmantar", "kyarasa" } },
 	},
 	{
 		d = 1,
-		g = 4,
+		g = 4.1,
 		dalga = { { "kjole", "kmantar", "kyarasa" }, { "golem", "kyarasa", "kyarasa" }, { "golem", "kmantar", "kjole" } },
 	},
 	{
 		d = 1,
-		g = 4.2,
+		g = 4.3,
 		dalga = {
 			{ "golem", "kjole", "kjole" },
 			{ "kmantar", "kmantar", "kyarasa", "kyarasa" },
 			{ "golem", "golem", "kyarasa" },
 		},
 	},
-	{ d = 1, g = 4.2, dalga = { { "kjole", "kmantar", "kyarasa" }, { "titan" } } },
-	{ d = 2, g = 4.4, dalga = { { "gjole", "gjole", "bulut" }, { "totem", "bulut", "gjole" } } },
+	{ d = 1, g = 4.3, dalga = { { "kjole", "kmantar", "kyarasa" }, { "titan" } } },
+	{ d = 2, g = 4.5, dalga = { { "gjole", "gjole", "bulut" }, { "totem", "bulut", "gjole" } } },
 	{
 		d = 2,
-		g = 4.6,
+		g = 4.7,
 		dalga = {
 			{ "bulut", "bulut", "gjole" },
 			{ "totem", "gyarasa", "gyarasa" },
