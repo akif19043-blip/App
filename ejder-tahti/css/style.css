@@ -39,6 +39,7 @@ svg{width:20px;height:20px;flex:none}
 
 /* In play ------------------------------------------------------------------ */
 #hud{position:fixed;inset:0;pointer-events:none}
+#hud::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,#0000 58%,#3a14384d 100%)}
 #hud button,#panel{pointer-events:auto}
 #top{position:absolute;top:calc(8px + var(--top));left:calc(10px + var(--left));right:calc(10px + var(--right));display:flex;gap:8px;align-items:center}
 .stat{display:flex;align-items:center;gap:6px;height:40px;padding:0 11px;border-radius:10px;background:var(--wood);box-shadow:inset 0 0 0 2px var(--raise);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -99,6 +100,7 @@ svg{width:20px;height:20px;flex:none}
 
 /* Screens ------------------------------------------------------------------ */
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none;padding:calc(26px + var(--top)) calc(16px + var(--right)) calc(20px + var(--bottom)) calc(16px + var(--left))}
+.screen:not(.cover){background:linear-gradient(#3b1433d9,#3b143300 30%)}
 .screen>*{pointer-events:auto}
 .screen h1{font-size:clamp(50px,16vw,82px);font-weight:700;color:var(--gold);text-align:center;text-shadow:0 3px 0 #8a4b0c,0 7px 18px #000a}
 #setup h1,#over h1{font-size:clamp(38px,11vw,58px)}
@@ -107,6 +109,7 @@ svg{width:20px;height:20px;flex:none}
 #home .plate{min-height:54px;font-size:20px}
 #home .plate small{font-weight:700;font-size:15px;opacity:.8}
 #loading,#record{text-align:center;color:var(--soft)}
+#record:not(:empty){background:#2b0d15d9;border-radius:10px;padding:5px 12px}
 .switches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .switches button{min-height:44px;border-radius:10px;background:var(--wood);color:var(--soft);font-weight:700;font-size:15px;line-height:1.15;box-shadow:inset 0 0 0 2px var(--raise);padding:4px}
 .switches button[aria-pressed=true]{color:var(--bone);background:var(--raise);box-shadow:inset 0 0 0 2px var(--gold)}

@@ -42,11 +42,17 @@ js/data.js      bütün sayılar ve isimler; denge ayarı yalnızca burada
 js/rules.js     kurallar: çizim, ses ve DOM bilmez, Node'da da çalışır
 js/mapgen.js    adil harita üretimi
 js/ai.js        rakipler; oyuncuyla aynı hamleleri kullanır, sisin arkasını görmez
-js/models.js    figürler, şehirler, ağaçlar: hepsi kodla üretilir
 js/board.js     3B çizim, kamera, dokunma, canlandırma
+js/land.js      zemin, kıyı ve su, orman, dağ, keşfedilmemiş yerin bulutları
+js/towns.js     krallığa ve seviyeye göre şehir düzenleri
+js/figures.js   birlikler: donanım, krallık renkleri, hareketler
+js/effects.js   kıvılcım, toz, duman, alev, büyü
+js/pack.js      assets/models.bin dosyasını okur, parçaları boyayıp birleştirir
 js/panels.js    panellerin metni, doğrudan kural tablolarından
 js/main.js      ekranlar ve tur akışı
 js/hex.js  js/rng.js  js/tags.js  js/audio.js  js/save.js
+assets/models.bin   bütün modeller ve hareketler, tek dosyada
+tools/models/   o dosyayı üreten betikler
 vendor/three/   three.js r180 (MIT)
 fonts/          Grenze Gotisch ve Alegreya Sans (SIL OFL)
 ```
@@ -54,6 +60,25 @@ fonts/          Grenze Gotisch ve Alegreya Sans (SIL OFL)
 Kurallar çizimden ayrıdır: her hamle durumu değiştirir ve olanların listesini
 döndürür, tabla da bu listeyi canlandırır. Rakiplerin kendi aralarında yüzlerce
 oyun oynayabilmesi ve dengenin ölçülebilmesi bu sayede mümkün.
+
+## Modeller
+
+Askerler, binalar, ağaçlar ve dağlar Kay Lousberg'in
+[KayKit](https://kaylousberg.itch.io) paketlerinden gelir: Medieval Hexagon,
+Adventurers ve Skeletons (CC0 1.0). Ejderha, binekler, yay, elf kulakları ve ork
+dişleri `tools/models/creatures.py` içinde bu oyun için modellendi.
+
+Paketler depoda durmaz. `models.bin` hazır geldiği için oynamaya gerekmezler;
+yalnızca bir modeli değiştireceksen üç paketi bir klasöre indirip şunu çalıştır:
+
+```bash
+pip install bpy numpy pillow
+python tools/models/build.py <paketlerin-klasörü>
+npm run sw
+```
+
+Renkler dosyada resim olarak değil numara olarak durur, bu yüzden aynı asker
+dört krallığın rengine oyun sırasında boyanır.
 
 ## Test ve denge
 

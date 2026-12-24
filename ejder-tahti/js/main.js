@@ -10,6 +10,7 @@ import { Audio } from './audio.js';
 import { playTurn } from './ai.js';
 import { Board } from './board.js';
 import { DIFFICULTY, FACTIONS, FACTION_ORDER } from './data.js';
+import { loadPack } from './pack.js';
 import {
   cityPanel, duelPanel, helpText, icon, tilePanel, tipPanel, unitPanel,
 } from './panels.js';
@@ -498,7 +499,13 @@ function wire() {
   addEventListener('resize', () => requestAnimationFrame(measure));
 }
 
-function boot(kept) {
+async function boot(kept) {
+  try {
+    await loadPack();
+  } catch (err) {
+    $('loading').textContent = 'Oyunun modelleri yüklenemedi. Bağlantını kontrol edip sayfayı yenile.';
+    return;
+  }
   try {
     board = new Board($('view'));
   } catch (err) {

@@ -8,27 +8,30 @@
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { CITY, FACTIONS, UNITS } from './data.js';
+import { Effects, arrowMesh, markTexture, slashMesh, waveMesh } from './effects.js';
+import { Figure } from './figures.js';
+import { gridFor } from './hex.js';
+import { Land } from './land.js';
 import {
   NOBODY, cityAt, cityById, gridOf, landOwner, targetsOf, unitById, visibleTo, wallsOf,
 } from './rules.js';
-import { SCENERY, cityModel, unitModel } from './models.js';
 import { Tag, drawFloat, drawHealth, drawPlate } from './tags.js';
+import { chimneys, townShape } from './towns.js';
 
-const TINT = {
-  plain: ['#8fc04c', '#a3c955', '#83b545'],
-  forest: ['#5f9a45', '#578f42', '#67a24a'],
-  mountain: ['#a89a86', '#9d9080', '#b0a28e'],
-  water: ['#2f93c4', '#2b8abb', '#349bcb'],
-};
-const COVER = ['#5a2430', '#54212c', '#602834', '#4f1e29'];
-const PINES = ['#2f7a45', '#3a8a4b', '#296c40', '#478f43'];
-const OAKS = ['#6da83e', '#7fb548', '#5d9a3a', '#d9a13a'];
-const DIM = new THREE.Color('#93879c');
-const SPENT = new THREE.Color('#8f8791');
+const SPENT = new THREE.Color('#b3aabb');
 const WHITE = new THREE.Color('#ffffff');
-const WATER_DROP = -0.13;
-const FIGURE = 0.98;
-const CITY_SIZE = 1.18;
+const SKY = '#cbb6d2';
+const TOWN_SIZE = 1.12;
+/** Per unit: size on the board, height of its badge, how far it turns away. */
+const BUILD = {
+  infantry: { size: 0.54, badge: 1.08, turn: -0.25 },
+  archer: { size: 0.54, badge: 1.08, turn: -0.3 },
+  mage: { size: 0.52, badge: 1.08, turn: -0.2 },
+  knight: { size: 0.5, badge: 1.36, turn: -0.72 },
+  dragon: { size: 0.58, badge: 1.45, turn: 0.42 },
+};
+/** Seconds into a blow at which it lands. */
+const IMPACT = { infantry: 0.3, knight: 0.34, archer: 0.28, mage: 0.34, dragon: 0.34 };
 
 const ease = (t) => t * t * (3 - 2 * t);
 const hash = (a, b) => {
@@ -36,41 +39,6 @@ const hash = (a, b) => {
   return x - Math.floor(x);
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-
-/** Instanced scenery where every instance belongs to a tile and fades with it. */
-class Layer {
-  constructor(geometry, count, { shadow = true, lit = true } = {}) {
-    const Material = lit ? THREE.MeshLambertMaterial : THREE.MeshBasicMaterial;
-    this.mesh = new THREE.InstancedMesh(
-      geometry, new Material({ vertexColors: true }), Math.max(1, count));
-    this.mesh.castShadow = shadow;
-    this.mesh.receiveShadow = true;
-    this.mesh.frustumCulled = false;
-    this.mesh.count = 0;
-    this.items = [];
-  }
-
-  add(tile, x, y, z, { scale = 1, turn = 0, color = WHITE } = {}) {
-    this.items.push({ tile, x, y, z, scale, turn, color: new THREE.Color(color) });
-    this.mesh.count = this.items.length;
-  }
-
-  /** `shown(tile)` gives { grow 0-1, drop, tint } for the tile's present state. */
-  write(shown) {
-    this.items.forEach((item, i) => {
-      const s = shown(item.tile);
-      const k = Math.max(0.0001, item.scale * s.grow);
-      dummy.position.set(item.x, item.y + s.drop, item.z);
-      dummy.rotation.set(0, item.turn, 0);
-      dummy.scale.setScalar(k);
-      dummy.updateMatrix();
-      this.mesh.setMatrixAt(i, dummy.matrix);
-      this.mesh.setColorAt(i, tmpColor.copy(item.color).multiply(s.tint));
-    });
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
-  }
-}
 const dummy = new THREE.Object3D();
 const tmpColor = new THREE.Color();
 
@@ -82,28 +50,24 @@ export class Board {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#2b0d15');
-    this.scene.fog = new THREE.Fog('#2b0d15', 30, 60);
+    this.scene.background = new THREE.Color(SKY);
     this.camera = new THREE.PerspectiveCamera(30, 1, 1, 120);
 
-    this.scene.add(new THREE.HemisphereLight('#fff4e0', '#7d5a63', 1.75));
-    this.sun = new THREE.DirectionalLight('#fff0d2', 2.3);
+    // Late-afternoon light: a warm sun, and shade that leans violet.
+    this.scene.add(new THREE.HemisphereLight('#fff0e0', '#8a74a6', 1.65));
+    this.sun = new THREE.DirectionalLight('#ffe6bd', 2.35);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0006;
-    this.sun.shadow.normalBias = 0.02;
+    this.sun.shadow.normalBias = 0.025;
     this.scene.add(this.sun, this.sun.target);
-
-    this.table = new THREE.Mesh(
-      new THREE.CircleGeometry(70, 48),
-      new THREE.MeshLambertMaterial({ color: '#451521' }));
-    this.table.rotation.x = -Math.PI / 2;
-    this.table.position.y = -0.62;
-    this.table.receiveShadow = true;
-    this.scene.add(this.table);
 
     this.world = new THREE.Group();
     this.scene.add(this.world);
+    this.fx = new Effects(this.scene);
+    this.shake = 0;
+    this.slow = 0;
+    this.sharpness = Math.min(2, devicePixelRatio || 1);
     this.units = new Map();
     this.cities = new Map();
     this.tweens = [];
@@ -132,10 +96,16 @@ export class Board {
     this.pid = pid;
     this.grid = gridOf(state);
     this.vis = visibleTo(state, pid);
-    // How uncovered each tile is, from 0 (covered) to 1.
+    // Per tile: how uncovered it is and how much in sight, both 0 to 1.
     this.open = new Float32Array(this.grid.size);
-    this.grid.cells.forEach((i) => { this.open[i] = state.players[pid].seen[i] ? 1 : 0; });
-    this.buildLand();
+    this.lit = new Float32Array(this.grid.size);
+    this.grid.cells.forEach((i) => {
+      this.open[i] = state.players[pid].seen[i] ? 1 : 0;
+      this.lit[i] = this.vis.has(i) ? 1 : 0;
+    });
+    this.land = new Land(this.grid, state.tiles, state.cities.map((c) => c.pos));
+    this.world.add(this.land.group);
+    this.paintLand();
     this.buildMarks();
     this.sync();
     const home = state.cities.find((c) => c.owner === pid && c.capital);
@@ -149,12 +119,16 @@ export class Board {
     this.endShow();
     for (const t of this.tweens) t.done();
     this.tweens = [];
-    for (const u of this.units.values()) u.tag.dispose();
+    for (const u of this.units.values()) { u.tag.dispose(); u.figure.dispose(); }
     for (const c of this.cities.values()) c.tag.dispose();
+    for (const m of Object.values(this.marks ?? {})) m.dispose();
+    this.border?.geometry.dispose();
+    this.land?.dispose();
     this.units.clear();
     this.cities.clear();
     this.world.clear();
-    this.layers = null;
+    this.fx.clear();
+    this.land = null;
     this.border = null;
     this.state = null;
   }
@@ -164,107 +138,39 @@ export class Board {
     return new THREE.Vector3(x, y, z);
   }
 
-  heightOf(i) { return this.state.tiles[i].t === 'water' ? WATER_DROP : 0; }
+  heightOf(i) { return this.land.heightOf(i); }
 
-  buildLand() {
-    const { grid, state } = this;
-    const cells = grid.cells;
-    const count = (t) => cells.filter((i) => state.tiles[i].t === t).length;
-    const layers = {
-      tile: new Layer(SCENERY.tile(), cells.length, { shadow: false }),
-      cover: new Layer(SCENERY.cover(), cells.length, { shadow: false }),
-      pine: new Layer(SCENERY.pine(), count('forest') * 6),
-      oak: new Layer(SCENERY.oak(), cells.length * 2),
-      peak: new Layer(SCENERY.peak(), count('mountain')),
-      rock: new Layer(SCENERY.rock(), cells.length * 2),
-      tuft: new Layer(SCENERY.tuft(), cells.length * 4, { shadow: false }),
-      ruin: new Layer(SCENERY.ruin(), 12),
-    };
-    for (const i of cells) {
-      const { x, z } = grid.center(i);
-      const { t, shade, ruin } = state.tiles[i];
-      const roll = (k) => hash(i, k);
-      const y = this.heightOf(i);
-      layers.tile.add(i, x, y, z, { color: TINT[t][Math.floor(shade * 2.99)] });
-      layers.cover.add(i, x, 0, z, { color: COVER[Math.floor(roll(1) * 4)] });
-      if (ruin) { layers.ruin.add(i, x, 0, z, { turn: 0 }); continue; }
-      if (cityAt(state, i)) continue;
-      if (t === 'forest') {
-        // A ring of trees with the middle left open, for whoever stands there.
-        for (let k = 0; k < 6; k += 1) {
-          const a = (k / 6) * Math.PI * 2 + roll(k + 10) * 0.7;
-          const d = 0.58 + roll(k + 20) * 0.14;
-          const front = Math.cos(a) > 0.55;
-          const layer = roll(k + 30) > 0.25 ? layers.pine : layers.oak;
-          layer.add(i, x + Math.sin(a) * d, 0, z + Math.cos(a) * d, {
-            scale: (front ? 0.72 : 1.12) * (0.85 + roll(k + 40) * 0.35),
-            turn: roll(k + 50) * 6,
-            color: (layer === layers.pine ? PINES : OAKS)[Math.floor(roll(k + 60) * (layer === layers.pine ? 4 : 3))],
-          });
-        }
-      } else if (t === 'mountain') {
-        layers.peak.add(i, x, 0, z - 0.22, { turn: (roll(2) - 0.5) * 0.9, scale: 0.95 + roll(3) * 0.2 });
-      } else if (t === 'plain') {
-        for (let k = 0; k < 3; k += 1) {
-          if (roll(k + 4) > 0.55) continue;
-          const a = roll(k + 70) * Math.PI * 2;
-          const d = 0.35 + roll(k + 80) * 0.38;
-          layers.tuft.add(i, x + Math.sin(a) * d, 0, z + Math.cos(a) * d, {
-            color: roll(k + 90) > 0.8 ? '#f3d76a' : '#6d9f37', scale: 0.9 + roll(k) * 0.5,
-          });
-        }
-        if (roll(8) > 0.82) layers.rock.add(i, x + 0.5, 0, z - 0.3, { color: '#b5aa98', turn: roll(9) * 6 });
-        if (roll(12) > 0.88) layers.oak.add(i, x - 0.52, 0, z - 0.34, { color: OAKS[Math.floor(roll(13) * 4)], scale: 0.95 });
-      } else if (roll(8) > 0.86) {
-        layers.rock.add(i, x + 0.3, y, z - 0.2, { color: '#8f9aa0', scale: 1.3, turn: roll(9) * 6 });
-      }
-    }
-    for (const layer of Object.values(layers)) this.world.add(layer.mesh);
-    this.layers = layers;
-    this.paintLand();
+  /** Hand every tile's state to the land. Returns whether anything changed. */
+  paintLand() {
+    if (!this.land) return false;
+    let changed = false;
+    for (const i of this.grid.cells) changed = this.land.set(i, ease(this.open[i]), this.lit[i]) || changed;
+    if (changed) this.stale = true;
+    return changed;
   }
 
-  /** Push fog of war and the uncovering animation into the instances. */
-  paintLand() {
-    if (!this.layers) return;
-    const shown = { grow: 1, drop: 0, tint: new THREE.Color() };
-    const land = (i) => {
-      const open = this.open[i];
-      const e = ease(open);
-      shown.grow = e;
-      shown.drop = (1 - e) * -0.5;
-      shown.tint.copy(this.vis.has(i) ? WHITE : DIM);
-      return shown;
-    };
-    for (const [name, layer] of Object.entries(this.layers)) {
-      if (name === 'cover') {
-        layer.write((i) => {
-          const e = ease(this.open[i]);
-          shown.grow = 1 - e;
-          shown.drop = e * 0.5;
-          shown.tint.copy(WHITE);
-          return shown;
-        });
-      } else if (name === 'ruin') {
-        layer.write((i) => {
-          land(i);
-          if (!this.state.tiles[i].ruin) shown.grow = 0;
-          return shown;
-        });
-      } else layer.write(land);
+  /** Let tiles brighten and dim smoothly as things come in and out of sight. */
+  driftSight(dt) {
+    let moving = false;
+    const pace = calm.matches ? 1 : dt * 3.4;
+    for (const i of this.grid.cells) {
+      const goal = this.vis.has(i) ? 1 : 0;
+      const now = this.lit[i];
+      if (now === goal) continue;
+      this.lit[i] = now < goal ? Math.min(goal, now + pace) : Math.max(goal, now - pace);
+      moving = true;
     }
-    this.stale = true;
+    if (moving) this.paintLand();
   }
 
   // ------------------------------------------------------------ highlights
 
   buildMarks() {
-    const flat = (geometry) => geometry.rotateX(-Math.PI / 2);
-    const ring = (inner, outer) => flat(new THREE.RingGeometry(inner, outer, 6, 1, Math.PI / 6));
-    const make = (geometry, tint, opacity, count) => {
-      const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial({
-        color: tint, transparent: true, opacity, depthWrite: false,
-      }), count);
+    const make = (kind, tint, size, count) => {
+      pictures[kind] ??= markTexture(kind);
+      const mesh = new THREE.InstancedMesh(
+        new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: tint, map: pictures[kind], transparent: true, depthWrite: false }), count);
       mesh.frustumCulled = false;
       mesh.count = 0;
       mesh.renderOrder = 2;
@@ -273,13 +179,10 @@ export class Board {
     };
     const n = this.grid.cells.length;
     this.marks = {
-      moveFill: make(flat(new THREE.CircleGeometry(0.9, 6, Math.PI / 6)), '#fff6dc', 0.3, n),
-      moveRing: make(ring(0.8, 0.92), '#fff6dc', 0.95, n),
-      moveDot: make(flat(new THREE.CircleGeometry(0.13, 16)), '#fffdf4', 0.95, n),
-      hitFill: make(flat(new THREE.CircleGeometry(0.9, 6, Math.PI / 6)), '#ff2d1c', 0.42, n),
-      hitRing: make(ring(0.76, 0.94), '#ff4632', 1, n),
-      picked: make(ring(0.74, 0.94), '#ffd257', 1, 1),
-      ready: make(flat(new THREE.RingGeometry(0.5, 0.58, 28)), '#fff6dc', 0.95, 64),
+      move: make('move', '#fffbe6', 2.06, n),
+      hit: make('hit', '#ff3a24', 2.08, n),
+      picked: make('picked', '#ffd23f', 2.12, 1),
+      ready: make('ring', '#fffbe6', 1.05, 64),
     };
   }
 
@@ -302,16 +205,13 @@ export class Board {
       mesh.instanceMatrix.needsUpdate = true;
     };
     const { unit, city, moves, targets, ready } = this.selection;
-    put(this.marks.moveFill, moves, 0.012);
-    put(this.marks.moveRing, moves, 0.016);
-    put(this.marks.moveDot, moves, 0.02);
-    put(this.marks.hitFill, targets, 0.014);
-    put(this.marks.hitRing, targets, 0.02);
-    put(this.marks.picked, unit ?? city ? [unit ?? city] : [], 0.018);
-    put(this.marks.ready, [], 0);
+    put(this.marks.move, moves, 0.03);
+    put(this.marks.hit, targets, 0.034);
+    put(this.marks.picked, unit ?? city ? [unit ?? city] : [], 0.032);
     let k = 0;
     for (const pos of ready) {
-      dummy.position.copy(this.footing(pos)).setY(this.heightOf(pos) + 0.024);
+      dummy.position.copy(this.footing(pos)).setY(this.heightOf(pos) + 0.036);
+      dummy.scale.setScalar(1);
       dummy.updateMatrix();
       this.marks.ready.setMatrixAt(k, dummy.matrix);
       k += 1;
@@ -335,22 +235,24 @@ export class Board {
     let view = this.units.get(unit.id);
     if (view) return view;
     const { faction } = this.state.players[unit.owner];
-    const model = unitModel(unit.type, faction);
-    model.scale.setScalar(unit.type === 'dragon' ? 1.1 : FIGURE);
-    const tag = new Tag(112, 112, 0.44);
+    const build = BUILD[unit.type];
+    const figure = new Figure(unit.type, faction);
+    figure.root.scale.setScalar(build.size);
+    figure.root.rotation.y = this.restingTurn(unit.id, unit.type);
+    figure.drift(hash(unit.id, 3) * 2);
+    const tag = new Tag(112, 112, 0.42);
     tag.sprite.renderOrder = 12;
-    tag.sprite.position.set(0.36, unit.type === 'dragon' ? 1.28 : 1.02, 0.1);
+    tag.sprite.position.set(0.42, build.badge, 0.12);
     const root = new THREE.Group();
-    root.add(model, tag.sprite);
+    root.add(figure.root, tag.sprite);
     root.position.copy(this.footing(unit.pos));
     this.world.add(root);
-    view = { root, model, tag, id: unit.id, type: unit.type, owner: unit.owner, phase: hash(unit.id, 3) * 6 };
-    model.rotation.y = this.restingTurn(unit.id);
+    view = { root, figure, tag, id: unit.id, type: unit.type, owner: unit.owner };
     this.units.set(unit.id, view);
     return view;
   }
 
-  restingTurn(id) { return (hash(id, 9) - 0.5) * 0.5 - 0.22; }
+  restingTurn(id, type) { return (hash(id, 9) - 0.5) * 0.4 + BUILD[type].turn; }
 
   dressUnit(unit) {
     const view = this.unitView(unit);
@@ -361,7 +263,7 @@ export class Board {
       hp: unit.hp, max: unit.max, vet: unit.vet, spent,
       color: FACTIONS[this.state.players[unit.owner].faction].color,
     });
-    view.model.userData.material.color.copy(spent ? SPENT : WHITE);
+    view.figure.material.color.copy(spent ? SPENT : WHITE);
     view.root.visible = this.vis.has(unit.pos);
     return view;
   }
@@ -378,21 +280,21 @@ export class Board {
       root.add(tag.sprite);
       root.position.copy(this.spot(city.pos));
       this.world.add(root);
-      view = { root, tag, key: '' };
+      view = { root, tag, key: '', puff: hash(city.id, 4) };
       this.cities.set(city.id, view);
     }
     if (view.key !== key) {
-      if (view.model) view.model.removeFromParent();
-      view.model = cityModel(owner, city.level, city.capital);
-      view.model.scale.setScalar(CITY_SIZE);
-      view.model.position.z = owner ? -0.12 : 0.05;
+      if (view.model) { view.model.removeFromParent(); view.model.dispose(); view.model.geometry.dispose(); }
+      view.model = this.land.plant(townShape(owner, city.level, city.capital), [{ i: city.pos, x: 0, z: 0 }]);
+      view.model.scale.setScalar(TOWN_SIZE);
+      view.model.frustumCulled = true;
       view.root.add(view.model);
+      view.chimneys = chimneys(owner, city.level, city.capital);
       view.key = key;
       this.stale = true;
     }
     const lit = this.vis.has(city.pos);
-    view.root.visible = this.open[city.pos] > 0.5;
-    view.model.material.color.copy(lit ? WHITE : DIM);
+    view.tag.sprite.visible = this.open[city.pos] > 0.5;
     drawPlate(view.tag, {
       name: city.name, level: owner ? city.level : 0, capital: city.capital, dim: !lit,
       color: owner && FACTIONS[owner].color, walls: city.hp, full: wallsOf(city),
@@ -413,32 +315,37 @@ export class Board {
       const a = ((k * 60 + 30) * Math.PI) / 180;
       return [c.x + Math.cos(a) * r, c.z + Math.sin(a) * r];
     };
+    const band = (c, y, d, r0, r1, a0, a1) => {
+      const [ax, az] = corner(c, (d + 5) % 6, r0);
+      const [bx, bz] = corner(c, d, r0);
+      const [cx, cz] = corner(c, (d + 5) % 6, r1);
+      const [dx, dz] = corner(c, d, r1);
+      pos.push(ax, y, az, cx, y, cz, bx, y, bz, bx, y, bz, cx, y, cz, dx, y, dz);
+      for (const a of [a0, a1, a0, a0, a1, a1]) col.push(tmpColor.r, tmpColor.g, tmpColor.b, a);
+    };
     for (const i of grid.cells) {
       const pid = owner.get(i);
       if (pid === NOBODY || !state.players[this.pid].seen[i]) continue;
-      tmpColor.set(FACTIONS[state.players[pid].faction].color);
       const c = grid.center(i);
-      const y = this.heightOf(i) + 0.022;
+      const y = this.heightOf(i) + 0.024;
       for (let d = 0; d < 6; d += 1) {
         const n = grid.step(i, d);
         if (n !== -1 && owner.get(n) === pid) continue;
-        const a = (d + 5) % 6;
-        const b = d;
-        const [ax, az] = corner(c, a, 0.96);
-        const [bx, bz] = corner(c, b, 0.96);
-        const [cx, cz] = corner(c, a, 0.84);
-        const [dx, dz] = corner(c, b, 0.84);
-        pos.push(ax, y, az, cx, y, cz, bx, y, bz, bx, y, bz, cx, y, cz, dx, y, dz);
-        for (let k = 0; k < 6; k += 1) col.push(tmpColor.r, tmpColor.g, tmpColor.b);
+        tmpColor.set(FACTIONS[state.players[pid].faction].color);
+        band(c, y, d, 0.9, 0.52, 0.5, 0);
+        band(c, y + 0.002, d, 0.97, 0.9, 1, 1);
+        tmpColor.lerp(WHITE, 0.45);
+        band(c, y + 0.004, d, 0.905, 0.885, 0.85, 0.85);
       }
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
     this.border = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-      vertexColors: true, side: THREE.DoubleSide,
+      vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     }));
     this.border.frustumCulled = false;
+    this.border.renderOrder = 1;
     this.world.add(this.border);
   }
 
@@ -453,10 +360,12 @@ export class Board {
       alive.add(u.id);
       const view = this.dressUnit(u);
       view.root.position.copy(this.footing(u.pos));
+      if (view.figure.word === 'run') view.figure.play('idle');
     }
     for (const [id, view] of this.units) {
       if (alive.has(id)) continue;
       view.tag.dispose();
+      view.figure.dispose();
       view.root.removeFromParent();
       this.units.delete(id);
     }
@@ -506,31 +415,61 @@ export class Board {
     }).then(() => tag.dispose());
   }
 
-  burst(at, tint, count = 14, spread = 0.7) {
-    const mesh = new THREE.InstancedMesh(
-      BIT, new THREE.MeshBasicMaterial({ color: tint, transparent: true }), count);
-    mesh.frustumCulled = false;
-    const bits = Array.from({ length: count }, () => ({
-      a: Math.random() * Math.PI * 2, d: spread * (0.4 + Math.random() * 0.6),
-      h: 0.4 + Math.random() * 0.9, s: 0.04 + Math.random() * 0.07,
-    }));
+  /** Show a short-lived mesh: `shape(k)` poses it while it fades. */
+  flash(mesh, seconds, shape) {
     this.world.add(mesh);
-    this.tween(0.6, (k) => {
-      bits.forEach((b, i) => {
-        dummy.position.set(at.x + Math.cos(b.a) * b.d * k, at.y + 0.4 + b.h * k - 1.3 * k * k, at.z + Math.sin(b.a) * b.d * k);
-        dummy.rotation.set(k * 6, b.a, 0);
-        dummy.scale.setScalar(b.s * (1 - k * 0.7));
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.material.opacity = 1 - k * k;
-    }).then(() => { mesh.removeFromParent(); mesh.material.dispose(); mesh.dispose(); });
+    return this.tween(seconds, shape).then(() => {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    });
   }
+
+  wave(at, tint, radius = 1, seconds = 0.45) {
+    const mesh = waveMesh(tint);
+    mesh.position.copy(at).setY(at.y + 0.06);
+    this.flash(mesh, seconds, (k) => {
+      mesh.scale.setScalar(0.1 + radius * ease(Math.min(1, k * 1.2)));
+      mesh.material.opacity = (1 - k) * 0.9;
+    });
+  }
+
+  /** The arc a blade leaves in the air, in front of the one who swings it. */
+  slash(from, to, tint = '#fff4d6') {
+    const mesh = slashMesh(tint);
+    const facing = Math.atan2(to.x - from.x, to.z - from.z);
+    mesh.position.lerpVectors(from, to, 0.42).setY(from.y + 0.55);
+    mesh.rotation.order = 'YXZ';
+    this.flash(mesh, 0.22, (k) => {
+      mesh.rotation.set(-Math.PI / 2 + 0.5, facing + Math.PI, 0.4 + 1.9 - k * 2.4);
+      mesh.scale.setScalar(0.85 + k * 0.4);
+      mesh.material.opacity = 1 - k * k;
+    });
+  }
+
+  /** A struck figure flares white-hot for an instant and staggers. */
+  wound(view, tint = '#ff5a3a') {
+    view.figure.play('hit', { once: true, rate: 1.2, fade: 0.05 });
+    const { emissive } = view.figure.material;
+    this.tween(0.28, (k) => emissive.set(tint).multiplyScalar((1 - k) * 0.55)).then(() => emissive.set('#000000'));
+  }
+
+  jolt(power) { if (!calm.matches) this.shake = Math.max(this.shake, power); }
 
   turnTo(view, to) {
     const p = view.root.position;
-    view.model.rotation.y = Math.atan2(to.x - p.x, to.z - p.z);
+    const goal = Math.atan2(to.x - p.x, to.z - p.z);
+    const from = view.figure.root.rotation.y;
+    const way = Math.atan2(Math.sin(goal - from), Math.cos(goal - from));
+    this.tween(0.12, (k) => { view.figure.root.rotation.y = from + way * ease(k); });
+  }
+
+  /** Back to the camera-side pose figures stand in when nothing happens. */
+  relax(view) {
+    const goal = this.restingTurn(view.id, view.type);
+    const from = view.figure.root.rotation.y;
+    const way = Math.atan2(Math.sin(goal - from), Math.cos(goal - from));
+    this.tween(0.25, (k) => { view.figure.root.rotation.y = from + way * ease(k); });
   }
 
   /** Play a list of rule events, then settle on the true state. */
@@ -559,22 +498,29 @@ export class Board {
     view.root.position.copy(this.footing(e.path[0]));
     if (!mine) await this.follow(e.path.find((i) => this.vis.has(i)));
     if (e.reveals[0].length) this.uncover(e.reveals[0], e.path[0]);
+    const flies = view.type === 'dragon';
+    const quick = flies || view.type === 'knight';
+    if (e.path.length > 1) view.figure.play('run', { rate: Math.max(1, this.speed * 0.8) * (quick ? 1 : 1.25) });
     for (let k = 1; k < e.path.length; k += 1) {
       const from = this.footing(e.path[k - 1]);
       const to = this.footing(e.path[k]);
       view.root.visible = mine || this.vis.has(e.path[k]) || this.vis.has(e.path[k - 1]);
       this.turnTo(view, to);
-      if (view.root.visible) this.sound(view.type === 'dragon' ? 'wing' : 'step');
+      if (view.root.visible) this.sound(flies ? 'wing' : 'step');
       if (e.reveals[k].length && mine) this.uncover(e.reveals[k], e.path[k]);
-      const hop = view.type === 'dragon' ? 0.1 : view.type === 'knight' ? 0.2 : 0.13;
-      await this.tween(view.type === 'knight' || view.type === 'dragon' ? 0.17 : 0.23, (t) => {
+      let trod = 0;
+      await this.tween(quick ? 0.2 : 0.28, (t) => {
         view.root.position.lerpVectors(from, to, t);
-        view.root.position.y += Math.sin(t * Math.PI) * hop;
+        if (!flies && view.root.visible && t - trod > 0.45) {
+          trod = t;
+          this.fx.dust(view.root.position, quick ? 4 : 2);
+        }
         this.stale = true;
       });
     }
     view.root.visible = mine || this.vis.has(e.path[e.path.length - 1]);
-    view.model.rotation.y = this.restingTurn(e.id);
+    view.figure.play('idle', { fade: 0.2 });
+    this.relax(view);
     if (e.ambush && mine) this.float('Pusu!', '#ffb1a3', view.root.position);
   }
 
@@ -588,130 +534,142 @@ export class Board {
     if (attacker) { attacker.root.visible = true; this.turnTo(attacker, goal); }
     await this.follow(e.pos);
 
-    const lunge = (view, from, to, reach) => this.tween(0.3, (t) => {
-      const k = Math.sin(t * Math.PI) * reach;
-      view.root.position.lerpVectors(from, to, k);
-      view.root.position.y += Math.sin(t * Math.PI) * 0.16;
-      this.stale = true;
-    });
-
-    if (e.type === 'archer' || e.type === 'mage') {
-      this.sound(e.type === 'archer' ? 'bow' : 'magic');
-      await this.missile(home, goal, e.type);
-    } else if (e.type === 'dragon') {
-      this.sound('fire');
-      await this.breathe(home, goal);
-    } else if (attacker) {
-      const swing = lunge(attacker, home, goal, 0.55);
-      await this.wait(0.13);
-      this.sound(e.victim ? 'hit' : 'siege');
-      swing.then(() => attacker.root.position.copy(home));
-    }
+    /** One side's blow, up to the moment it lands. */
+    const strike = async (view, type, from, to, sound) => {
+      const rate = 1.25;
+      view?.figure.play('attack', { once: true, rate, fade: 0.08 });
+      if (type === 'archer' || type === 'mage') {
+        await this.wait(IMPACT[type] / rate);
+        this.sound(type === 'archer' ? 'bow' : 'magic');
+        await this.missile(view, from, to, type);
+      } else if (type === 'dragon') {
+        await this.wait(IMPACT.dragon / rate);
+        this.sound('fire');
+        await this.breathe(view, to);
+      } else if (view) {
+        this.tween(0.62, (t) => {
+          view.root.position.lerpVectors(from, to, Math.sin(Math.min(1, t * 1.15) * Math.PI) * 0.34);
+          this.stale = true;
+        }).then(() => view.root.position.copy(from));
+        await this.wait(IMPACT[type] / rate);
+        this.slash(from, to, type === 'knight' ? '#ffe9a8' : '#fff4d6');
+        this.sound(sound);
+      }
+    };
+    await strike(attacker, e.type, home, goal, e.victim ? 'hit' : 'siege');
 
     if (e.walls) {
-      this.burst(this.spot(e.pos, 0.2), '#d8cfc0', 12);
-      this.float(`Sur −${e.walls}`, '#e6ddcd', this.spot(e.pos), e.victim ? 1.55 : 1.0);
+      this.fx.rubble(this.spot(e.pos, 0.45));
+      this.jolt(0.09);
+      this.float(`Sur −${e.walls}`, '#e6ddcd', this.spot(e.pos), e.victim ? 1.75 : 1.2);
       const city = cityById(this.state, e.city);
       if (city) this.dressCity(city);
     }
     if (e.damage && victim) {
-      this.burst(goal, '#ff5a3c');
+      this.fx.hit(goal.clone().setY(goal.y + 0.5));
+      this.wound(victim);
+      this.jolt(0.02 + Math.min(0.1, e.damage * 0.008));
       this.float(`−${e.damage}`, '#ff8d78', goal);
     }
     for (const hit of e.splash) {
       const view = this.units.get(hit.id);
       if (!view || !view.root.visible) continue;
-      this.burst(view.root.position, e.type === 'mage' ? '#c9a6ff' : '#ff9a3c', 8);
+      this.fx.hit(view.root.position.clone().setY(view.root.position.y + 0.4), e.type === 'mage' ? ['#e9d6ff', '#b98aff'] : ['#ffd27a', '#ff7a2a']);
+      this.wound(view, e.type === 'mage' ? '#a56bff' : '#ff7a2a');
       this.float(`−${hit.damage}`, '#ffb36b', view.root.position);
     }
-    await this.wait(0.3);
+    await this.wait(0.32);
 
     const fallen = e.dead.filter((id) => id !== e.id);
     const collapse = (id) => this.collapse(id);
     if (fallen.length) await Promise.all(fallen.map(collapse));
     if (e.counter) {
-      if (victim && attacker && this.grid.distance(e.from, e.pos) === 1) {
+      if (victim) {
         this.turnTo(victim, home);
-        const back = lunge(victim, goal, home, 0.45);
-        await this.wait(0.13);
-        back.then(() => victim.root.position.copy(goal));
-      } else if (victim) await this.missile(goal, home, victim.type);
+        const near = this.grid.distance(e.from, e.pos) === 1;
+        await strike(victim, near && !['archer', 'mage', 'dragon'].includes(victim.type) ? victim.type : near && victim.type !== 'dragon' ? 'infantry' : victim.type, goal, home, 'hit');
+      }
       this.sound('hit');
-      this.burst(home, '#ff5a3c', 8);
+      this.fx.hit(home.clone().setY(home.y + 0.5));
+      if (attacker) this.wound(attacker);
       this.float(`−${e.counter}`, '#ff8d78', home);
-      await this.wait(0.3);
+      await this.wait(0.32);
       if (e.dead.includes(e.id)) await collapse(e.id);
     }
-    if (e.healed) this.float(`+${e.healed}`, '#b7f29a', home);
+    if (e.healed) {
+      this.float(`+${e.healed}`, '#b7f29a', home);
+      this.fx.twinkle(home.clone().setY(home.y + 0.5), ['#c9ff9a', '#8dffb0'], 14, 0.35);
+    }
     if (e.veteran) {
       const view = this.units.get(e.veteran);
-      if (view) { this.sound('level'); this.float('Kıdemli!', '#ffd257', view.root.position, 1.4); }
-      await this.wait(0.35);
+      if (view) {
+        this.sound('level');
+        this.float('Kıdemli!', '#ffd257', view.root.position, 1.6);
+        this.wave(view.root.position, '#ffd257', 0.9);
+        this.fx.twinkle(view.root.position.clone().setY(view.root.position.y + 0.6), undefined, 18, 0.4);
+        view.figure.play('cheer', { once: true, rate: 1.5 });
+      }
+      await this.wait(0.4);
     }
-    for (const view of [attacker, victim]) {
-      if (view) view.model.rotation.y = this.restingTurn(view.id);
-    }
+    for (const view of [attacker, victim]) if (view && !view.fallen) this.relax(view);
   }
 
-  async missile(from, to, type) {
-    const tint = type === 'mage' ? '#d9b8ff' : '#f6e7c4';
-    const shot = new THREE.Mesh(type === 'mage' ? ORB : ARROW, new THREE.MeshBasicMaterial({ color: tint }));
-    const a = from.clone().setY(from.y + 0.75);
-    const b = to.clone().setY(to.y + 0.45);
+  async missile(view, from, to, type) {
+    const magic = type === 'mage';
+    const a = view?.root.visible && !magic ? view.figure.spot('handslot_l') : from.clone().setY(from.y + 0.75);
+    if (magic && view?.root.visible) view.figure.spot('hand_r', a);
+    const b = to.clone().setY(to.y + 0.5);
+    const shot = magic ? new THREE.Object3D() : arrowMesh();
     this.world.add(shot);
-    const arc = a.distanceTo(b) * 0.22;
+    const arc = a.distanceTo(b) * (magic ? 0.08 : 0.2);
     const next = new THREE.Vector3();
-    await this.tween(0.32, (t) => {
-      const at = (k, out) => { out.lerpVectors(a, b, k); out.y += Math.sin(k * Math.PI) * arc; return out; };
+    const at = (k, out) => { out.lerpVectors(a, b, k); out.y += Math.sin(k * Math.PI) * arc; return out; };
+    if (magic) this.fx.spray({ at: a, count: 12, colors: ['#e9d6ff', '#b98aff'], glow: true, speed: [0.2, 0.8], up: [0, 0.8], fall: 0, life: [0.2, 0.4], size: [0.1, 0.2] });
+    await this.tween(0.1 + a.distanceTo(b) * 0.075, (t) => {
       at(t, shot.position);
       if (t < 0.98) shot.lookAt(at(t + 0.02, next));
-      if (type === 'mage') shot.scale.setScalar(1 + Math.sin(t * 30) * 0.2);
+      if (magic) {
+        this.fx.spray({ at: shot.position, count: 5, colors: ['#ffffff', '#d9b8ff', '#9a5bff'], glow: true, speed: [0, 0.25], up: [-0.1, 0.25], fall: 0, life: [0.14, 0.34], size: [0.22, 0.42], grow: 0.15, spread: 0.05 });
+      }
     });
     shot.removeFromParent();
-    if (type === 'mage') this.burst(to, '#c9a6ff', 20, 0.95);
+    if (magic) {
+      this.wave(to, '#b98aff', 1.35);
+      this.jolt(0.05);
+      this.fx.spray({ at: b, count: 34, colors: ['#ffffff', '#d9b8ff', '#9a5bff', '#6be0ff'], glow: true, speed: [0.6, 3], up: [0.2, 2.6], fall: 2.4, drag: 2.4, life: [0.3, 0.7], size: [0.12, 0.28], grow: 0.2 });
+    }
   }
 
-  async breathe(from, to) {
-    const count = 26;
-    const mesh = new THREE.InstancedMesh(BIT, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95 }), count);
-    mesh.frustumCulled = false;
-    const a = from.clone().setY(from.y + 1.1);
-    const b = to.clone().setY(to.y + 0.3);
-    const heat = ['#fff1b0', '#ffc04a', '#ff7a2a', '#e8391c'].map((c) => new THREE.Color(c));
-    const puffs = Array.from({ length: count }, (_, i) => ({
-      start: (i / count) * 0.6, dx: Math.random() - 0.5, dy: Math.random() - 0.5, dz: Math.random() - 0.5,
-    }));
-    this.world.add(mesh);
-    await this.tween(0.6, (k) => {
-      puffs.forEach((p, i) => {
-        const t = Math.min(1, Math.max(0, (k - p.start) / 0.4));
-        dummy.position.lerpVectors(a, b, t);
-        dummy.position.x += p.dx * t * 0.9;
-        dummy.position.y += p.dy * t * 0.5;
-        dummy.position.z += p.dz * t * 0.9;
-        dummy.rotation.set(t * 5, i, 0);
-        dummy.scale.setScalar(t <= 0 || t >= 1 ? 0.0001 : 0.07 + t * 0.17);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-        mesh.setColorAt(i, heat[Math.min(3, Math.floor(t * 4))]);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor.needsUpdate = true;
+  async breathe(view, to) {
+    const mouth = new THREE.Vector3();
+    const aim = to.clone().setY(to.y + 0.35);
+    const start = () => (view?.root.visible ? view.figure.spot('d_jaw', mouth) : mouth.copy(aim).add(new THREE.Vector3(0, 1.4, 1)));
+    let scorched = false;
+    await this.tween(0.58, (k) => {
+      this.fx.flame(start(), aim, 9);
+      if (k > 0.35 && !scorched) {
+        scorched = true;
+        this.wave(to, '#ff9a3c', 1.3, 0.5);
+        this.jolt(0.08);
+      }
     });
-    mesh.removeFromParent();
-    mesh.material.dispose();
-    mesh.dispose();
+    this.fx.spray({ at: aim, count: 26, colors: ['#fff2b8', '#ffc14a', '#ff6a26'], glow: true, speed: [0.4, 2.4], up: [0.6, 2.8], fall: 1.5, drag: 2, life: [0.3, 0.8], size: [0.12, 0.26], grow: 0.2, spread: 0.2 });
   }
 
   async collapse(id) {
     const view = this.units.get(id);
     if (!view || !view.root.visible) return;
+    view.fallen = true;
     this.sound('fall');
     view.tag.sprite.visible = false;
-    await this.tween(0.42, (t) => {
-      view.model.rotation.x = -ease(t) * 1.4;
-      view.model.position.y = -t * t * 0.5;
-      view.model.scale.setScalar(FIGURE * (1 - t * 0.35));
+    view.figure.play('death', { once: true, hold: true, rate: 1.3, fade: 0.06 });
+    await this.tween(0.55, () => { this.stale = true; });
+    this.fx.dust(view.root.position, 12);
+    const pale = view.figure.faction === 'undead' ? ['#c8ffd8', '#8dffc0'] : ['#ffffff', '#fff0c8'];
+    this.fx.spray({ at: view.root.position.clone().setY(view.root.position.y + 0.3), count: 14, colors: pale, glow: true, speed: [0.05, 0.3], up: [0.5, 1.3], fall: -0.2, drag: 0.8, life: [0.5, 1], size: [0.1, 0.2], grow: 0.4, spread: 0.25 });
+    const { size } = BUILD[view.type];
+    await this.tween(0.3, (t) => {
+      view.figure.root.scale.setScalar(size * (1 - ease(t) * 0.9));
       this.stale = true;
     });
     view.root.visible = false;
@@ -726,24 +684,29 @@ export class Board {
     this.buildBorder();
     this.sound(e.by === this.pid ? 'capture' : 'loss');
     const tint = city.owner === NOBODY ? '#f7ecd6' : FACTIONS[this.state.players[e.by].faction].color;
-    this.burst(this.spot(e.pos, 0.3), tint, 26, 1.1);
+    const at = this.spot(e.pos, 0.4);
+    this.wave(this.spot(e.pos), tint, 1.5, 0.7);
+    this.fx.spray({ at, count: 40, colors: [tint, '#ffffff', '#ffd257'], speed: [0.5, 2.2], up: [1.8, 4], fall: 4.5, drag: 0.8, life: [0.7, 1.2], size: [0.07, 0.13], grow: 0.9, spread: 0.3 });
+    this.fx.dust(this.spot(e.pos), 12);
+    const unit = this.units.get(e.id);
+    if (unit) unit.figure.play('cheer', { once: true, rate: 1.4 });
     const view = this.cities.get(city.id);
-    await this.tween(0.45, (t) => {
-      const k = t < 0.6 ? 0.6 + (t / 0.6) * 0.5 : 1.1 - ((t - 0.6) / 0.4) * 0.1;
-      view.model.scale.setScalar(k * CITY_SIZE);
+    await this.tween(0.5, (t) => {
+      const k = t < 0.6 ? 0.55 + (t / 0.6) * 0.55 : 1.1 - ((t - 0.6) / 0.4) * 0.1;
+      view.model.scale.set(TOWN_SIZE, TOWN_SIZE * k, TOWN_SIZE);
       this.stale = true;
     });
-    view.model.scale.setScalar(CITY_SIZE);
-    if (e.loot && e.by === this.pid) this.float(`+${e.loot} altın`, '#ffd257', this.spot(e.pos), 1.5);
+    view.model.scale.setScalar(TOWN_SIZE);
+    if (e.loot && e.by === this.pid) this.float(`+${e.loot} altın`, '#ffd257', this.spot(e.pos), 1.7);
   }
 
   async on_ruin(e) {
     if (e.owner !== this.pid) return;
     this.sound('treasure');
-    this.paintLand();
     const text = { gold: `+${e.amount} altın`, veteran: 'Kıdemli!', map: 'Eski harita!' }[e.kind];
-    this.burst(this.spot(e.pos, 0.2), '#ffd257', 20, 0.9);
-    this.float(text, '#ffd257', this.spot(e.pos), 1.4);
+    this.wave(this.spot(e.pos), '#ffd257', 1.1, 0.6);
+    this.fx.spray({ at: this.spot(e.pos, 0.4), count: 30, colors: ['#ffe27a', '#ffc23a', '#fff7cf'], glow: true, speed: [0.3, 1.6], up: [1.4, 3.4], fall: 4, drag: 0.8, life: [0.6, 1.1], size: [0.1, 0.2], grow: 0.4, spread: 0.2 });
+    this.float(text, '#ffd257', this.spot(e.pos), 1.5);
     if (e.fresh) await this.uncover(e.fresh, e.pos);
     await this.wait(0.35);
   }
@@ -754,6 +717,8 @@ export class Board {
     if (!unit || !this.vis.has(e.pos)) return;
     const view = this.dressUnit(unit);
     if (e.owner === this.pid) this.sound('train');
+    this.wave(view.root.position, FACTIONS[this.state.players[e.owner].faction].color, 0.8, 0.5);
+    this.fx.dust(view.root.position, 8);
     await this.tween(0.3, (t) => {
       const k = t < 0.7 ? (t / 0.7) * 1.15 : 1.15 - ((t - 0.7) / 0.3) * 0.15;
       view.root.scale.setScalar(Math.max(0.01, k));
@@ -766,12 +731,14 @@ export class Board {
     if (!this.vis.has(e.pos)) return;
     const view = this.dressCity(cityById(this.state, e.city));
     if (e.owner === this.pid) this.sound('upgrade');
-    this.burst(this.spot(e.pos, 0.1), '#ffe9b0', 22, 1);
-    await this.tween(0.4, (t) => {
-      view.model.scale.set(CITY_SIZE, CITY_SIZE * (0.55 + 0.45 * ease(t) + Math.sin(t * Math.PI) * 0.12), CITY_SIZE);
+    this.fx.dust(this.spot(e.pos), 18);
+    this.fx.twinkle(this.spot(e.pos, 0.7), undefined, 26, 0.7);
+    this.wave(this.spot(e.pos), '#ffe9b0', 1.4, 0.6);
+    await this.tween(0.45, (t) => {
+      view.model.scale.set(TOWN_SIZE, TOWN_SIZE * (0.4 + 0.6 * ease(t) + Math.sin(t * Math.PI) * 0.14), TOWN_SIZE);
       this.stale = true;
     });
-    view.model.scale.setScalar(CITY_SIZE);
+    view.model.scale.setScalar(TOWN_SIZE);
     if (e.owner === this.pid) this.float(CITY.titles[e.level], '#ffd257', this.spot(e.pos), 1.7);
   }
 
@@ -779,7 +746,9 @@ export class Board {
     if (e.pid !== this.pid) return;
     for (const h of e.heals) {
       const view = this.units.get(h.id);
-      if (view) this.float(`+${h.amount}`, '#b7f29a', view.root.position);
+      if (!view) continue;
+      this.float(`+${h.amount}`, '#b7f29a', view.root.position);
+      this.fx.twinkle(view.root.position.clone().setY(view.root.position.y + 0.5), ['#c9ff9a', '#8dffb0'], 8, 0.3);
     }
   }
 
@@ -792,7 +761,7 @@ export class Board {
 
   idealDistance() {
     // Aim for about five tiles across a phone held upright, more when wide.
-    const across = this.camera.aspect < 1 ? 8.6 : 15;
+    const across = this.camera.aspect < 1 ? 7.9 : 15;
     const fit = across / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect);
     return Math.min(30, Math.max(11, fit));
   }
@@ -824,6 +793,10 @@ export class Board {
     this.camera.position.set(
       this.target.x, this.target.y + Math.sin(pitch) * d, this.target.z + Math.cos(pitch) * d);
     this.camera.lookAt(this.target);
+    if (this.shake > 0.002) {
+      this.camera.position.x += (Math.random() - 0.5) * this.shake;
+      this.camera.position.y += (Math.random() - 0.5) * this.shake;
+    }
     // Slide the picture away from the panels instead of hiding tiles there.
     const dx = this.inset.left / 2;
     const dy = this.inset.bottom / 2;
@@ -844,8 +817,9 @@ export class Board {
     this.width = this.canvas.clientWidth || innerWidth;
     this.height = this.canvas.clientHeight || innerHeight;
     const wide = this.camera.aspect >= 1;
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    this.renderer.setPixelRatio(this.sharpness);
     this.renderer.setSize(this.width, this.height, false);
+    this.fx.resize((this.height * this.sharpness) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
     if (this.state && wide !== this.camera.aspect >= 1) this.distance = this.idealDistance();
@@ -920,49 +894,46 @@ export class Board {
 
   // --------------------------------------------------------------- showcase
 
-  /** The menu's picture: a kingdom's champions on a small piece of its land. */
+  /** The menu's picture: a kingdom's champions before their capital. */
   show(faction) {
     if (this.stage?.faction === faction) return;
     this.clear();
-    const group = new THREE.Group();
-    const place = (object, x, y, z, scale, turn) => {
-      object.position.set(x, y, z);
-      object.scale.setScalar(scale);
-      object.rotation.y = turn;
-      group.add(object);
-      return object;
+    const grid = gridFor(2);
+    const kinds = {
+      '0,-2': 'mountain', '1,-2': 'mountain', '2,-2': 'forest', '-1,-1': 'forest', '2,-1': 'forest', '-2,0': 'forest', '2,0': 'water', '1,1': 'water',
+      '-2,1': 'water', '-2,2': 'water',
     };
-    const tile = (x, z, tint) => {
-      const mesh = new THREE.Mesh(SCENERY.tile(), new THREE.MeshLambertMaterial({ vertexColors: true, color: tint }));
-      mesh.receiveShadow = true;
-      return place(mesh, x, 0, z, 1, 0);
-    };
-    const w = Math.sqrt(3);
-    [[0, 0, 0], [-w, 0, 1], [w, 0, 2], [-w / 2, 1.5, 2], [w / 2, 1.5, 0], [-w / 2, -1.5, 1], [w / 2, -1.5, 0]]
-      .forEach(([x, z, k]) => tile(x, z, TINT.plain[k]));
-    const grow = (make, x, z, scale, tint) => {
-      const mesh = new THREE.Mesh(make(), new THREE.MeshLambertMaterial({ vertexColors: true, color: tint }));
-      mesh.castShadow = true;
-      place(mesh, x, 0, z, scale, x * 3);
-    };
-    grow(SCENERY.pine, -2.2, -0.35, 1.5, PINES[0]);
-    grow(SCENERY.pine, -1.75, -0.6, 1.2, PINES[1]);
-    grow(SCENERY.pine, 2.25, 0.25, 1.4, PINES[2]);
-    grow(SCENERY.oak, 2.3, -0.4, 1.3, OAKS[0]);
-    place(cityModel(faction, 3, true), 0.0, 0, -1.35, 1.5, 0);
-    const dragon = place(unitModel('dragon', faction), 0, 0, 0.35, 1.75, -0.32);
-    place(unitModel('knight', faction), -1.55, 0, 0.75, 1.15, 0.35);
-    place(unitModel('mage', faction), 1.55, 0, 0.7, 1.15, -0.35);
-    place(unitModel('infantry', faction), -0.75, 0, 1.75, 1.12, 0.15);
-    place(unitModel('archer', faction), 0.78, 0, 1.75, 1.12, -0.2);
-    this.world.add(group);
-    this.stage = { group, faction, dragon };
+    const tiles = new Array(grid.size).fill(null);
+    for (const i of grid.cells) {
+      const { q, r } = grid.at(i);
+      tiles[i] = { t: kinds[`${q},${r}`] ?? 'plain', shade: hash(i, 6) };
+    }
+    const seat = grid.index(0, -1);
+    const land = new Land(grid, tiles, [seat], { farms: false });
+    for (const i of grid.cells) land.set(i, 1, 1);
+    const at = grid.center(seat);
+    const town = land.plant(townShape(faction, 3, true), [{ i: seat, x: at.x + 0.75, z: at.z + 0.1, scale: 1.4 }]);
+    const cast = [
+      ['dragon', 0, 0.1, 0.84, -0.3], ['knight', -1.62, 0.72, 0.62, 0.42], ['mage', 1.6, 0.7, 0.62, -0.42],
+      ['infantry', -0.72, 1.72, 0.62, 0.2], ['archer', 0.8, 1.72, 0.62, -0.25],
+    ].map(([type, x, z, size, turn]) => {
+      const f = new Figure(type, faction);
+      f.root.position.set(x, 0, z);
+      f.root.scale.setScalar(size);
+      f.root.rotation.y = turn;
+      f.drift(Math.abs(x) + z);
+      land.group.add(f.root);
+      return f;
+    });
+    this.world.add(land.group);
+    this.stage = { faction, land, cast, town };
     this.stale = true;
   }
 
   endShow() {
     if (!this.stage) return;
-    this.stage.group.removeFromParent();
+    this.stage.cast.forEach((f) => f.dispose());
+    this.stage.land.dispose();
     this.stage = null;
   }
 
@@ -991,15 +962,35 @@ export class Board {
   // ------------------------------------------------------------------ frame
 
   frame(now) {
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+    const gap = now - this.last;
+    const dt = Math.min(0.1, gap / 1000);
     // Nothing is happening: half the frames look the same and save the battery.
-    if (!this.tweens.length && now - this.last < 30) return;
+    if (!this.tweens.length && !this.fx.busy && gap < 30) return;
     this.last = now;
+    this.keepPace(gap);
     this.step(dt);
+  }
+
+  /** On a phone that cannot keep up, trade sharpness for smoothness. */
+  keepPace(gap) {
+    if (document.hidden || gap > 400) return;
+    this.slow = Math.max(0, this.slow + (gap > 46 ? 1 : -1.5));
+    if (this.slow < 40) return;
+    this.slow = 0;
+    if (this.sharpness > 1) {
+      this.sharpness = Math.max(1, this.sharpness * 0.8);
+      this.resize();
+    } else if (this.sun.shadow.mapSize.x > 1024) {
+      this.sun.shadow.mapSize.set(1024, 1024);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+      this.stale = true;
+    }
   }
 
   step(dt) {
     this.time += dt;
+    this.ticks = (this.ticks ?? 0) + 1;
     const running = this.tweens;
     this.tweens = [];
     for (const t of running) {
@@ -1008,35 +999,58 @@ export class Board {
       t.step(k);
       if (k < 1) this.tweens.push(t); else t.done();
     }
+    this.shake *= Math.exp(-dt * 9);
+    const beat = calm.matches ? 0 : dt;
     if (this.stage) {
       this.placeShowCamera();
-      this.flap(this.stage.dragon, this.time, 0);
+      this.stage.land.step(calm.matches ? 3 : this.time);
+      for (const f of this.stage.cast) f.step(beat);
     } else if (this.state) {
       this.placeCamera();
-      const beat = calm.matches ? 0 : this.time;
+      this.driftSight(dt);
+      this.land.step(calm.matches ? 3 : this.time);
+      this.camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(sight.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+      let active = false;
       for (const view of this.units.values()) {
         if (!view.root.visible) continue;
-        if (view.type === 'dragon') this.flap(view.model, beat, view.phase);
-        else {
-          const b = Math.sin(beat * 2.2 + view.phase) * 0.014;
-          view.model.userData.figure.scale.set(1 - b, 1 + b, 1 - b);
-        }
+        view.bounds ??= new THREE.Sphere(new THREE.Vector3(), 1.3);
+        view.bounds.center.copy(view.root.position);
+        const near = frustum.intersectsSphere(view.bounds);
+        view.figure.mesh.visible = near;
+        // Reduced motion still plays blows and falls, just not the breathing.
+        if (near || view.figure.word !== 'idle') view.figure.step(view.figure.word === 'idle' ? beat : dt * Math.max(1, this.speed));
+        active ||= near && view.figure.word !== 'idle';
       }
-      const pulse = 0.5 + 0.5 * Math.sin(beat * 4);
-      this.marks.hitFill.material.opacity = 0.3 + pulse * 0.25;
-      this.marks.picked.material.opacity = 0.7 + pulse * 0.3;
-      this.marks.ready.material.opacity = 0.55 + pulse * 0.45;
+      if (active && this.ticks % 2) this.stale = true; // shadows act along
+      if (!calm.matches) this.breatheTowns(dt);
+      const pulse = 0.5 + 0.5 * Math.sin(this.time * (calm.matches ? 0 : 4));
+      this.marks.move.material.opacity = 0.86 + pulse * 0.14;
+      this.marks.hit.material.opacity = 0.7 + pulse * 0.3;
+      this.marks.picked.material.opacity = 0.72 + pulse * 0.28;
+      this.marks.ready.material.opacity = 0.5 + pulse * 0.5;
     }
+    this.fx.step(dt);
     if (this.stale) { this.renderer.shadowMap.needsUpdate = true; this.stale = false; }
     this.renderer.render(this.scene, this.camera);
   }
 
-  flap(model, time, phase) {
-    const { wings, figure } = model.userData;
-    const beat = calm.matches ? 0.4 : Math.sin(time * 3.4 + phase);
-    wings[0].rotation.z = -(0.32 + beat * 0.38);
-    wings[1].rotation.z = 0.32 + beat * 0.38;
-    figure.position.y = 0.16 - beat * 0.03;
+  /** Smoke from the chimneys in sight, and a glint over undisturbed ruins. */
+  breatheTowns(dt) {
+    for (const [id, view] of this.cities) {
+      const city = cityById(this.state, id);
+      if (!city || !this.vis.has(city.pos)) continue;
+      view.puff -= dt;
+      if (view.puff > 0 || !view.chimneys.length) continue;
+      view.puff = 0.55 + Math.random() * 0.5;
+      const c = view.chimneys[Math.floor(Math.random() * view.chimneys.length)];
+      const undead = city.owner !== NOBODY && this.state.players[city.owner].faction === 'undead';
+      this.fx.smoke(c.clone().multiplyScalar(TOWN_SIZE).add(view.root.position), undead ? ['#b8ffd0', '#7a6b96'] : undefined);
+    }
+    this.glint = (this.glint ?? 0) - dt;
+    if (this.glint > 0) return;
+    this.glint = 0.22;
+    for (const i of this.grid.cells) if (this.state.tiles[i].ruin && this.lit[i] > 0.9 && Math.random() < 0.5) this.fx.twinkle(this.spot(i, 0.3));
   }
 
   /** Small transparent pictures of each unit, for the panels. */
@@ -1046,23 +1060,23 @@ export class Board {
     const studio = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     studio.setSize(160, 160, false);
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight('#fff4e0', '#8d6a70', 2));
+    scene.add(new THREE.HemisphereLight('#fff4e0', '#8d7aa6', 2));
     const sun = new THREE.DirectionalLight('#fff0d2', 2.4);
     sun.position.set(-3, 5, 5);
     scene.add(sun);
     const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 20);
     const out = {};
     for (const type of Object.keys(UNITS)) {
-      const model = unitModel(type, faction);
-      const big = type === 'dragon';
-      model.rotation.y = -0.4;
-      if (big) this.flap(model, 0.3, 0);
-      scene.add(model);
-      camera.position.set(0, big ? 1.35 : 1.05, big ? 4.3 : type === 'knight' ? 3.1 : 2.75);
-      camera.lookAt(0, type === 'infantry' || type === 'archer' ? 0.52 : 0.62, 0);
+      const figure = new Figure(type, faction);
+      figure.root.rotation.y = { knight: -0.7, dragon: 0.55 }[type] ?? -0.45;
+      figure.step(0.3);
+      scene.add(figure.root);
+      const [y, away] = { dragon: [1.55, 10.4], knight: [1.45, 7.6], mage: [1.25, 6.8] }[type] ?? [1.08, 5.9];
+      camera.position.set(0, y + away * 0.24, away);
+      camera.lookAt(0, y, 0);
       studio.render(scene, camera);
       out[type] = studio.domElement.toDataURL();
-      model.removeFromParent();
+      figure.dispose();
     }
     studio.dispose();
     studio.forceContextLoss();
@@ -1073,6 +1087,6 @@ export class Board {
 
 const ray = new THREE.Raycaster();
 const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-const BIT = new THREE.TetrahedronGeometry(1, 0);
-const ORB = new THREE.IcosahedronGeometry(0.14, 1);
-const ARROW = new THREE.BoxGeometry(0.03, 0.03, 0.42);
+const frustum = new THREE.Frustum();
+const sight = new THREE.Matrix4();
+const pictures = {};

@@ -6,11 +6,12 @@
  * of leaving players on a stale mix of old and new files.
  */
 
-const CACHE = 'ejder-tahti-c63bf2f84cca';
+const CACHE = 'ejder-tahti-5091c74b046a';
 const ASSETS = [
   "./",
   "assets/icon-192.png",
   "assets/icon-512.png",
+  "assets/models.bin",
   "css/style.css",
   "fonts/alegreya-sans-latin-500-normal.woff2",
   "fonts/alegreya-sans-latin-700-normal.woff2",
@@ -25,15 +26,19 @@ const ASSETS = [
   "js/audio.js",
   "js/board.js",
   "js/data.js",
+  "js/effects.js",
+  "js/figures.js",
   "js/hex.js",
+  "js/land.js",
   "js/main.js",
   "js/mapgen.js",
-  "js/models.js",
+  "js/pack.js",
   "js/panels.js",
   "js/rng.js",
   "js/rules.js",
   "js/save.js",
   "js/tags.js",
+  "js/towns.js",
   "manifest.webmanifest",
   "vendor/three/three.core.min.js",
   "vendor/three/three.module.min.js"
