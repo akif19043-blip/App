@@ -18,6 +18,7 @@ Her gün bir hediye ve üç görev gelir (**Daily**); sayıları `veri.js` için
 | `veri.js` | Bütün sayılar: kahramanlar, birleşimler, düşmanlar, bölümler, ödüller |
 | `savas.js` | Savaş kuralları. Ekranı bilmez, aynı tohumla hep aynı sonucu verir; Roblox sunucusuna taşınacak kısım |
 | `gunluk.js` | Günlük hediye (7 günlük döngü) ve günlük görevlerin kuralları; gün oyuncunun kendi saatine göre değişir |
+| `kayit.js` | Kaydın alanları, bozuk değerlerin temizlenmesi, **yedek kodu** (`FS1-…`). Yeni kayıt alanı eklenecekse yalnız buradaki `ALAN` listesine yazılır |
 | `cizim.js` | Piksel çizim motoru: iskelet, duruşlar, silahlar, ışık |
 | `gorunus.js`, `yaratik.js` | Kahramanların ve düşmanların görünüşü |
 | `sahne.js`, `efekt.js` | Arka planlar; güç ve birleşim efektleri |
