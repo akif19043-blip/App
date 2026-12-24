@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1 planı onay bekliyor. Henüz oyun kodu yok.
+**Şu anki durum:** Aşama 1 yapıldı, kullanıcının oynayıp onaylaması bekleniyor. Aşama 2'ye başlanmadı.
 
 ## Oyun
 
@@ -14,7 +14,7 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 
 | Aşama | Ne yapılacak | Bitti sayılması için | Durum |
 |---|---|---|---|
-| 1 | Kutu karakterler, hareket, yumruk, tekme, blok | İki karakter dövüşebiliyor | Onay bekliyor |
+| 1 | Kutu karakterler, hareket, yumruk, tekme, blok | İki karakter dövüşebiliyor | Yapıldı, oynama onayı bekliyor |
 | 2 | Can barı, raunt, süre, rakip | Baştan sona maç oynanıyor | Bekliyor |
 | 3 | Dokunmatik tuşlar, telefon testi | Telefonda akıcı çalışıyor | Bekliyor |
 | 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Bekliyor |
@@ -25,15 +25,26 @@ Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonraki
 
 ## Aşama 1: Kutu karakterlerle hareket ve vuruş
 
-- [ ] Vite + TypeScript + Three.js kurulumu
-- [ ] Saniyede 60 sabit adımlı oyun döngüsü, çizimden ayrı
-- [ ] Ortak girdi sistemi ve klavye
-- [ ] Hareket: yürüme, zıplama, eğilme, rakibe dönme, arena sınırı, iç içe geçmeme
-- [ ] State machine
-- [ ] Yumruk, tekme, blok; değerler tek ayar dosyasında
-- [ ] Hitbox ve hurtbox; H tuşu ile gösterme
-- [ ] Vuruş ve hasar testleri
-- [ ] Oyunu açma ve tuş anlatımı
+- [x] Vite + TypeScript + Three.js kurulumu
+- [x] Saniyede 60 sabit adımlı oyun döngüsü, çizimden ayrı
+- [x] Ortak girdi sistemi ve klavye
+- [x] Hareket: yürüme, zıplama, eğilme, rakibe dönme, arena sınırı, iç içe geçmeme
+- [x] State machine
+- [x] Yumruk, tekme, blok; değerler tek ayar dosyasında
+- [x] Hitbox ve hurtbox; H tuşu ile gösterme
+- [x] Vuruş ve hasar testleri
+- [x] Oyunu açma ve tuş anlatımı
+
+Açmak için `dovus/` klasöründe: `npm install`, sonra `npm run dev`. Testler: `npm test`.
+
+| Tuşlar | Hareket | Yumruk | Tekme | Blok |
+|---|---|---|---|---|
+| Oyuncu 1 | A / D, W zıpla, S eğil | J | K | L |
+| Oyuncu 2 | Ok tuşları | I | O | P |
+
+H hitbox kutularını gösterir, R dövüşü baştan başlatır.
+
+Saldırılar yalnızca ayakta yapılır; zıplarken ve eğilirken saldırı yok.
 
 ## Aşama 2: Maç
 

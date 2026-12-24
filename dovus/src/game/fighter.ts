@@ -1,0 +1,181 @@
+import { ARENA, ATTACKS, BLOCK, FIGHTER, type AttackId } from './config';
+import { NO_INPUT, type InputFrame } from './input';
+
+export type FighterState =
+  | 'idle'
+  | 'walk'
+  | 'jump'
+  | 'crouch'
+  | 'attack'
+  | 'block'
+  | 'hit'
+  | 'knockdown'
+  | 'win';
+
+export type AttackPhase = 'startup' | 'active' | 'recovery' | 'done';
+
+export interface Fighter {
+  x: number;
+  /** Ayakların yerden yüksekliği. */
+  y: number;
+  vx: number;
+  vy: number;
+  /** Vurulunca oluşan ve sönen geri itme hızı. */
+  pushVelocity: number;
+  /** 1: sağa bakıyor, -1: sola bakıyor. */
+  facing: 1 | -1;
+  state: FighterState;
+  /** Bu durumda geçen kare sayısı. */
+  stateFrame: number;
+  health: number;
+  attack: AttackId | null;
+  /** Bu saldırı rakibe değdi mi? Bir saldırı yalnızca bir kez değer. */
+  attackHasHit: boolean;
+  /** Vurulma veya blok yüzünden hareketsiz kalınan kareler. */
+  stun: number;
+  previousInput: InputFrame;
+}
+
+export function createFighter(x: number, facing: 1 | -1): Fighter {
+  return {
+    x,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    pushVelocity: 0,
+    facing,
+    state: 'idle',
+    stateFrame: 0,
+    health: FIGHTER.maxHealth,
+    attack: null,
+    attackHasHit: false,
+    stun: 0,
+    previousInput: { ...NO_INPUT },
+  };
+}
+
+export function attackPhase(id: AttackId, frame: number): AttackPhase {
+  const { startup, active, recovery } = ATTACKS[id];
+  if (frame < startup) return 'startup';
+  if (frame < startup + active) return 'active';
+  if (frame < startup + active + recovery) return 'recovery';
+  return 'done';
+}
+
+function enter(f: Fighter, state: FighterState): void {
+  f.state = state;
+  f.stateFrame = 0;
+  f.attack = null;
+  f.attackHasHit = false;
+}
+
+/** Aynı durumda kalınıyorsa kare sayacını sıfırlamaz. */
+function stay(f: Fighter, state: FighterState): void {
+  if (f.state !== state) enter(f, state);
+}
+
+function startAttack(f: Fighter, id: AttackId): void {
+  enter(f, 'attack');
+  f.attack = id;
+}
+
+interface StepContext {
+  input: InputFrame;
+  opponent: Fighter;
+  hasWon: boolean;
+}
+
+/** Karakter serbestken girdiye göre ne yapacağına karar verir. */
+function decide(f: Fighter, { input, opponent, hasWon }: StepContext): void {
+  f.vx = 0;
+  if (hasWon) return stay(f, 'win');
+
+  if (opponent.x !== f.x) f.facing = opponent.x > f.x ? 1 : -1;
+  const direction = Number(input.right) - Number(input.left);
+
+  if (input.block) return stay(f, 'block');
+  if (input.down) return stay(f, 'crouch');
+  if (input.punch && !f.previousInput.punch) return startAttack(f, 'punch');
+  if (input.kick && !f.previousInput.kick) return startAttack(f, 'kick');
+  if (input.up) {
+    enter(f, 'jump');
+    f.vx = direction * FIGHTER.jumpDrift;
+    f.vy = FIGHTER.jumpVelocity;
+    return;
+  }
+  if (direction !== 0) {
+    stay(f, 'walk');
+    f.vx = direction * (direction === f.facing ? FIGHTER.walkForward : FIGHTER.walkBack);
+    return;
+  }
+  stay(f, 'idle');
+}
+
+/** State machine: her durumun bir karede ne yaptığı. */
+const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> = {
+  idle: decide,
+  walk: decide,
+  crouch: decide,
+  win: decide,
+  block(f, context) {
+    if (f.stun === 0) decide(f, context);
+  },
+  attack(f, context) {
+    if (f.attack === null || attackPhase(f.attack, f.stateFrame) === 'done') decide(f, context);
+  },
+  jump(f, context) {
+    if (f.y === 0) decide(f, context);
+  },
+  hit(f, context) {
+    if (f.stun === 0 && f.y === 0) decide(f, context);
+  },
+  knockdown() {},
+};
+
+function move(f: Fighter): void {
+  f.x += f.vx + f.pushVelocity;
+  f.pushVelocity *= FIGHTER.pushFriction;
+
+  if (f.y > 0 || f.vy > 0) {
+    f.vy -= FIGHTER.gravity;
+    f.y += f.vy;
+    if (f.y <= 0) {
+      f.y = 0;
+      f.vy = 0;
+      f.vx = 0;
+    }
+  }
+  f.x = Math.max(-ARENA.halfWidth, Math.min(ARENA.halfWidth, f.x));
+}
+
+export function stepFighter(f: Fighter, context: StepContext): void {
+  f.stateFrame++;
+  if (f.stun > 0) f.stun--;
+  STATES[f.state](f, context);
+  move(f);
+  f.previousInput = { ...context.input };
+}
+
+/** Vuruşu uygular. `direction` rakibin itileceği yöndür. */
+export function takeHit(f: Fighter, id: AttackId, direction: 1 | -1): void {
+  const attack = ATTACKS[id];
+  const blocked = f.state === 'block';
+
+  const damage = blocked ? Math.max(1, Math.round(attack.damage * BLOCK.damage)) : attack.damage;
+  const pushback = attack.pushback * (blocked ? BLOCK.pushback : 1);
+  f.health = Math.max(0, f.health - damage);
+  // Sönerek ilerleyen hızın toplamı tam olarak `pushback` kadar yol eder.
+  f.pushVelocity = direction * pushback * (1 - FIGHTER.pushFriction);
+  f.vx = 0;
+  f.vy = Math.min(f.vy, 0);
+
+  if (f.health === 0) {
+    f.stun = 0;
+    enter(f, 'knockdown');
+  } else if (blocked) {
+    f.stun = attack.blockStun;
+  } else {
+    f.stun = attack.hitStun;
+    enter(f, 'hit');
+  }
+}

@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Deponun kökündeki .gitignore bunu dışlıyor; burada sürümler sabit kalsın.
+!package-lock.json
