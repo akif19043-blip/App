@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ejder Tahtı</title>
+<meta name="claude:search" content="Ejder Tahtı is a turn-based fantasy strategy game in Turkish, played on a 3D hex map like a painted board game. The player picks one of four kingdoms (humans, elves, orcs, undead), explores under fog, takes villages, trains infantry, archers, knights, mages and dragons, and wins by capturing every rival capital. A hex 4X and conquest game in the spirit of Polytopia or Civilization, against computer rivals.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b0d15">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Ejder Tahtı: altıgen haritada geçen, sıra tabanlı ortaçağ fantezi strateji oyunu.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="view" aria-label="Oyun haritası"></canvas>
+
+<!-- In play ------------------------------------------------------------- -->
+<div id="hud" hidden>
+  <header id="top">
+    <div class="stat" title="Altın"><svg><use href="#i-coin"/></svg><b id="gold">0</b><span id="income">+0</span></div>
+    <div class="stat" title="Ordu"><svg><use href="#i-sword"/></svg><b id="army">0/0</b></div>
+    <div class="stat" title="Tur"><svg><use href="#i-hourglass"/></svg><b id="turn">1. tur</b></div>
+    <button id="btn-menu" class="round" type="button" aria-label="Menü"><svg><use href="#i-menu"/></svg></button>
+  </header>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <div id="dock">
+    <section id="panel"></section>
+    <div id="actions">
+      <button id="btn-undo" class="round" type="button" aria-label="Son hareketi geri al"><svg><use href="#i-undo"/></svg></button>
+      <button id="btn-next" class="plate dark" type="button" aria-label="Sıradaki birlik"><span>Sıradaki</span><i id="idle">0</i></button>
+      <button id="btn-end" class="plate" type="button">Turu bitir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Screens ------------------------------------------------------------- -->
+<main id="home" class="screen">
+  <h1>Ejder Tahtı</h1>
+  <div class="sheet">
+    <p id="loading">Harita açılıyor…</p>
+    <div id="home-buttons" hidden>
+      <button id="btn-continue" class="plate" type="button" hidden><span>Devam et</span><small id="continue-note"></small></button>
+      <button id="btn-new" class="plate" type="button">Yeni oyun</button>
+      <button id="btn-help" class="plate dark" type="button">Nasıl oynanır</button>
+      <div class="switches" data-settings></div>
+      <p id="record"></p>
+    </div>
+  </div>
+</main>
+
+<section id="setup" class="screen" hidden aria-label="Yeni oyun">
+  <h1>Krallığını seç</h1>
+  <div class="sheet">
+    <div id="factions" role="radiogroup" aria-label="Krallık"></div>
+    <p id="perk"></p>
+    <div class="row"><span id="l-rivals">Rakip sayısı</span><div id="rivals" class="pick" role="radiogroup" aria-labelledby="l-rivals"></div></div>
+    <div class="row"><span id="l-level">Zorluk</span><div id="levels" class="pick" role="radiogroup" aria-labelledby="l-level"></div></div>
+    <p id="level-note"></p>
+    <div class="row end">
+      <button id="btn-back" class="plate dark" type="button">Geri</button>
+      <button id="btn-start" class="plate" type="button">Savaşa başla</button>
+    </div>
+  </div>
+</section>
+
+<section id="help" class="screen cover" hidden aria-label="Nasıl oynanır">
+  <div class="book">
+    <h2>Nasıl oynanır</h2>
+    <div id="help-text"></div>
+    <button id="btn-help-close" class="plate" type="button">Anladım</button>
+  </div>
+</section>
+
+<section id="pause" class="screen cover" hidden aria-label="Menü">
+  <div class="book small">
+    <h2>Mola</h2>
+    <button id="btn-resume" class="plate" type="button">Oyuna dön</button>
+    <button id="btn-pause-help" class="plate dark" type="button">Nasıl oynanır</button>
+    <div class="switches" data-settings></div>
+    <button id="btn-quit" class="plate dark" type="button">Kaydet ve ana menüye çık</button>
+  </div>
+</section>
+
+<section id="over" class="screen" hidden aria-label="Oyun bitti">
+  <h1 id="over-title"></h1>
+  <div class="sheet">
+    <p id="over-text"></p>
+    <dl id="over-stats"></dl>
+    <div class="row end">
+      <button id="btn-over-home" class="plate dark" type="button">Ana menü</button>
+      <button id="btn-over-new" class="plate" type="button">Yeni oyun</button>
+    </div>
+  </div>
+</section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e0a52c"/><circle cx="12" cy="12" r="7.4" fill="#ffd257"/><path d="M8 14.5 7.4 9l2.7 2L12 8l1.900 3 2.700-2-.6 5.500z" fill="#a86f12"/></symbol>
+  <symbol id="i-sword" viewBox="0 0 24 24"><path d="M19.500 2.500 21.500 4.500 11 15l-2-2zM5.500 12.500l6 6-1.600 1.600-2-2L4.500 21.500l-2-2 3.400-3.400-2-2z" fill="currentColor"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6.500c0 5 3.400 8.500 8 10.500 4.600-2 8-5.500 8-10.500V5z" fill="currentColor"/></symbol>
+  <symbol id="i-boot" viewBox="0 0 24 24"><path d="M7 2h7v10l5.500 2.500c1.500.7 1.500 2 1.500 4H7zM7 20h14v2H7z" fill="currentColor"/></symbol>
+  <symbol id="i-bow" viewBox="0 0 24 24"><path d="M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zm0 3.500a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 3.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z" fill="currentColor" fill-rule="evenodd"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z" fill="currentColor"/></symbol>
+  <symbol id="i-tower" viewBox="0 0 24 24"><path d="M4 2h4v3h2V2h4v3h2V2h4v7l-2 2v11h-4v-5h-4v5H6V11L4 9z" fill="currentColor"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 2h14v3l-5.500 7L19 19v3H5v-3l5.500-7L5 5z" fill="currentColor"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.500h18v3H3zM3 16h18v3H3z" fill="currentColor"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9.500 3v4.500H14a7 7 0 0 1 0 14H6v-3h8a4 4 0 0 0 0-8H9.500V15L2.500 9z" fill="currentColor"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 1.500 3.200 6.800 7.300.9-5.400 5.100 1.400 7.400L12 18l-6.500 3.700 1.400-7.400L1.500 9.200l7.300-.9z" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10zm3 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></symbol>
+  <symbol id="e-human" viewBox="0 0 32 32"><path d="m4 10 6.500 5L16 5l5.500 10L28 10l-2.500 14h-19zM6.500 26h19v2.500h-19z" fill="currentColor"/></symbol>
+  <symbol id="e-elf" viewBox="0 0 32 32"><path d="M27 4C13 4 5 11 5 20c0 2 .4 3.600 1.200 5L4 28l2 1.500L8.500 27C19 30 28 21 27 4zM10 23c2-6 6-10 11-13-4 4-7 8-9 14z" fill="currentColor" fill-rule="evenodd"/></symbol>
+  <symbol id="e-orc" viewBox="0 0 32 32"><path d="M14.500 3h3v26h-3zM13 6C7 4 3 8 3 13.500S7 22 13 19zM19 6c6-2 10 2 10 7.500S25 22 19 19z" fill="currentColor"/></symbol>
+  <symbol id="e-undead" viewBox="0 0 32 32"><path d="M16 3C9 3 4 8 4 14.500c0 4 2 7 5 8.500v5h3v-3h2.500v3h3v-3H20v3h3v-5c3-1.500 5-4.500 5-8.500C28 8 23 3 16 3zM11 12a3.200 3.200 0 1 1 0 6.400 3.200 3.200 0 0 1 0-6.400zm10 0a3.200 3.200 0 1 1 0 6.400 3.200 3.200 0 0 1 0-6.400zm-5 6 2 3.500h-4z" fill="currentColor" fill-rule="evenodd"/></symbol>
+</svg>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
