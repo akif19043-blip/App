@@ -6,9 +6,14 @@ Farklı elementten iki güç **arka arkaya** kullanılırsa birleşir (15 birle�
 **Perfect:** ilk gücün vurduğu anda ikinci karta basılırsa (kartın çevresindeki çerçeve altın olunca) birleşim de ikinci kahramanın kendi gücü de %50 daha güçlü olur. Sayıları `savas.js` içindeki `TAM`. Auto Perfect yapmaz ve her güçten sonra 1 saniye bekler (`OTO`).
 **Zayıflık:** her düşmanın bir zayıf elementi var (`veri.js`, `DUSMAN` içindeki `zaaf`); o elementten gelen vuruş %50 daha çok acıtır (`AYAR.zaaf`).
 Füzyonda iki elementten birinin tutması yeter. Lava Forge baştan sona buza, Frost Peak ateşe zayıf.
-**Zorluk:** hedef, 30 bölüm boyunca Auto ile ortalama 5, elle oynayınca 3-4 yenilgi (deneme botlarıyla ölçüldü). Bölüm gücü `veri.js`, `BOLUM` içindeki `g`.
+**Mega Fusion:** 5. bölümden sonra açılır. Füzyonlar göstergeyi doldurur (Perfect iki kutu); dolunca yapılan füzyonun ardından üçüncü bir element gelirse Mega çıkar.
+20 Mega var, her element kendi etkisini katar (`veri.js`: `MEGA`, `MEGA_ETKI`, `AYAR.mega`). Yalnız gücü değil gösterisi de ayrı: `mega.js`.
+**Zor mod:** 30. bölüm geçilince haritada Hard sekmesi açılır. Aynı bölümler `BOLUM` listesinde 31-60 olarak durur; düşman gücü `ZOR`, her dünyanın kuralı `KURAL` listesinde:
+Swift (hızlı), Shielded (kalkanlı), Revenge (biri düşünce ötekiler sertleşir), Burning (yakar), Healing (iyileşir), Undead (bir kez kalkar). Boss iki yardımcıyla gelir.
+**Zorluk:** hedef, ilk 30 bölümde ortalama 4, Zor modda 7-10 yenilgi. `node piksel/arac/denge.cjs bolum` deneme botlarıyla ölçer; bölüm gücü `veri.js`, `BOLUM` içindeki `g`.
 Legendary kahramanlar aynı rolde ötekilerden belirgin güçlü olmalı; testlerde kontrolü var.
 16 kahraman, 6 dünya, 30 bölüm, 6 boss var. 10. bölümden sonra bitmeyen mod (Endless Tower) açılır; sayıları `veri.js` içindeki `AYAR.kule`.
+**Kule bonusları:** başta ve her bosstan sonra üç karttan biri seçilir (`BONUS`, 18 tane). Rekorun yarısına kadarki dalgalar atlanır, onların bonusları başta seçilir. Ölçmek için: `node piksel/arac/denge.cjs kule`.
 Bu tarayıcı sürümü fikri denemek içindir; asıl hedef Roblox. Gerçek para yok.
 Her gün bir hediye ve üç görev gelir (**Daily**); sayıları `veri.js` içindeki `AYAR.gunluk`. Gün atlayan kaldığı yerden devam eder.
 
@@ -22,8 +27,10 @@ Her gün bir hediye ve üç görev gelir (**Daily**); sayıları `veri.js` için
 | `cizim.js` | Piksel çizim motoru: iskelet, duruşlar, silahlar, ışık |
 | `gorunus.js`, `yaratik.js` | Kahramanların ve düşmanların görünüşü |
 | `sahne.js`, `efekt.js` | Arka planlar; güç ve birleşim efektleri |
+| `mega.js` | Sekiz Mega Fusion gösterisi (ejder, anka, meteor, kara delik, yumruk, çekiç, kılıç, top) |
 | `ses.js`, `ikon.js` | Kodla üretilen ses, müzik ve ikonlar |
 | `oyun.js`, `index.html` | Ekranlar, dokunma, kayıt |
+| `arac/denge.cjs` | Zorluk ölçer: dört deneme botu oyunu baştan sona oynar |
 
 Test: `node --test piksel/test/*.mjs`
 
@@ -40,7 +47,7 @@ Roblox Studio içinde henüz denenmedi. Ekran, kayıt ve çok oyunculu kısım d
 1. `gorunus.js` içine görünüşünü yaz (saç, yüz, kıyafet, silah türü).
 2. `veri.js` içindeki `KADRO` listesine elementini, canını ve gücünü ekle.
 3. Gücün özel hareketi olacaksa `oyun.js` içindeki `durum` ve `gucFx` bölümlerine ekle.
-Geniş silahlıysa `oyun.js` başındaki `IRI` listesine de ekle; `AYAR.surum` bir artarsa eski kayıtlar hediye elmas alır (yazısı `oyun.js` sonunda).
+Geniş silahlıysa `oyun.js` başındaki `IRI` listesine de ekle; `AYAR.surum` bir artarsa eski kayıtlar hediye elmas alır (yazısı `AYAR.haber`).
 Birleşimler elemente bağlı olduğu için yeni kahraman var olan 15 birleşimi kendiliğinden kullanır.
 
 ## Takvim

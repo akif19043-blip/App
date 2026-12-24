@@ -60,7 +60,7 @@ const VERI = (() => {
      anlik: hemen çalışır, birikmez. mega: Mega açıksa gelir. elle: Auto açıkken gelmez */
   const BN = (ad, ikon, v, en, acik, ek) => ({ ad, ikon, v, en, acik: acik.replace('#', Math.round(v * 100) + '%'), ...ek });
   const BONUS = {
-    guc: BN('Big Muscles', 'kilic', .35, 4, 'Heroes hit # harder.'), can: BN('Big Heart', 'kalp', .15, 5, 'Heroes have # more health.'), hiz: BN('Fast Feet', 'cizme', .25, 3, 'Heroes attack # faster.'), enerji: BN('Big Battery', 'pil', .15, 4, 'Powers charge # faster.'),
+    guc: BN('Big Muscles', 'kilic', .35, 4, 'Heroes hit # harder.'), can: BN('Big Heart', 'kalp', .15, 5, 'Heroes have # more health.'), hiz: BN('Fast Feet', 'cizme', .15, 4, 'Heroes attack # faster.'), enerji: BN('Big Battery', 'pil', .15, 4, 'Powers charge # faster.'),
     fuzyon: BN('Fusion Core', 'cekirdek', .6, 4, 'Fusions hit # harder.'), zaaf: BN('Sharp Eyes', 'hedef', .6, 3, 'Weak spot hits deal # more damage.'), krit: BN('Lucky Clover', 'yonca', .3, 2, '# more chance of a critical hit.'), iyi: BN('Snack Break', 'elma', .3, 2, 'Heal # more health between waves.'),
     kalkan: BN('Rock Skin', 'kalkan', .25, 3, 'Every wave starts with a shield worth # health.'), patla: BN('Chain Blast', 'bomba', .25, 2, 'Beaten enemies explode and hurt the others for # of their health.'), emme: BN('Vampire Fangs', 'dis', .4, 3, 'Normal hits heal # of their damage.'), buz: BN('Cold Start', 'buz', 2, 2, 'Every wave starts with enemies frozen for 2 seconds.'),
     sans: BN('Second Chance', 'tuy', .5, 2, 'The next hero to fall gets back up with # health.'), ilk: BN('Head Start', 'simsek', .25, 3, 'Every wave starts with # more power charge.'), mega: BN('Mega Magnet', 'mega', 1, 1, 'Every fusion fills one more Mega box.', { mega: true }), tam: BN('Golden Touch', 'yildiz', .7, 2, 'Perfect fusions hit # harder.', { elle: true }),
@@ -106,7 +106,7 @@ const VERI = (() => {
   ], ZOR = [40, 31, 26, 23.2, 20.5, 29, 24.5, 21.8, 21, 19.8, 26.5, 23.2, 21.2, 21.6, 16.5, 26.3, 22.2, 19.2, 18.9, 17.3, 26.2, 23.2, 20.6, 22.6, 18.8, 23.2, 20.4, 18.8, 17.9, 17.2];
   BOLUM.push(...BOLUM.map((b, i) => ({ d: b.d, g: ZOR[i], zor: true, kural: KURAL[b.d], dalga: b.dalga.map(L => { const w = DUNYA[b.d]; return L[0] === w.boss ? [w.dus[0], w.dus[1], w.boss] : L; }) })));
   const AYAR = {
-    basla: { elmas: 200, altin: 100, takim: ['can', 'mert'] }, cekme: 100, yeniPay: .35, takimPay: .5, surum: 2, hediye: 300, enCok: { lv: 30, yil: 6 },
+    basla: { elmas: 200, altin: 100, takim: ['can', 'mert'] }, cekme: 100, yeniPay: .35, takimPay: .5, surum: 3, hediye: 300, haber: 'New: Mega Fusion, tower bonuses and Hard mode!', enCok: { lv: 30, yil: 6 },
     lvBedel: lv => Math.round(28 * Math.pow(lv, 1.32)), odul: (n, ilk, yil) => ({ altin: Math.round((55 + n * 28) * (ilk ? 1.6 : 1)), elmas: (ilk ? n > NORMAL ? 100 : 60 : 0) + (yil === 3 ? 5 : 0) }), fuzyonOdul: 30, 
     /* Mega Fusion. ac: bu kadar bölüm geçilince açılır, dol: göstergeyi dolduran puan (füzyon 1, Perfect füzyon 2), odul: her yeni Mega için elmas */
     mega: { ac: 5, dol: 4, odul: 50 }, sandik: { dk: 3, enFazlaSaat: 8 },

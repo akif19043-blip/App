@@ -7,7 +7,7 @@
 
   /* ---- kayıt ---- */
   let K = Kayit.bos(); try { K = Kayit.duzelt(JSON.parse(localStorage.getItem('fusion-squad-1') || 'null')); } catch (e) { }
-  /* Yeni kahramanlar gelince eski kayda hediye elmas */
+  /* Büyük yenilik gelince (AYAR.surum artınca) eski kayda hediye elmas */
   const surumBak = () => { if (K.surum >= A.surum) return 0; K.surum = A.surum; K.elmas += A.hediye; return A.hediye; }; let hediye = surumBak();
   const yaz = () => { try { localStorage.setItem('fusion-squad-1', JSON.stringify(K)); } catch (e) { } };
 
@@ -137,7 +137,7 @@
     if (g.p > 0 && u.hal !== 'guc') { const h = hdf(u.hedef), dur = u.boss ? g.ex - 34 : W / 2 - yon * ((h?.u.boss ? 56 : 27) + (g.arka ? 30 : 0)); dx += max(0, yon * (dur - g.ex)) * yon * g.p; if (h) dy += (h.ey - g.ey) * .2 * g.p; }
     if (u.hal !== 'guc') g.ters = false; g.cx = g.x + dx; g.cy = g.y + dy; g.an = an; g.f = f; g.gz = gz; g.bey = max(0, g.bey - dt); g.sar = max(0, g.sar - dt); g.hp += (u.hp - g.hp) * min(1, dt * 9);
   }
-  const by = new WeakMap(), beyaz = (t, r = '#fff') => { let b = by.get(t); if (!b) { b = document.createElement('canvas'); b.width = t.width; b.height = t.height; const q = b.getContext('2d'); q.drawImage(t, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = r; q.fillRect(0, 0, b.width, b.height); by.set(t, b); } return b; };
+  const by = {}, beyaz = (t, r = '#fff') => { const w = by[r] || (by[r] = new WeakMap()); let b = w.get(t); if (!b) { b = document.createElement('canvas'); b.width = t.width; b.height = t.height; const q = b.getContext('2d'); q.drawImage(t, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = r; q.fillRect(0, 0, b.width, b.height); w.set(t, b); } return b; };
   const bas = (t, X, Y, ters, al = 1) => { X = round(X); Y = round(Y); x.globalAlpha = al; const ox = round(t.ox), oy = round(t.oy); if (ters) { x.save(); x.translate(X, 0); x.scale(-1, 1); x.drawImage(t, -ox, Y - oy); x.restore(); } else x.drawImage(t, X - ox, Y - oy); x.globalAlpha = 1; };
   const boyu = u => u.boss ? 104 : u.taraf ? u.h.ucar ? 46 : 36 : IRI[u.id] ? 62 : 56;
   const hr = {}, halkaR = (w, dus) => hr[w + '|' + dus] || (hr[w + '|' + dus] = (() => { const t = document.createElement('canvas'); t.width = w * 2 + 5; t.height = 33; E.halka(t.getContext('2d'), w + 2, 16, w, w * .3, 1, dus ? '#ff5b47' : '#5cf0c0'); return t; })());
@@ -239,7 +239,7 @@
   const yeniE = () => M.yeniF.reduce((a, k) => a + (V.MEGA[k] ? A.mega.odul : A.fuzyonOdul), 0);
   const gorevY = () => M.gorB.length ? `<p>${I('hediye', 24)} Daily quest done: ${M.gorB.join(', ')}</p>` : '';
   function kuleSonuc() {
-    /* Atlanan dalgalar için altın verilmez */ const n = max(M.S.bas, M.S.dalga), eski = K.kule || 0, yeni = n > eski, al = A.kule.odul(n) - A.kule.odul(M.S.bas), el = (yeni ? (floor(n / 5) - floor(eski / 5)) * A.kule.tas : 0); K.altin += al; K.elmas += el; const yE = yeniE(); K.kule = max(eski, n); yaz(); git('sonuc');
+    /* Atlanan dalgalar için altın verilmez */ const n = max(M.S.bas, M.S.dalga + (M.ekD || 0)), eski = K.kule || 0, yeni = n > eski, al = A.kule.odul(n) - A.kule.odul(M.S.bas), el = (yeni ? (floor(n / 5) - floor(eski / 5)) * A.kule.tas : 0); K.altin += al; K.elmas += el; const yE = yeniE(); K.kule = max(eski, n); yaz(); git('sonuc');
     $('#sonuc').innerHTML = `<h2 style="color:${yeni ? 'var(--altin)' : 'var(--krem)'}">${yeni ? 'New record!' : 'Endless Tower'}</h2><p style="font-size:26px">${n} ${n === 1 ? 'wave' : 'waves'} cleared${yeni ? '' : ` · Best ${K.kule}`}</p><div class="bnl">${bonusL(M.S)}</div><div class="sat" style="justify-content:center"><span class="para">${I('altin', 26, 'Coins')}+${al}</span>${el + yE ? `<span class="para">${I('elmas', 26, 'Gems')}+${el + yE}</span>` : ''}</div>${gorevY()}<div class="sat" style="justify-content:center"><button class="dg" data-s="ana">Home</button>${K.elmas >= A.cekme ? `<button class="dg sari" data-s="cagir">${I('kapi', 24)}Summon</button>` : ''}${K.takim.some(yukselir) ? `<button class="dg nane" data-s="kahramanlar">Level up</button>` : ''}<button class="dg ana" data-s="tekrar">Play again</button></div>`; if (yeni) Ses.yildiz(2); donus = 'ana'; M.bitti = true;
   }
   /* Yenilince takıma göre ipucu */
@@ -267,7 +267,7 @@
   $('#bCek').addEventListener('click', () => { Ses.ac(); cek(); });
   $('#kartlar').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (k) { e.preventDefault(); Ses.ac(); kartBas(k.dataset.k); } }); $('#kartlar').addEventListener('keydown', e => { if (e.key === 'Enter') { const k = e.target.closest('[data-k]'); if (k) kartBas(k.dataset.k); } });
   tk('#bHiz', () => { K.hiz = K.hiz === 1 ? 2 : 1; yaz(); hudYaz(); }); tk('#bOto', () => { M.S.oto = K.oto = !M.S.oto; yaz(); hudYaz(); if (K.oto) tost('Auto uses powers for you. Tap them yourself for the best fusions.'); });
-  const mola = a => { if (!M || M.S.faz === 'bitti') return; M.mola = a; $('#mBon').innerHTML = bonusL(M.S); $('#mola').hidden = !a; ekran = a ? 'mola' : 'hud'; secAc(); }; tk('#bDur', () => mola(true)); tk('#mDevam', () => mola(false)); tk('#mTekrar', () => macKur(M.bolum)); tk('#mCik', () => { if (M.kule && M.S.dalga > M.S.bas) { mola(false); M.S.faz = 'bitti'; M.S.kazandi = false; return sonuc(); } yaz(); M = null; git('ana'); }); tk('#bKule', () => macKur('kule'));
+  const mola = a => { if (!M || M.S.faz === 'bitti') return; M.mola = a; $('#mBon').innerHTML = bonusL(M.S); $('#mola').hidden = !a; ekran = a ? 'mola' : 'hud'; secAc(); }; tk('#bDur', () => mola(true)); tk('#mDevam', () => mola(false)); tk('#mTekrar', () => macKur(M.bolum)); tk('#mCik', () => { /* Seçim ya da geçiş sırasında çıkanın son dalgası da sayılır */ M.ekD = M.kule && ['sec', 'gecis'].includes(M.S.faz) && M.S.dalga >= M.S.bas ? 1 : 0; if (M.kule && M.S.dalga + M.ekD > M.S.bas) { mola(false); M.S.faz = 'bitti'; M.S.kazandi = false; return sonuc(); } yaz(); M = null; git('ana'); }); tk('#bKule', () => macKur('kule'));
   $('#sonuc').addEventListener('click', e => { const s = e.target.closest('[data-s]')?.dataset.s; if (!s) return; Ses.tik(); if (s === 'tekrar') return macKur(M.bolum); if (s === 'sonra') { const b = M.bolum + 1; M = null; secB = b; return git('harita'); } donus = M.kule ? 'ana' : 'harita'; M = null; secB = min(K.bolum, SON); if (s === 'kahramanlar') secH = K.takim.slice().sort((a, b) => K.h[a].lv - K.h[b].lv)[0]; git(s); });
   /* Düşmana dokun: önce ona vurulsun */
   $('#hud').addEventListener('pointerdown', e => { if (e.target.id !== 'hud') return; }); tuval.addEventListener('pointerdown', e => { if (ekran !== 'hud' || !M) return; const r = $('#sahne').getBoundingClientRect(); let X = e.clientX - r.left, Y = e.clientY - r.top; if (don) [X, Y] = [Y, r.width - X]; const o = W / (don ? innerHeight : innerWidth); X *= o; Y *= o; let en = null, d = 44; for (const u of Savas.canli(M.S, 1)) { const g = M.g[u.id], q = hypot(g.cx - X, g.cy - boyu(u) / 2 - Y) - (u.boss ? 30 : 0); if (q < d) { d = q; en = u; } } if (en) { M.S.odak = M.S.odak === en.id ? null : en.id; Ses.tik(); } });
@@ -277,7 +277,7 @@
   addEventListener('resize', () => { if (document.activeElement !== $('#kod')) yerlestir(); }); $('#kod').addEventListener('blur', () => setTimeout(yerlestir, 300)); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (ekran === 'hud' && M && !M.bitti) mola(true); } else if (ekran === 'ana') git('ana'); else if (ekran === 'gunluk') { gunYenile(); CIZ.gunluk(); } }); addEventListener('contextmenu', e => { if (e.target !== $('#kod')) e.preventDefault(); });
   document.documentElement.style.setProperty('--tik', `url(${Ikon.url('tik')})`); Ses.sesAyar(K.ses); Ses.muzikAyar(K.muzik);
   /* Oyunun yeni sürümü gelince sayfa kendini yeniler: kutuya yazılan kod ve seçili bölüm kaybolmasın */
-  const basla = d => { yerlestir(); git('ana'); if (hediye) { yaz(); tost(`6 new heroes are here! A gift for you: ${hediye} gems.`, 6); } if (d?.e === 'ayar') { git('ayar'); $('#kod').value = d.kod || ''; } else if (d?.e === 'harita' && d.b <= K.bolum) { secB = d.b; git('harita'); } isitTakim(); requestAnimationFrame(dongu); };
+  const basla = d => { yerlestir(); git('ana'); if (hediye) { yaz(); tost(`${A.haber} A gift for you: ${hediye} gems.`, 7); } if (d?.e === 'ayar') { git('ayar'); $('#kod').value = d.kod || ''; } else if (d?.e === 'harita' && d.b <= K.bolum) { secB = d.b; git('harita'); } isitTakim(); requestAnimationFrame(dongu); };
   const hot = window.claude?.hot; hot?.snapshot?.(() => ekran === 'ayar' ? { e: 'ayar', kod: $('#kod').value } : M && !M.kule && K.ders >= 9 ? { e: 'harita', b: M.bolum } : {}); if (hot?.ready) hot.ready(basla); else basla(hot?.data);
   window.fusionOyun = { get K() { return K; }, set K(v) { K = v; }, get M() { return M; }, get ekran() { return ekran; }, BOS: Kayit.bos, git, macKur, kartBas, adim, ciz, yerlestir, cek, olcu: () => ({ W, H, U, olc, don }) };
 })();
