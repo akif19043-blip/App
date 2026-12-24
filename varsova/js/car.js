@@ -49,11 +49,23 @@ export class CarKit {
         else if(id==6) em=vec3(1.,.03,.02)*(vS.x*7.5+vS.y*1.1);
         else if(id==11) em=vec3(1.,.35,.02)*vS.z*5.;
         else if(id==15) alb=mix(alb,vec3(.6,.4,.03),0.);
+        
+        #if SH_Q>0
+          // toz + parmak izi: eteklerde kir birikir, vernik pürüzlülüğü yer yer değişir
+          float gm=fbm(lp.xy*7.+lp.z*3.), dirt=(1.-smoothstep(.10,.38,lp.y))*smoothstep(.40,.90,gm)*(id==0||id==8||id==13||id==12?1.:0.)*(1.-uWet*.6); alb=mix(alb,vec3(.23,.19,.15),dirt*.28); met*=1.-dirt*.4; ro=clamp(ro+(gm-.5)*.05+dirt*.22,.05,1.); coat*=1.-dirt*.45;
+          if(id==12){ vec3 g=vnd(vec2(atan(lp.y,lp.x)*18.,lp.z*46.)); N=normalize(N+vec3(g.yz,0.)*.05); ro=clamp(ro+(g.x-.5)*.3,.3,1.); }
+        #endif
         vec3 F0=mix(vec3(.04),alb,met), dif=alb*(1.-met); float nv=max(dot(N,V),0.); vec3 R=reflect(-V,N); float s=shadow(wp,normalize(N0)); float nl=max(dot(N,uSunDir),0.);
         float occ=a*a; vec3 am=ambient(N); vec3 L=(am+E(N,1.)*.35)*a+uSunCol*nl*s*.78+lamps(wp,N)*(.4+.6*a)+(1.-vS.w)*headl(wp,N); vec3 c=dif*L;
         float fs=pow(1.-nv,5.); vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*fs; vec3 e=E(R,ro); c+=e*F*occ; c+=uSunCol*ggx(N,V,uSunDir,max(ro,.12))*nl*s*F; c+=lamps(wp,N)*F*1.2;
-        if(coat>0.){ vec3 Ng=normalize(N0); if(dot(Ng,V)<0.) Ng=-Ng; float f=coat*(.045+.955*pow(1.-max(dot(Ng,V),0.),5.)); vec3 R2=reflect(-V,Ng); c=c*(1.-f)+E(R2,.0)*f*mix(occ,1.,.35); c+=uSunCol*ggx(Ng,V,uSunDir,.10)*max(dot(Ng,uSunDir),0.)*s*coat*.045; }
+        if(coat>0.){ vec3 Ng=normalize(N0); if(dot(Ng,V)<0.) Ng=-Ng;
+        #if SH_Q>0
+          { float dd=smoothstep(7.,1.5,length(cameraPosition-wp)); if(dd>.01){ vec3 g=vnd(lp.xz*85.+lp.y*60.); Ng=normalize(Ng+vec3(g.y,g.z,-g.y)*.0045*dd); } } // vernikte portakal kabuğu
+        #endif
+        float f=coat*(.045+.955*pow(1.-max(dot(Ng,V),0.),5.)); vec3 R2=reflect(-V,Ng); c=c*(1.-f)+E(R2,.0)*f*mix(occ,1.,.35); c+=uSunCol*ggx(Ng,V,uSunDir,.10)*max(dot(Ng,uSunDir),0.)*s*coat*.045; }
         if(uWet>.4&&N0.y>.3&&(id==0||id==1)){ vec2 g=lp.xz*70.; vec2 k=floor(g); float h=h21(k); float dd=length(fract(g)-.5-.3*(vec2(h,fract(h*7.))-.5)); float dr=smoothstep(.32*h,.0,dd)*step(.55,h); c+=E(normalize(R+vec3(h-.5,.5,fract(h*13.)-.5)),.1)*dr*.35; }
+        if(id==6||id==11){ vec3 tn=id==6?vec3(1.,.05,.03):vec3(1.,.38,.04); c+=sss(N,V,tn,.6)*s+tn*(am*.10+uSunCol*max(dot(N,uSunDir)*.5+.5,0.)*.05*s); } // far camı plastiğinde ışık saçılımı
+        c+=rim(N,V,s,id==0?.55:.22)*(id==0?mix(vec3(1.),alb*3.,.35):vec3(1.))*occ;
         c+=em; float al=1.;
       #ifdef GLASS
         float f=(id==5?.05:.09)+.91*pow(1.-nv,5.); c=E(R,.0)*f+uSunCol*ggx(N,V,uSunDir,.08)*nl*s*.05; al=id==5?.10:mix(.62,1.,f); c+=vec3(.004,.006,.007)*al; if(id==5) c+=vec3(1.,.96,.9)*vS.y*(.25+.8*uNight);

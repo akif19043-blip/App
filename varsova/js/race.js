@@ -28,7 +28,11 @@ export class TrackMesh {
       else if(u.z<2.5){ vec2 k=floor(vec2(u.x,u.y)); c=vec3(mod(k.x+k.y,2.)<.5?.75:.02); }
       else if(u.z<3.5){ c=texture(uT,vec2(u.x,1.-(0.+1.-u.y)/8.)).rgb; em=.8; }
       else { c=vec3(.10,.10,.11); }
-      float s=shadow(wp,N); vec3 L=ambient(N)+uSunCol*max(dot(N,uSunDir),0.)*s+lamps(wp,N)+headl(wp,N); vec3 k=c*L+c*em*uNight*1.1; k+=envS(reflect(-V,N),.3)*(.03+.3*pow(1.-max(dot(N,V),0.),5.))*(1.+uWet); o=vec4(fog(k,wp),1.); }`, { uniforms: { uT: { value: this.tex } }, side: THREE.DoubleSide });
+      float ro=.55;
+      #if SH_Q>0
+        float dq=length(cameraPosition-wp); if(dq<60.&&(u.z<.5||u.z>3.5)){ vec2 q=vec2(u.x*8.,wp.y); vec3 g=vnd(q*14.); vec3 T=normalize(vec3(-N.z,0.,N.x)+1e-4); N=normalize(N-(T*g.y+vec3(0.,g.z,0.))*.07*(1.-dq/60.)); float scf=smoothstep(.62,.80,vn(vec2(q.x*.35,q.y*9.)))*smoothstep(.85,.25,wp.y)*smoothstep(.45,.7,fbm(q*vec2(.25,.6))); c=mix(c,vec3(.03),scf*.6); em*=1.-scf; ro=clamp(.35+.5*g.x+scf*.2,.1,1.); }
+      #endif
+      float s=shadow(wp,N); vec3 L=ambient(N)+uSunCol*max(dot(N,uSunDir),0.)*s+lamps(wp,N)+headl(wp,N); vec3 k=c*L+c*em*uNight*1.1; k+=rim(N,V,s,.10); k+=envS(reflect(-V,N),ro*.6)*(.03+.3*pow(1.-max(dot(N,V),0.),5.))*(1.+uWet); o=vec4(fog(k,wp),1.); }`, { uniforms: { uT: { value: this.tex } }, side: THREE.DoubleSide });
     this.lineU = { uS: { value: 0 }, uV: { value: 0 }, uLen: { value: 1 }, uA: { value: 9 }, uOn: { value: 1 } };
     this.lineMat = g.mat(`in vec3 position; in vec4 aL; uniform float uS,uV,uLen,uA; out vec2 v; out float d; out float k; void main(){ d=mod(aL.x-uS+uLen,uLen); v=vec2(aL.x,aL.y); float al=sqrt(aL.z*aL.z+2.*uA*max(d-3.,0.)); k=uV/max(al,1.); vec4 p=viewMatrix*vec4(position,1.); p.xyz*=.9965; gl_Position=projectionMatrix*p; }`, `in vec2 v; in float d; in float k; uniform float uOn; void main(){ float f=fract(v.x/2.6+abs(v.y)*.32); float a=smoothstep(.0,.06,f)*smoothstep(.62,.54,f)*smoothstep(1.,.85,abs(v.y)); a*=smoothstep(5.,11.,d)*smoothstep(150.,90.,d)*uOn; if(a<.01) discard; vec3 c=mix(vec3(.02,.42,1.),vec3(1.,.72,.02),smoothstep(.90,.99,k)); c=mix(c,vec3(1.,.04,.02),smoothstep(1.0,1.10,k)); o=vec4(c*(.60+uSunCol.r*.42+uNight*.10)*a,a*.72); }`, { uniforms: this.lineU, premul: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   }

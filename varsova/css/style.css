@@ -32,7 +32,8 @@ h1{font:italic 800 clamp(44px,8vw,84px)/.9 var(--f);margin:0;letter-spacing:-.01
 #touch>*,#touch button{pointer-events:auto;position:absolute}
 #steer{left:0;bottom:0;width:42vw;height:62vh}#steer button{bottom:calc(18px + var(--sb));width:92px;height:92px;background:#0a0d1299;border:2px solid #ffffff55;border-radius:18px;display:grid;place-items:center}#steer svg{width:44px}#sL{left:calc(16px + var(--sl))}#sR{left:calc(120px + var(--sl))}
 #knob{position:absolute;width:190px;height:58px;border-radius:29px;background:#0a0d1266;border:2px solid #ffffff55;left:calc(20px + var(--sl));bottom:calc(30px + var(--sb));pointer-events:none}#knob::after{content:"";position:absolute;left:calc(50% - 25px + var(--k,0)*62px);top:2px;width:50px;height:50px;border-radius:50%;background:#ffffffd0}
-#touch.btn #knob,#touch.sld #steer button,#touch.tilt #steer{display:none}
+#touch.btn #knob,#touch.sld #steer button,#touch:not(.btn):not(.sld) #knob,#touch:not(.btn):not(.sld) #steer button,#touch.btn #wheel,#touch.sld #wheel{display:none}
+#wheel{position:absolute;left:calc(14px + var(--sl));bottom:calc(14px + var(--sb));width:clamp(150px,46vh,250px);aspect-ratio:1;border-radius:50%;pointer-events:auto;touch-action:none}#wheel svg{width:100%;height:100%;display:block;will-change:transform;filter:drop-shadow(0 3px 8px #0008);opacity:.92}
 #pGas,#pBrk,#pHb{border:2px solid #ffffff66;background:#0a0d1288;font-weight:700;font-size:18px}
 #pGas{right:calc(16px + var(--sr));bottom:calc(16px + var(--sb));width:92px;height:128px;border-radius:18px}#pBrk{right:calc(120px + var(--sr));bottom:calc(16px + var(--sb));width:92px;height:92px;border-radius:18px}#pHb{right:calc(224px + var(--sr));bottom:calc(16px + var(--sb));width:66px;height:66px;border-radius:50%;font-size:14px;line-height:1.05}
 #touch button.on{background:#ffffffc8;color:#0a0c10;border-color:#fff}

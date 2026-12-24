@@ -8,18 +8,53 @@ uniform vec3 cameraPosition;
 uniform vec3 uSunDir, uSunCol, uSkyUp, uSkyHor, uGnd, uFogCol, uFogSun; uniform float uFogDen, uNight, uWet, uTime;
 uniform samplerCube uEnv; uniform sampler2D uNoise, uLampTex; uniform vec4 uWorld;
 uniform sampler2DShadow uSh0, uSh1, uSh2; uniform mat4 uSM0, uSM1, uSM2;
-uniform vec3 uHLp, uHLd; uniform float uHLk;
+uniform vec3 uHLp, uHLd; uniform float uHLk, uCloud;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+// ---- prosedürel gürültü: değer gürültüsü, fBm ve analitik eğimli kabartma
+float vn(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); i=mod(i,4096.); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y); }
+vec3 vnd(vec2 p){ vec2 i=floor(p), f=p-i, u=f*f*(3.-2.*f), d=6.*f*(1.-f); i=mod(i,4096.); float a=h21(i), b=h21(i+vec2(1.,0.)), c=h21(i+vec2(0.,1.)), e=h21(i+1.); float k=a-b-c+e; return vec3(a+(b-a)*u.x+(c-a)*u.y+k*u.x*u.y, d*(vec2(b-a,c-a)+k*u.yx)); }
+float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p+17.3; a*=.5; } return s*1.067; }
+float ign(){ return fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); }
+/** bulut gölgesi: rüzgârla kayan fBm güneşi yer yer kısar */
+float cloud(vec3 wp){ return uCloud<.01?1.:1.-uCloud*smoothstep(.46,.66,fbm((wp.xz+uSunDir.xz*wp.y)/210.+uTime*vec2(.013,.006))); }
+/** yaprak/çim altyüzey saçılımı: ışık arkadan geçerken kalınlığa göre süzülür */
+vec3 sss(vec3 N, vec3 V, vec3 tint, float thin){ vec3 H=normalize(uSunDir+N*.45); float t=pow(clamp(dot(V,-H),0.,1.),3.5)*1.9+.22*max(dot(-N,uSunDir),0.); return tint*uSunCol*t*thin; }
+/** Fresnel kenar ışığı: ufuk parıltısı + güneşe karşı bakarken ışık halkası */
+vec3 rim(vec3 N, vec3 V, float s, float k){ float f=pow(1.-clamp(dot(N,V),0.,1.),3.2); float b=pow(max(dot(-V,uSunDir),0.),2.); return (uSkyHor*.55*(.4+.6*max(N.y+.3,0.))+uSunCol*b*(.25+.75*s)*.42)*f*k; }
 float tap(sampler2DShadow s, vec3 p, float t){ return .25*(texture(s,p+vec3(t*.7,t*.3,0.))+texture(s,p+vec3(-t*.3,t*.7,0.))+texture(s,p+vec3(-t*.7,-t*.3,0.))+texture(s,p+vec3(t*.3,-t*.7,0.))); }
+#if SH_Q>0
+/** temas sertleştiren yumuşak gölge: engelin uzaklığı üç derinlik kademesinde kestirilir, yarı gölge ona göre açılır.
+    m: x=1/genişlik(m), y=1/derinlik(m), z=en büyük yarı gölge(m), w=uzaklık ölçeği */
+float soft(sampler2DShadow s, vec3 p, vec4 m, float t){
+  float a=(ign()-.5)*.95+.6, c=cos(a), n=sin(a); vec2 A=vec2(c,n), B=vec2(-n,c); float W=m.z*m.x;
+  float l=.25*(texture(s,p+vec3(A*W,0.))+texture(s,p-vec3(A*W,0.))+texture(s,p+vec3(B*W*.6,0.))+texture(s,p-vec3(B*W*.6,0.)));
+  if(l>.999) return texture(s,p); if(l<.001) return 0.;
+  float o=1e-3+2.-texture(s,p+vec3(A*W*.8,0.))-texture(s,p-vec3(A*W*.8,0.)), d=.10; vec3 z=vec3(.06,.25,.80)*m.w*m.y;
+  d+=.15*(2.-texture(s,p+vec3(A*W*.8,-z.x))-texture(s,p-vec3(A*W*.8,z.x)))/o; d+=.30*(2.-texture(s,p+vec3(A*W*.8,-z.y))-texture(s,p-vec3(A*W*.8,z.y)))/o; d+=.45*(2.-texture(s,p+vec3(A*W*.8,-z.z))-texture(s,p-vec3(A*W*.8,z.z)))/o;
+  if(o<.02) d=.5; // engel araması ıskaladıysa orta genişlik: komşu pikselle fark noktalanma yapmasın
+  float r=max(W*min(d,1.),t*1.1), q=0.; for(int i=0;i<SH_N;i++){ float f=float(i)+.5, h=f*2.39996+a; q+=texture(s,p+vec3(vec2(cos(h),sin(h))*sqrt(f/float(SH_N))*r,0.)); }
+  return q/float(SH_N);
+}
+#endif
 float shadow(vec3 wp, vec3 N){
   float nl=dot(N,uSunDir); if(nl<=0.) return 0.;
   vec3 q=wp+N*(.05+.10*(1.-nl)); vec3 p=(uSM0*vec4(q,1.)).xyz*.5+.5; float s;
   vec2 e=abs(p.xy-.5);
-  if(max(e.x,e.y)<.49 && p.z<1.) s=tap(uSh0,p,1./SHRES);
+  if(max(e.x,e.y)<.49 && p.z<1.)
+  #if SH_Q>0
+    s=soft(uSh0,p,vec4(1./190.,1./840.,.62,60.),1./SHRES);
+  #else
+    s=tap(uSh0,p,1./SHRES);
+  #endif
   else { p=(uSM1*vec4(wp+N*.7,1.)).xyz*.5+.5; e=abs(p.xy-.5); s=(max(e.x,e.y)<.49&&p.z<1.)?tap(uSh1,p,1./SHRES):1.; }
   p=(uSM2*vec4(wp+N*.012,1.)).xyz*.5+.5; e=abs(p.xy-.5);
-  if(max(e.x,e.y)<.49 && p.z<1.) s=min(s,tap(uSh2,p,1.6/1024.));
-  return s;
+  if(max(e.x,e.y)<.49 && p.z<1.)
+  #if SH_Q>0
+    s=min(s,soft(uSh2,p,vec4(1./15.,1./24.,.085,1.6),1./1024.));
+  #else
+    s=min(s,tap(uSh2,p,1.6/1024.));
+  #endif
+  return s*cloud(wp);
 }
 vec3 ambient(vec3 N){ return mix(uGnd, mix(uSkyHor,uSkyUp,clamp(N.y,0.,1.)), smoothstep(-1.,.55,N.y)); }
 vec3 lamps(vec3 wp, vec3 N){ if(uNight<.01) return vec3(0.); vec2 u=(wp.xz-uWorld.xy)*uWorld.zw; float l=texture(uLampTex,u+N.xz*uWorld.zw*2.).r; return vec3(1.,.66,.36)*l*l*uNight*3.4*exp(-max(wp.y-2.,0.)*.16)*(.55+.45*max(N.y,0.)); }

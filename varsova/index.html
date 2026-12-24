@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
 <title>Varşova GT</title>
-<meta name="claude:search" content="Varşova GT: Varşova merkezinin gerçek harita verisi üzerinde Nissan Skyline GT-R R34 ile 3B araba yarışı. Oyuncu üç şehir parkurunda rakiplerle yarışır, serbest sürüşte simge yapıları keşfeder, garajda renk seçer. Gün batımı, gece, yağmur; telefon ve bilgisayar için dokunmatik, klavye, oyun kolu.">
+<meta name="claude:search" content="Varşova GT: Varşova merkezinin gerçek harita verisi üzerinde Nissan Skyline GT-R R34 ile 3B araba yarışı. Oyuncu üç şehir parkurunda rakiplerle yarışır, serbest sürüşte simge yapıları keşfeder, garajda renk seçer. Gün batımı, gece, yağmur; telefon ve bilgisayar için gyro direksiyon, dokunmatik, klavye, oyun kolu.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0c10"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800&display=swap">
@@ -18,7 +18,7 @@
   <div id="msg"></div><div id="wrong">Ters yön</div><div id="toast"></div>
 </div>
 <div id="touch" hidden>
-  <div id="steer"><div id="knob"></div><button id="sL" aria-label="Sola"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z"/></svg></button><button id="sR" aria-label="Sağa"><svg viewBox="0 0 24 24"><path d="m8 4 10 8-10 8z"/></svg></button></div>
+  <div id="steer"><div id="knob"></div><div id="wheel" role="slider" aria-label="Direksiyon" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><svg id="wheelS" viewBox="-100 -100 200 200"><circle r="87" fill="none" stroke="#0b0d11" stroke-width="21"/><circle r="96" fill="none" stroke="#ffffff38" stroke-width="1.5"/><circle r="78" fill="none" stroke="#ffffff24" stroke-width="1.5"/><path d="M-79-21A82 82 0 0 0-79 21M79-21A82 82 0 0 1 79 21" fill="none" stroke="#2a2e36" stroke-width="17"/><path d="M0-97V-77" stroke="#e5132d" stroke-width="9"/><path d="M-78-9-27-17-27 15-76 13ZM78-9 27-17 27 15 76 13ZM-15 26 15 26 11 78-11 78Z" fill="#1b1f26" stroke="#ffffff30" stroke-width="1.5"/><circle r="31" fill="#14171d" stroke="#ffffff48" stroke-width="2"/><text y="8" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-size="25" font-weight="800" font-style="italic" fill="#fff">GT-R</text></svg></div><button id="sL" aria-label="Sola"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z"/></svg></button><button id="sR" aria-label="Sağa"><svg viewBox="0 0 24 24"><path d="m8 4 10 8-10 8z"/></svg></button></div>
   <button id="pBrk">Fren</button><button id="pGas">Gaz</button><button id="pHb">El freni</button>
 </div>
 <div id="tools" hidden><button id="bRew" aria-label="Geri sar"><svg viewBox="0 0 24 24"><path d="M12 5v14L3 12zM21 5v14l-9-7z"/></svg></button><button id="bCam" aria-label="Kamera"><svg viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4v12H4zm8 2.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="bRst" aria-label="Yola dön"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.6 4.7l1.9.7A5 5 0 1 0 12 7v3L7 6l5-4z"/></svg></button></div>

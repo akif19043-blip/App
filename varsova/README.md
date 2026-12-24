@@ -13,6 +13,7 @@ cd varsova && python3 -m http.server 8000   # http://localhost:8000
 - Yarış (0, 4 ya da 7 rakip; dört zorluk) ve trafikli serbest sürüş (12 simge yapı)
 - Gün batımı, öğle, ıslak gece, sağanak yağmur
 - Geri sarma, ideal çizgi, dört kamera, garaj, klavye / dokunmatik / oyun kolu
+- Gyro direksiyon: telefonu çevirdikçe ekrandaki simit döner; üç hassasiyet, simide çift dokununca ortalama
 
 | | Klavye | Oyun kolu |
 |---|---|---|
@@ -21,15 +22,33 @@ cd varsova && python3 -m http.server 8000   # http://localhost:8000
 | Yola dön / duraklat | R / P | Back / Start |
 | Elle vites | Q, E | LB, RB |
 
+## Gyro direksiyon
+
+Açı, yerçekimi yönünden hesaplanır (`js/gyro.js`); telefon yatık da dik de tutulsa çalışır. Algılayıcı yalnız HTTPS (ya da localhost) üzerinde ve izinle çalışır; iOS izni dokunuşla sorar. Algılayıcı yoksa ya da izin verilmezse aynı simit parmakla çevrilir. Ayarlar'da simit, kaydırma ve düğme seçenekleri de var.
+
+## Gölgelendirme
+
+| Etki | Nerede | Kademe |
+|---|---|---|
+| Prosedürel gürültü (değer gürültüsü, fBm) | Asfalt aşınması, çatlak, yağ lekesi, cephe akıntısı, bariyer izleri, araç tozu, bulut gölgesi | Orta+ (bulut gölgesi hepsi) |
+| Normal haritası + prosedürel ayrıntı | Zemin, cephe, bariyer, lastik, vernik, su | Haritalar hepsi, ayrıntı Orta+ |
+| Pürüzlülük haritası + gürültü | Zemin, cephe, araç, bariyer | Haritalar hepsi, gürültü Orta+ |
+| Ortam örtüsü | Araçta pişirilmiş, binada yüksekliğe bağlı; ayrıca yarım çözünürlük SSAO | SSAO Yüksek+ |
+| Yumuşak yön gölgesi | Engel uzaklığına göre açılan yarı gölge | Orta+ |
+| Altyüzey saçılımı | Yaprak, çim, far camı, dalga sırtı | Hepsi |
+| Düzlemsel yansıma | Islak yol, nehir, menü zemini; Ultra'da kuru yol | Yüksek+ |
+| Fresnel kenar ışığı | Araç, ağaç, bariyer, köprü | Hepsi |
+| ACES filmik ton eşleme | Son işlem | Hepsi |
+
 ## Yapı
 
-- `js/gfx.js` çizici: üç gölge haritası, ortam küpü, ıslak zeminde düzlemsel yansıma, bloom, ACES, hareket bulanıklığı, 60 FPS bekçisi (`govern`)
-- `js/city.js` şehir, `js/car.js` araçlar ve efektler, `js/physics.js` sürüş, `js/race.js` parkur, rakip ve trafik, `js/audio.js` motor sentezi, `js/input.js` girdi, `js/main.js` akış ve arayüz
+- `js/gfx.js` çizici: üç gölge haritası, ortam küpü, düzlemsel yansıma, SSAO, bloom, ACES, hareket bulanıklığı, 60 FPS bekçisi (`govern`)
+- `js/city.js` şehir, `js/car.js` araçlar ve efektler, `js/physics.js` sürüş, `js/race.js` parkur, rakip ve trafik, `js/audio.js` motor sentezi, `js/input.js` ve `js/gyro.js` girdi, `js/main.js` akış ve arayüz
 - `tools/` varlıkları üretir: `fetch_map.py` (Overture verisi), `build_map.py`, `build_car.py`, `build_facades.py`, `build_textures.py`. Oyunu çalıştırmak için gerekmez.
 
 ## Bütçe (Yüksek kademe)
 
-Kare başına yaklaşık 150–240 çizim çağrısı, 450–700 bin üçgen; Düşük kademede yaklaşık 95 çağrı, 170 bin üçgen. "Otomatik" ayarı kare süresi uzayınca önce çözünürlüğü, sonra kademeyi düşürür.
+Kare başına yaklaşık 180–310 çizim çağrısı, 400–735 bin üçgen; Düşük kademede yaklaşık 95 çağrı, 170 bin üçgen. "Otomatik" ayarı kare süresi uzayınca önce çözünürlüğü, sonra kademeyi düşürür.
 
 ## Kaynaklar
 

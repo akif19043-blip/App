@@ -3,16 +3,16 @@ import { VERT, FRAG } from './glsl.js';
 
 // ---- ışık/hava ön ayarları. sun: pusula açısı, yükseklik. (gökyüzü dokusu ölçeği 4 ya da .4)
 export const SKIES = {
-  gunbatimi: { ad: 'Gün batımı', az: 257, el: 11, sun: [4.7, 2.45, 1.05], up: [.38, .43, .62], hor: [.80, .55, .45], gnd: [.29, .23, .20], fog: [.62, .43, .38], fogS: [2.1, 1.05, .46], den: .00098, night: .35, wet: 0, scale: 4, exp: .90, disc: 34 },
-  gunduz: { ad: 'Öğle', az: 214, el: 44, sun: [4.6, 4.25, 3.65], up: [.42, .58, .92], hor: [.62, .72, .86], gnd: [.30, .28, .25], fog: [.56, .68, .84], fogS: [1.1, 1.05, .95], den: .00072, night: 0, wet: 0, scale: 4, exp: .74, disc: 80 },
-  gece: { ad: 'Gece, ıslak zemin', az: 150, el: 40, sun: [.045, .058, .095], up: [.030, .038, .066], hor: [.078, .064, .066], gnd: [.046, .035, .029], fog: [.050, .036, .034], fogS: [.05, .036, .034], den: .0012, night: 1, wet: .85, scale: .4, exp: 1.75, disc: 0 },
-  yagmur: { ad: 'Sağanak yağmur', az: 230, el: 48, sun: [.25, .27, .30], up: [.60, .66, .74], hor: [.52, .57, .63], gnd: [.20, .20, .20], fog: [.44, .48, .53], fogS: [.46, .50, .55], den: .0019, night: .45, wet: 1, rain: 1, scale: 4, exp: 1.02, disc: 0 },
+  gunbatimi: { ad: 'Gün batımı', cl: 0.35, az: 257, el: 11, sun: [4.7, 2.45, 1.05], up: [.38, .43, .62], hor: [.80, .55, .45], gnd: [.29, .23, .20], fog: [.62, .43, .38], fogS: [2.1, 1.05, .46], den: .00098, night: .35, wet: 0, scale: 4, exp: .90, disc: 34 },
+  gunduz: { ad: 'Öğle', cl: 0.55, az: 214, el: 44, sun: [4.6, 4.25, 3.65], up: [.42, .58, .92], hor: [.62, .72, .86], gnd: [.30, .28, .25], fog: [.56, .68, .84], fogS: [1.1, 1.05, .95], den: .00072, night: 0, wet: 0, scale: 4, exp: .74, disc: 80 },
+  gece: { ad: 'Gece, ıslak zemin', cl: 0, az: 150, el: 40, sun: [.045, .058, .095], up: [.030, .038, .066], hor: [.078, .064, .066], gnd: [.046, .035, .029], fog: [.050, .036, .034], fogS: [.05, .036, .034], den: .0012, night: 1, wet: .85, scale: .4, exp: 1.75, disc: 0 },
+  yagmur: { ad: 'Sağanak yağmur', cl: 0, az: 230, el: 48, sun: [.25, .27, .30], up: [.60, .66, .74], hor: [.52, .57, .63], gnd: [.20, .20, .20], fog: [.44, .48, .53], fogS: [.46, .50, .55], den: .0019, night: .45, wet: 1, rain: 1, scale: 4, exp: 1.02, disc: 0 },
 };
 export const TIERS = [
-  { ad: 'Düşük', pr: 1, msaa: 0, sh: 1024, refl: 0, dyn: 0, bloom: 3, mb: 0, tree: 70, far: 1100 },
-  { ad: 'Orta', pr: 1.35, msaa: 2, sh: 1536, refl: 0, dyn: 128, bloom: 4, mb: 0, tree: 95, far: 1600 },
-  { ad: 'Yüksek', pr: 1.75, msaa: 4, sh: 2048, refl: .4, dyn: 128, bloom: 4, mb: 1, tree: 130, far: 2400 },
-  { ad: 'Ultra', pr: 2, msaa: 4, sh: 2048, refl: .55, dyn: 256, bloom: 5, mb: 1, tree: 170, far: 3200 },
+  { ad: 'Düşük', shq: 0, shn: 4, ao: 0, pr: 1, msaa: 0, sh: 1024, refl: 0, dyn: 0, bloom: 3, mb: 0, tree: 70, far: 1100 },
+  { ad: 'Orta', shq: 1, shn: 7, ao: 0, pr: 1.35, msaa: 2, sh: 1536, refl: 0, dyn: 128, bloom: 4, mb: 0, tree: 95, far: 1600 },
+  { ad: 'Yüksek', shq: 1, shn: 12, ao: 8, pr: 1.75, msaa: 4, sh: 2048, refl: .4, dyn: 128, bloom: 4, mb: 1, tree: 130, far: 2400 },
+  { ad: 'Ultra', shq: 1, shn: 18, ao: 14, pr: 2, msaa: 4, sh: 2048, refl: .55, dyn: 256, bloom: 5, mb: 1, tree: 170, far: 3200 },
 ];
 export const L_MAIN = 0, L_GROUND = 1, L_SELF = 2, L_CAST = 3, L_FX = 4, L_CCAST = 5, L_REFL = 6;   // katmanlar
 
@@ -26,15 +26,15 @@ export class Gfx {
     this.tier = 2; this.scale = 1; this.auto = true;
     const f = (v) => ({ value: v }), V = () => new THREE.Vector3();
     const e2 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); e2.needsUpdate = true;
-    this.U = { uSunDir: f(V()), uSunCol: f(V()), uSkyUp: f(V()), uSkyHor: f(V()), uGnd: f(V()), uFogCol: f(V()), uFogSun: f(V()), uFogDen: f(.001), uNight: f(0), uWet: f(0), uTime: f(0), uEnv: f(null), uNoise: f(null), uLampTex: f(e2), uWorld: f(new THREE.Vector4()),
-      uSh0: f(null), uSh1: f(null), uSh2: f(null), uSM0: f(new THREE.Matrix4()), uSM1: f(new THREE.Matrix4()), uSM2: f(new THREE.Matrix4()), uHLp: f(V()), uHLd: f(new THREE.Vector3(1, 0, 0)), uHLk: f(0), uRefl: f(e2), uReflM: f(new THREE.Matrix4()), uReflK: f(0) };
+    this.blank = e2; this.U = { uSunDir: f(V()), uSunCol: f(V()), uSkyUp: f(V()), uSkyHor: f(V()), uGnd: f(V()), uFogCol: f(V()), uFogSun: f(V()), uFogDen: f(.001), uNight: f(0), uWet: f(0), uTime: f(0), uEnv: f(null), uNoise: f(null), uLampTex: f(e2), uWorld: f(new THREE.Vector4()),
+      uSh0: f(null), uSh1: f(null), uSh2: f(null), uSM0: f(new THREE.Matrix4()), uSM1: f(new THREE.Matrix4()), uSM2: f(new THREE.Matrix4()), uHLp: f(V()), uHLd: f(new THREE.Vector3(1, 0, 0)), uHLk: f(0), uRefl: f(e2), uReflM: f(new THREE.Matrix4()), uReflK: f(0), uReflD: f(0), uReflW: f(0), uCloud: f(0), uMS: f(0) };
     this.mats = []; this.sh = [];
     this.focus = V(); this.fx = { blur: 0, shake: 0, fade: 0, desat: 0 }; this.ema = 16.7; this.bad = 0; this.good = 0; this.hold = 3;
     this._post(); this._sky();
   }
   /** paylaşılan uniform'larla malzeme */
   mat(vs, fs, opt = {}) {
-    const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT + vs, fragmentShader: FRAG.replaceAll('SHRES', 'float(SH_RES)') + fs, uniforms: { ...this.U, ...(opt.uniforms || {}) }, side: opt.side ?? THREE.FrontSide, transparent: !!opt.transparent, depthWrite: opt.depthWrite ?? true, blending: opt.blending ?? THREE.NormalBlending, defines: { SH_RES: TIERS[this.tier].sh, ...(opt.defines || {}) } });
+    const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT + vs, fragmentShader: FRAG.replaceAll('SHRES', 'float(SH_RES)') + fs, uniforms: { ...this.U, ...(opt.uniforms || {}) }, side: opt.side ?? THREE.FrontSide, transparent: !!opt.transparent, depthWrite: opt.depthWrite ?? true, blending: opt.blending ?? THREE.NormalBlending, defines: { SH_RES: TIERS[this.tier].sh, SH_Q: TIERS[this.tier].shq, SH_N: TIERS[this.tier].shn, ...(opt.defines || {}) } });
     if (opt.premul) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; }
     if (opt.mul) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.ZeroFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; }
     this.mats.push(m);
@@ -61,7 +61,7 @@ export class Gfx {
     const s = SKIES[key], U = this.U; this.cond = s; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.colorSpace = THREE.NoColorSpace;
     const a = s.az * Math.PI / 180, e = s.el * Math.PI / 180; U.uSunDir.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     for (const [k, v] of [['uSunCol', s.sun], ['uSkyUp', s.up], ['uSkyHor', s.hor], ['uGnd', s.gnd], ['uFogCol', s.fog], ['uFogSun', s.fogS]]) U[k].value.fromArray(v);
-    U.uFogDen.value = s.den; U.uNight.value = s.night; U.uWet.value = s.wet; this.skyU.uSky.value = tex; this.skyU.uScale.value = s.scale; this.skyU.uDisc.value = s.disc; this.skyU.uRot.value = Math.atan2(U.uSunDir.value.z, U.uSunDir.value.x);
+    U.uFogDen.value = s.den; U.uNight.value = s.night; U.uWet.value = s.wet; U.uCloud.value = s.cl; this.skyU.uSky.value = tex; this.skyU.uScale.value = s.scale; this.skyU.uDisc.value = s.disc; this.skyU.uRot.value = Math.atan2(U.uSunDir.value.z, U.uSunDir.value.x);
     this.envCam.update(this.r, this.skyScene); U.uEnv.value = this.envRT.texture; this.dynReady = 0; this.shPos = null; this.shFar = null; this.comp.uniforms.uExp.value = s.exp; this.comp.uniforms.uNightK.value = s.night;
   }
   // ------------------------------------------------------------ gölgeler
@@ -72,7 +72,7 @@ export class Gfx {
       const rt = new THREE.WebGLRenderTarget(res, res, { depthBuffer: true, depthTexture: d, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); const c = new THREE.OrthographicCamera(-ext, ext, ext, -ext, 0, 1); c.layers.set(i === 2 ? L_CCAST : L_CAST);
       this.U['uSh' + i].value = d; return { rt, c, ext, res };
     });
-    this.mats.forEach((m) => { m.defines.SH_RES = n; m.needsUpdate = true; }); this.shPos = this.shFar = null;
+    this.mats.forEach((m) => { m.defines.SH_RES = n; m.defines.SH_Q = TIERS[this.tier].shq; m.defines.SH_N = TIERS[this.tier].shn; m.needsUpdate = true; }); this.shPos = this.shFar = null;
   }
   _shadowPass(i, p, depth) {
     const s = this.sh[i], c = s.c, d = this.U.uSunDir.value, r = this.r; c.far = depth * 2; c.up.set(0, 1, 0); c.position.copy(p).addScaledVector(d, depth); c.lookAt(p);
@@ -95,12 +95,13 @@ export class Gfx {
     const n = this.dynReady < 6 ? 6 : 1; this.tick = (this.tick || 0) + 1; if (n === 1 && T.dyn < 200 && this.tick & 1) return rt.texture; this.onEnvPass?.(true); for (let i = 0; i < n; i++) { const f = this.dynFace = (this.dynFace + 1) % 6; rt.texture.generateMipmaps = f === 5 || n === 6 && i === 5; r.setRenderTarget(rt, f); r.clear(true, true, false); const rk = this.U.uReflK.value; this.U.uReflK.value = 0; r.render(this.scene, c.children[f]); this.U.uReflK.value = rk; this.dynReady++; }
     this.onEnvPass?.(false); return rt.texture;
   }
+  /** düzlemsel yansıma. Islakta yol düzlemi; kuruda nehir kıyısında su düzlemi; vitrinde ve Ultra'da kuru yol parıltısı */
   planar() {
-    const T = TIERS[this.tier]; const on = T.refl && this.U.uWet.value > .3; this.U.uReflK.value = on ? 1 : 0; if (!on) return;
-    const w = Math.max(64, Math.round(this.w * T.refl)), h = Math.max(64, Math.round(this.h * T.refl)); if (!this.reflRT) this.reflRT = this.rt(w, h, { depthBuffer: true }); else if (this.reflRT.width !== w || this.reflRT.height !== h) this.reflRT.setSize(w, h);
+    const T = TIERS[this.tier], U = this.U, wet = U.uWet.value > .3, river = !wet && !this.showroom && this.nearWater, dry = !wet && !river ? (this.showroom ? .9 : this.tier > 2 ? .45 : 0) : 0, on = T.refl && (wet || river || dry); U.uReflK.value = U.uReflD.value = U.uReflW.value = 0; if (!on) return; const h = river ? -4.6 : 0;
+    const w = Math.max(64, Math.round(this.w * T.refl)), H = Math.max(64, Math.round(this.h * T.refl)); if (!this.reflRT) this.reflRT = this.rt(w, H, { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); else if (this.reflRT.width !== w || this.reflRT.height !== H) this.reflRT.setSize(w, H);
     const c = this.cam, v = this.vcam ||= new THREE.PerspectiveCamera(); const p = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld), m = new THREE.Matrix4().extractRotation(c.matrixWorld), l = new THREE.Vector3(0, 0, -1).applyMatrix4(m).add(p), u = new THREE.Vector3(0, 1, 0).applyMatrix4(m);
-    v.position.set(p.x, -p.y, p.z); v.up.set(u.x, -u.y, u.z); v.lookAt(l.x, -l.y, l.z); v.near = c.near; v.far = 520; v.fov = c.fov; v.aspect = c.aspect; v.updateProjectionMatrix(); v.updateMatrixWorld(); v.layers.set(L_MAIN); v.layers.enable(L_REFL);
-    this.U.uReflM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse); this.U.uReflK.value = 0; this.r.setRenderTarget(this.reflRT); this.r.clear(true, true, false); this.r.render(this.scene, v); this.U.uRefl.value = this.reflRT.texture; this.U.uReflK.value = 1;
+    v.position.set(p.x, 2 * h - p.y, p.z); v.up.set(u.x, -u.y, u.z); v.lookAt(l.x, 2 * h - l.y, l.z); v.near = c.near; v.far = river ? 1100 : 520; v.fov = c.fov; v.aspect = c.aspect; v.updateProjectionMatrix(); v.updateMatrixWorld(); v.layers.set(L_MAIN); v.layers.enable(L_REFL); if (river) v.layers.enable(L_GROUND);
+    U.uReflM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse); U.uRefl.value = this.blank; if (this.water) this.water.visible = false; this.r.setRenderTarget(this.reflRT); this.r.clear(true, true, false); this.r.render(this.scene, v); if (this.water) this.water.visible = true; U.uRefl.value = this.reflRT.texture; U.uReflK.value = wet ? 1 : 0; U.uReflW.value = river ? 1 : 0; U.uReflD.value = dry;
   }
   // ------------------------------------------------------------ son işlem
   _post() {
@@ -109,16 +110,24 @@ export class Gfx {
     const M = (fs, u) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: P + fs, uniforms: { t: { value: null }, px: { value: new THREE.Vector2() }, ...u }, depthTest: false, depthWrite: false });
     this.down = M(`uniform float th; void main(){ vec3 c=texture(t,v).rgb*4.; c+=texture(t,v+px*vec2(1,1)).rgb+texture(t,v+px*vec2(-1,1)).rgb+texture(t,v+px*vec2(1,-1)).rgb+texture(t,v+px*vec2(-1,-1)).rgb; c/=8.; if(th>0.){ c=min(c,vec3(24.)); float l=max(c.r,max(c.g,c.b)); c*=smoothstep(th*.7,th*2.4,l); } o=vec4(c,1.); }`, { th: { value: 0 } });
     this.up = M(`uniform sampler2D b; uniform float k; void main(){ vec3 c=vec3(0.); for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) c+=texture(t,v+px*vec2(i,j)).rgb*(i==0?2.:1.)*(j==0?2.:1.); o=vec4(texture(b,v).rgb+c/16.*k,1.); }`, { b: { value: null }, k: { value: .85 } });
-    this.comp = M(`uniform sampler2D b; uniform float uExp,uBlur,uFade,uNightK,uDesat,uT,uBloom; uniform vec2 uC;
+    // ekran uzayı ortam örtüsü: yarım çözünürlük, derinlikten konum + normal, ardından derinliğe saygılı bulanıklık
+    const AO = `uniform highp sampler2D d; uniform vec4 pr; float Z(vec2 u){ float z=textureLod(d,u,0.).r*2.-1.; return pr.w/(z+pr.z); } vec3 W(vec2 u){ float z=Z(u); return vec3((u*2.-1.)*pr.xy*z,z); }\n`;
+    this.aoM = M(AO + `void main(){ vec3 p=W(v); if(p.z>60.){ o=vec4(1.); return; } vec3 r=W(v+vec2(px.x,0.)), l=W(v-vec2(px.x,0.)), u=W(v+vec2(0.,px.y)), b=W(v-vec2(0.,px.y)); vec3 dx=abs(r.z-p.z)<abs(l.z-p.z)?r-p:p-l, dy=abs(u.z-p.z)<abs(b.z-p.z)?u-p:p-b; vec3 N=cross(dy,dx); float nl=length(N); if(!(nl>1e-9)){ o=vec4(1.); return; } N/=nl; if(N.z>0.) N=-N;
+      float gz=max(abs(dot(N,normalize(p))),.02), bias=.08+.0035*p.z+.012/gz; float R=mix(.75,1.9,smoothstep(6.,45.,p.z)), a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832, s=0.; vec2 k=R/(pr.xy*p.z*2.); k=min(k,vec2(.16)); if(k.y<px.y*1.5){ o=vec4(1.); return; }
+      for(int i=0;i<AO_N;i++){ float f=(float(i)+.5)/float(AO_N), h=a+f*15.708; vec3 q=W(v+vec2(cos(h),sin(h))*k*f)-p; float L=dot(q,q); s+=max(0.,dot(q,N)/sqrt(L+1e-5)-bias)*smoothstep(R*R*1.6,R*R*.15,L); }
+      float ao=clamp(1.-s*2.9/float(AO_N),0.,1.); o=vec4(mix(ao*ao*.35+ao*.65,1.,smoothstep(26.,60.,p.z))); }`, { d: { value: null }, pr: { value: new THREE.Vector4() } }); this.aoM.defines = { AO_N: 8 };
+    this.aoB = M(AO + `void main(){ float z=Z(v), w=1e-4, s=0.; for(int i=-2;i<2;i++) for(int j=-2;j<2;j++){ vec2 u=v+(vec2(i,j)+.5)*px; float k=exp(-abs(Z(u)-z)*5./(1.+z*z*.05)); s+=texture(t,u).r*k; w+=k; } o=vec4(s/w); }`, { d: { value: null }, pr: { value: new THREE.Vector4() } });
+    this.comp = M(`uniform sampler2D ao; uniform float uAO; uniform sampler2D b; uniform float uExp,uBlur,uFade,uNightK,uDesat,uT,uBloom; uniform vec2 uC;
       vec3 aces(vec3 x){ const mat3 a=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777), c=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x=a*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(c*x,0.,1.); }
       void main(){ vec2 d=v-uC; float r=dot(d,d); vec3 c;
         #ifdef MB
         if(uBlur>.003 && r>.03){ float k=uBlur*smoothstep(.03,.40,r); c=vec3(0.); float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); for(int i=0;i<7;i++) c+=texture(t,uC+d*(1.-k*(float(i)+j)/7.)).rgb; c/=7.; } else
         #endif
         c=texture(t,v).rgb;
+        if(uAO>.5){ float q=texture(ao,v).r, y=dot(c,vec3(.3,.6,.1))*uExp; c*=mix(q,1.,smoothstep(.35,2.2,y)*.75); }
         c+=texture(b,v).rgb*uBloom; c*=uExp*1.55; c=aces(c);
         float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.10-uDesat); c=mix(c,c*c*(3.-2.*c),.22); c+=vec3(-.006,.0,.012)*(1.-l)*(1.-uNightK*.5); c*=1.-.30*smoothstep(.12,.62,dot(v-.5,v-.5)*1.2);
-        c=pow(max(c,0.),vec3(1./2.2)); c+=(fract(sin(dot(v+uT,vec2(12.9898,78.233)))*43758.5453)-.5)/160.; o=vec4(c*(1.-uFade),1.); }`, { b: { value: null }, uExp: { value: 1 }, uBlur: { value: 0 }, uFade: { value: 0 }, uNightK: { value: 0 }, uDesat: { value: 0 }, uT: { value: 0 }, uBloom: { value: .115 }, uC: { value: new THREE.Vector2(.5, .5) } });
+        c=pow(max(c,0.),vec3(1./2.2)); c+=(fract(sin(dot(v+uT,vec2(12.9898,78.233)))*43758.5453)-.5)/160.; o=vec4(c*(1.-uFade),1.); }`, { ao: { value: null }, uAO: { value: 0 }, b: { value: null }, uExp: { value: 1 }, uBlur: { value: 0 }, uFade: { value: 0 }, uNightK: { value: 0 }, uDesat: { value: 0 }, uT: { value: 0 }, uBloom: { value: .115 }, uC: { value: new THREE.Vector2(.5, .5) } });
   }
   _draw(m, rt, src) { this.q.material = m; if (src) m.uniforms.t.value = src; this.r.setRenderTarget(rt); this.r.render(this.qs, this.qc); }
   setTier(t) { this.tier = t; this._shadows(); this.mbDefine(); this.resize(true); this.onTier?.(TIERS[t]); }
@@ -126,12 +135,14 @@ export class Gfx {
   resize(force) {
     const c = this.r.domElement, W = innerWidth, H = innerHeight, T = TIERS[this.tier], pr = Math.min(devicePixelRatio || 1, T.pr); const cw = Math.round(W * pr), ch = Math.round(H * pr), w = Math.max(64, Math.round(cw * this.scale)), h = Math.max(64, Math.round(ch * this.scale));
     if (!force && this.w === w && this.h === h && this.cw === cw && this.ch === ch) return; if (this.cw !== cw || this.ch !== ch) { this.r.setPixelRatio(1); this.r.setSize(cw, ch, false); } this.cw = cw; this.ch = ch; this.w = w; this.h = h; this.cam.aspect = W / H; this.cam.updateProjectionMatrix();
-    this.main?.dispose(); this.main = this.rt(w, h, { depthBuffer: true, samples: this.hdr ? T.msaa : 0 }); this.mips?.forEach((m) => m.dispose()); this.mips = []; let a = w >> 1, b = h >> 1; for (let i = 0; i <= T.bloom; i++) { this.mips.push(this.rt(Math.max(2, a), Math.max(2, b))); a >>= 1; b >>= 1; }
+    this.main?.dispose(); const dt = T.ao ? new THREE.DepthTexture(w, h, THREE.UnsignedIntType) : null; this.mainD?.dispose(); this.mainD = dt; this.main = this.rt(w, h, { depthBuffer: true, samples: this.hdr ? T.msaa : 0, ...(dt ? { depthTexture: dt } : {}) });
+    this.aoRT?.forEach((m) => m.dispose()); this.aoRT = dt ? [0, 1].map(() => new THREE.WebGLRenderTarget(w >> 1, h >> 1, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })) : null; if (dt && this.aoM.defines.AO_N !== T.ao) { this.aoM.defines.AO_N = T.ao; this.aoM.needsUpdate = true; } this.mips?.forEach((m) => m.dispose()); this.mips = []; let a = w >> 1, b = h >> 1; for (let i = 0; i <= T.bloom; i++) { this.mips.push(this.rt(Math.max(2, a), Math.max(2, b))); a >>= 1; b >>= 1; }
   }
   render(dt) {
     const r = this.r, U = this.U; r.info.reset(); U.uTime.value += dt; this.scene.updateMatrixWorld(); this.shadows(this.focus);
     this.carEnv = this.dynEnv(this.focus); this.onEnv?.(this.carEnv); this.planar();
-    r.setRenderTarget(this.main); r.clear(true, true, false); r.render(this.scene, this.cam);
+    U.uMS.value = this.main.samples ? 1 : 0; r.setRenderTarget(this.main); r.clear(true, true, false); r.render(this.scene, this.cam); U.uMS.value = 0;
+    this.comp.uniforms.uAO.value = 0; if (this.aoRT) { const c = this.cam, t = Math.tan(c.fov * Math.PI / 360), f = c.far, k = c.near, [A, B] = this.aoRT; for (const m of [this.aoM, this.aoB]) { m.uniforms.d.value = this.mainD; m.uniforms.pr.value.set(t * c.aspect, t, -(f + k) / (f - k), -2 * f * k / (f - k)); m.uniforms.px.value.set(1 / A.width, 1 / A.height); } this._draw(this.aoM, A, null); this._draw(this.aoB, B, A.texture); this.comp.uniforms.ao.value = B.texture; this.comp.uniforms.uAO.value = 1; }
     const n = this.mips.length; let src = this.main; for (let i = 0; i < n; i++) { this.down.uniforms.px.value.set(1 / src.width, 1 / src.height); this.down.uniforms.th.value = i === 0 ? 1.15 / this.cond.exp : 0; this._draw(this.down, this.mips[i], src.texture); src = this.mips[i]; }
     this.ups ||= []; for (let i = n - 2; i >= 0; i--) { const m = this.mips[i]; let u = this.ups[i]; if (!u || u.width !== m.width || u.height !== m.height) { u?.dispose(); u = this.ups[i] = this.rt(m.width, m.height); } this.up.uniforms.px.value.set(1 / src.width, 1 / src.height); this.up.uniforms.b.value = m.texture; this._draw(this.up, u, src.texture); src = u; }
     const C = this.comp.uniforms; C.b.value = src.texture; C.uBlur.value = this.fx.blur; C.uFade.value = this.fx.fade; C.uDesat.value = this.fx.desat; C.uT.value = (U.uTime.value * 7) % 1; this._draw(this.comp, null, this.main.texture);
