@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Kullanıcı kutular yerine gerçek insan görüntüsü istedi. Bu yüzden Aşama 4 öne alındı ve yapıldı. Aşama 1 ile Aşama 4'ün oynanıp onaylanması bekleniyor. Aşama 2'ye başlanmadı.
+**Şu anki durum:** Aşama 1 ve öne alınan Aşama 4 onaylandı. Aşama 2 yapıldı, kullanıcının oynayıp onaylaması bekleniyor. Aşama 3'e başlanmadı.
 
 ## Oyun
 
@@ -14,10 +14,10 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 
 | Aşama | Ne yapılacak | Bitti sayılması için | Durum |
 |---|---|---|---|
-| 1 | Kutu karakterler, hareket, yumruk, tekme, blok | İki karakter dövüşebiliyor | Yapıldı, oynama onayı bekliyor |
-| 2 | Can barı, raunt, süre, rakip | Baştan sona maç oynanıyor | Bekliyor |
+| 1 | Kutu karakterler, hareket, yumruk, tekme, blok | İki karakter dövüşebiliyor | Bitti |
+| 2 | Can barı, raunt, süre, rakip | Baştan sona maç oynanıyor | Yapıldı, oynama onayı bekliyor |
 | 3 | Dokunmatik tuşlar, telefon testi | Telefonda akıcı çalışıyor | Bekliyor |
-| 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Yapıldı (öne alındı), oynama onayı bekliyor |
+| 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Bitti (öne alındı) |
 | 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Bekliyor |
 | 6 | Menü, karakter seçimi, Android | Uygulama telefona kuruluyor | Bekliyor |
 
@@ -45,15 +45,24 @@ için basit ekran düğmeleri var (`page/`). Aşama 3'ün düğmeleri ve telefon
 | Oyuncu 1 | A / D, W zıpla, S eğil | J | K | L |
 | Oyuncu 2 | Ok tuşları | I | O | P |
 
-H hitbox kutularını gösterir, R dövüşü baştan başlatır.
+H hitbox kutularını gösterir, R zorluk seçimini açıp maçı baştan başlatır.
+Oyuncu 2 tuşları yalnızca "2 kişi" seçilince çalışır.
 
 Saldırılar yalnızca ayakta yapılır; zıplarken ve eğilirken saldırı yok.
 
 ## Aşama 2: Maç
 
-- [ ] Can barı ve 99 saniye süre
-- [ ] 3 rauntluk maç (2 alan kazanır) ve K.O. ekranı
-- [ ] Kolay, orta, zor rakip; insan gibi tepki gecikmesi
+- [x] Can barı ve 99 saniye süre
+- [x] 3 rauntluk maç (2 alan kazanır) ve K.O. ekranı
+- [x] Kolay, orta, zor rakip; insan gibi tepki gecikmesi
+- [x] Maç başında ve sonunda zorluk seçimi; aynı klavyede 2 kişi de oynanabiliyor
+- [x] Maç, süre ve rakip testleri
+
+Süre bitince canı çok olan rauntu alır. Berabere biten raunt kimseye yazılmaz, tekrar oynanır.
+
+Rakip, oyuncunun yaptığını kolayda 30, ortada 23, zorda 18 kare geç görür (0,5 / 0,4 / 0,3 saniye).
+Bütün ayarları `src/game/config.ts` içindeki `AI` bölümündedir. Oyuncu şimdilik hep Kor;
+karakter seçimi Aşama 6'da.
 
 ## Aşama 3: Telefon
 

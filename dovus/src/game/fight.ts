@@ -5,15 +5,25 @@ import { NO_INPUT, type InputFrame } from './input';
 
 export interface Fight {
   fighters: [Fighter, Fighter];
-  /** Birinin canı bitti; artık girdi alınmaz. */
+  /** Dövüş bitti; artık girdi alınmaz ve vuruşlar değmez. */
   over: boolean;
+  /** Kazananın sırası. Dövüş sürerken veya berabere bitince boştur. */
+  winner: 0 | 1 | null;
 }
 
 export function createFight(): Fight {
   return {
     fighters: [createFighter(-ARENA.startX, 1), createFighter(ARENA.startX, -1)],
     over: false,
+    winner: null,
   };
+}
+
+/** Dövüşü bitirir. Canı çok olan kazanır, eşitse kimse kazanmaz. */
+export function endFight(fight: Fight): void {
+  const [a, b] = fight.fighters;
+  fight.over = true;
+  fight.winner = a.health === b.health ? null : a.health > b.health ? 0 : 1;
 }
 
 /** İç içe geçen karakterleri ayırır. Duvardaki karakterin payını diğeri üstlenir. */
@@ -51,9 +61,10 @@ function lands(attacker: Fighter, defender: Fighter): boolean {
 export function stepFight(fight: Fight, inputs: readonly [InputFrame, InputFrame]): void {
   const [a, b] = fight.fighters;
 
-  stepFighter(a, { input: fight.over ? NO_INPUT : inputs[0], opponent: b, hasWon: fight.over });
-  stepFighter(b, { input: fight.over ? NO_INPUT : inputs[1], opponent: a, hasWon: fight.over });
+  stepFighter(a, { input: fight.over ? NO_INPUT : inputs[0], opponent: b, hasWon: fight.winner === 0 });
+  stepFighter(b, { input: fight.over ? NO_INPUT : inputs[1], opponent: a, hasWon: fight.winner === 1 });
   separate(a, b);
+  if (fight.over) return;
 
   // İki vuruş da uygulanmadan önce hesaplanır; aynı karede ikisi de değebilir.
   const attackA = lands(a, b) ? a.attack : null;
@@ -65,5 +76,5 @@ export function stepFight(fight: Fight, inputs: readonly [InputFrame, InputFrame
   if (attackA) takeHit(b, attackA, directionA);
   if (attackB) takeHit(a, attackB, directionB);
 
-  if (a.health === 0 || b.health === 0) fight.over = true;
+  if (a.health === 0 || b.health === 0) endFight(fight);
 }

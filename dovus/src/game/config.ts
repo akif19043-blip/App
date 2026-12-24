@@ -84,3 +84,68 @@ export const ARENA = {
   /** İç içe geçen iki karakter bir karede en çok bu kadar ayrılır. */
   maxSeparation: 0.12,
 };
+
+export const MATCH = {
+  /** Maçı kazanmak için gereken raunt sayısı. */
+  winsNeeded: 2,
+  /** Raunt süresi: 99 saniye. */
+  roundFrames: 99 * 60,
+  /** Raunt başlarken "1. Raunt" ve "Dövüş!" yazılarının süresi. */
+  introFrames: 110,
+  /** Raunt bittikten sonra K.O. ve kazanan yazılarının süresi. */
+  roundEndFrames: 210,
+};
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export interface AiConfig {
+  /** Rakip, oyuncunun yaptığını bu kadar kare geç görür. İnsanda bu yaklaşık 15 karedir. */
+  reaction: number;
+  /** Gördükten sonra rastgele eklenen en uzun duraksama. */
+  hesitation: number;
+  /** İki karar arasındaki en kısa ve en uzun süre. */
+  think: [number, number];
+  /** Mesafeyi en çok kaç metre yanlış tahmin eder. */
+  misjudge: number;
+  /** Aşağıdakiler 0 ile 1 arası olasılıktır. Menzildeyken saldırma: */
+  attack: number;
+  /** Tehlikedeyken blok yapma: */
+  guard: number;
+  /** Boşa giden saldırıyı veya sersemleyen rakibi cezalandırma: */
+  punish: number;
+  /** Uzaktayken yaklaşma: */
+  advance: number;
+}
+
+export const AI: Record<Difficulty, AiConfig> = {
+  easy: {
+    reaction: 30,
+    hesitation: 16,
+    think: [18, 42],
+    misjudge: 0.35,
+    attack: 0.38,
+    guard: 0.25,
+    punish: 0.2,
+    advance: 0.6,
+  },
+  medium: {
+    reaction: 23,
+    hesitation: 8,
+    think: [20, 42],
+    misjudge: 0.16,
+    attack: 0.24,
+    guard: 0.6,
+    punish: 0.8,
+    advance: 0.65,
+  },
+  hard: {
+    reaction: 18,
+    hesitation: 5,
+    think: [16, 34],
+    misjudge: 0.08,
+    attack: 0.2,
+    guard: 0.76,
+    punish: 1,
+    advance: 0.75,
+  },
+};

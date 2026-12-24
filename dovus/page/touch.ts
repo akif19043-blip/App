@@ -1,10 +1,9 @@
 import type { Button } from '../src/game/input';
-import { PLAYER_1_KEYS, PLAYER_2_KEYS } from '../src/input/keyboard';
+import { PLAYER_1_KEYS } from '../src/input/keyboard';
 
 // Ekran düğmeleri, oyunun zaten dinlediği klavye tuşlarına basar. Oyun dokunmayı bilmez.
 const byId = (id: string) => document.getElementById(id)!;
 const fingers = new Map<number, Button[]>();
-let keys = PLAYER_1_KEYS;
 let pressed = new Set<string>();
 
 const send = (type: 'keydown' | 'keyup', code: string) =>
@@ -12,7 +11,7 @@ const send = (type: 'keydown' | 'keyup', code: string) =>
 
 function update(): void {
   const buttons = new Set([...fingers.values()].flat());
-  const next = new Set([...buttons].map((button) => keys[button]));
+  const next = new Set([...buttons].map((button) => PLAYER_1_KEYS[button]));
   for (const code of pressed) if (!next.has(code)) send('keyup', code);
   for (const code of next) if (!pressed.has(code)) send('keydown', code);
   pressed = next;
@@ -74,11 +73,3 @@ window.addEventListener('touchstart', () => document.documentElement.classList.a
 
 byId('restart').addEventListener('click', () => send('keydown', 'KeyR'));
 byId('boxes').addEventListener('click', () => send('keydown', 'KeyH'));
-byId('swap').addEventListener('click', () => {
-  fingers.clear();
-  update();
-  keys = keys === PLAYER_1_KEYS ? PLAYER_2_KEYS : PLAYER_1_KEYS;
-  const name = keys === PLAYER_1_KEYS ? 'Kor' : 'Poyraz';
-  byId('swap').textContent = `Sen: ${name}`;
-  document.documentElement.dataset.fighter = name.toLowerCase();
-});

@@ -1,0 +1,38 @@
+#game { overflow: hidden; container-type: inline-size; }
+.hud { position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: system-ui, sans-serif; font-weight: 800; --kor: #f0622f; --poyraz: #1fa892; --gold: #ffc94d; }
+.hud[hidden], .hud [hidden] { display: none !important; }
+
+.hud-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); gap: 8px; align-items: start; }
+.hud-side:last-child { text-align: right; }
+.hud-bar { position: relative; height: 20px; background: #3a1520; border: 2px solid #fff; border-radius: 4px; overflow: hidden; }
+.hud-bar i { position: absolute; inset: 0; transform-origin: left; }
+.hud-side:last-child .hud-bar i { transform-origin: right; }
+.hud-bar .lost { background: #fff; transition: transform 0.5s ease-out 0.35s; }
+.hud-bar .left { background: var(--kor); transition: transform 0.08s linear; }
+.hud-side:last-child .hud-bar .left { background: var(--poyraz); }
+.hud-bar.low .left { animation: hud-low 0.5s steps(2, jump-none) infinite alternate; }
+@keyframes hud-low { to { background: #ff2d3d; } }
+.hud-name { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 15px; line-height: 20px; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.hud-side:last-child .hud-name { flex-direction: row-reverse; }
+.hud-pip { width: 13px; height: 13px; flex: none; border: 2px solid #fff; transform: rotate(45deg) scale(0.8); background: #0006; }
+.hud-pip.won { background: var(--gold); border-color: var(--gold); }
+.hud-time { font-size: 36px; line-height: 36px; text-align: center; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px #000; }
+.hud-time.low { color: var(--gold); }
+
+.hud-call { position: absolute; left: 0; right: 0; top: 29%; padding: 0 12px; text-align: center; font-size: clamp(36px, 9cqw, 80px); line-height: 1; font-weight: 900; font-style: italic; letter-spacing: -0.02em; color: #fff; text-shadow: 0 0.05em 0 #c2331a, 0 0.09em 0.25em #000; transform: translateY(-50%); }
+.hud-call.pop { animation: hud-pop 0.22s ease-out; }
+.hud-call.ko { top: 44%; font-size: clamp(72px, 22cqw, 170px); }
+@keyframes hud-pop { from { transform: translateY(-50%) scale(1.7); opacity: 0; } }
+.hud-curtain { position: absolute; inset: 0; background: #171326; opacity: 0; }
+
+.hud-menu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 12px; text-align: center; background: rgb(23 19 38 / 0.72); pointer-events: auto; }
+.hud-menu h1 { margin: 0; font-size: clamp(34px, 9cqw, 64px); line-height: 1; font-weight: 900; font-style: italic; letter-spacing: -0.02em; text-shadow: 0 0.05em 0 #c2331a; }
+.hud-menu p { margin: 0; font-size: 16px; font-weight: 500; line-height: 1.4; }
+.hud-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
+.hud-choices button { min-width: 96px; height: 52px; padding: 0 18px; border: 2px solid transparent; border-radius: 10px; font: 800 18px system-ui, sans-serif; color: #fff; background: #4b3d73; cursor: pointer; }
+.hud-choices button.last { background: #d94a22; }
+.hud-choices button:hover { border-color: #fff; }
+.hud-choices button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+/* İki kişilik oyun klavye ister. */
+@media (hover: none) { .hud-choices .needs-keyboard { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hud * { animation: none !important; transition: none !important; } }

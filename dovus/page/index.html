@@ -1,13 +1,12 @@
 <!DOCTYPE html>
-<html lang="tr" data-fighter="kor">
+<html lang="tr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Dövüş: Kor ve Poyraz</title>
-    <meta name="claude:search" content="Tarayıcıda oynanan 3D, yandan görünüşlü, 1'e 1 dövüş oyunu denemesi. Turuncu pantolonlu Kor ile yeşil ceketli Poyraz mor bir arenada dövüşür. Oyuncu ekran düğmeleriyle veya klavyeyle yürür, zıplar, eğilir, yumruk ve tekme atar, blok yapar. A browser fighting game prototype with touch buttons and keyboard." />
+    <meta name="claude:search" content="Tarayıcıda oynanan 3D, yandan görünüşlü, 1'e 1 dövüş oyunu denemesi. Turuncu pantolonlu Kor ile yeşil ceketli Poyraz mor bir arenada, 2 raunt alanın kazandığı bir maçta dövüşür. Rakibi kolay, orta veya zor bilgisayar yönetir. Oyuncu ekran düğmeleriyle veya klavyeyle yürür, zıplar, eğilir, yumruk ve tekme atar, blok yapar. A browser fighting game with a computer rival, rounds and a timer." />
     <style>
       :root { color-scheme: dark; --bg: #171326; --panel: #2b2342; --line: #6a5b8f; --ink: #f1ecfb; --mine: #e8542a; }
-      [data-fighter='poyraz'] { --mine: #12806f; }
       * { box-sizing: border-box; min-width: 0; }
       html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 600 16px/1.3 system-ui, sans-serif; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
       #game { position: fixed; inset: 0; }
@@ -16,9 +15,8 @@
       #message:empty { display: none; }
       button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: none; }
       button:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
-      #bar { position: fixed; top: 8px; left: 12px; right: 12px; display: flex; gap: 8px; }
-      #bar button { height: 44px; padding: 0 14px; border-radius: 10px; background: var(--panel); font-size: 15px; }
-      #swap { margin-right: auto; background: var(--mine) !important; }
+      #bar { position: fixed; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+      #bar button { pointer-events: auto; height: 44px; padding: 0 14px; border-radius: 10px; background: var(--panel); font-size: 15px; }
       #pad { position: fixed; left: 20px; bottom: 18px; width: 156px; height: 156px; border-radius: 50%; background: rgb(43 35 66 / 0.82); border: 2px solid var(--line); }
       #pad span { position: absolute; width: 0; height: 0; border: 13px solid transparent; }
       #pad [data-button='up'] { left: 63px; top: 8px; border-bottom: 20px solid var(--ink); }
@@ -35,18 +33,23 @@
       #keys { position: fixed; left: 0; right: 0; bottom: 12px; margin: 0; padding: 0 16px; text-align: center; font-size: 14px; font-weight: 500; line-height: 1.6; display: none; }
       kbd { font: inherit; font-weight: 700; color: #ffd27a; }
 
+      /* Zorluk seçerken oyun düğmeleri araya girmez. */
+      .menu-open ~ :is(#pad, #attacks, #bar) { display: none; }
+
       /* Dik tutunca oyun üstte, düğmeler altta. */
       @media (max-aspect-ratio: 1/1) {
-        #game, #message { inset: 60px 0 auto; height: min(84vw, 100dvh - 260px); }
-        #pad { bottom: max(18px, (100dvh - 60px - min(84vw, 100dvh - 260px) - 176px) / 2); }
-        #attacks { bottom: max(14px, (100dvh - 60px - min(84vw, 100dvh - 260px) - 184px) / 2); }
+        :root { --band: min(84vw, 100dvh - 260px); }
+        #game, #message { inset: 0 0 auto; height: var(--band); }
+        #bar { top: calc(var(--band) + 10px); bottom: auto; }
+        #pad { bottom: max(14px, (100dvh - var(--band) - 64px - 156px) / 2); }
+        #attacks { bottom: max(10px, (100dvh - var(--band) - 64px - 164px) / 2); }
       }
       @media (max-width: 370px) { #pad { left: 8px; } #attacks { right: 6px; } }
       /* Bilgisayarda fare var, parmak yok: düğmeler yerine tuş listesi. */
       @media (hover: hover) and (pointer: fine) {
-        :root:not(.touch) :is(#pad, #attacks, #swap) { display: none; }
-        :root:not(.touch) #bar { justify-content: flex-end; }
-        :root:not(.touch) #keys { display: block; }
+        :root:not(.touch) :is(#pad, #attacks) { display: none; }
+        :root:not(.touch) #bar { justify-content: flex-end; bottom: 12px; right: 12px; }
+        :root:not(.touch) #keys { display: block; padding: 0 210px 0 16px; text-align: left; }
       }
     </style>
     <script>
@@ -57,7 +60,6 @@
   <body>
     <div id="game"></div>
     <div id="bar">
-      <button id="swap" type="button">Sen: Kor</button>
       <button id="boxes" type="button">Kutular</button>
       <button id="restart" type="button">Baştan</button>
     </div>
@@ -71,7 +73,7 @@
     </div>
     <p id="keys">
       Kor: <kbd>A D</kbd> yürü, <kbd>W</kbd> zıpla, <kbd>S</kbd> eğil, <kbd>J</kbd> yumruk, <kbd>K</kbd> tekme, <kbd>L</kbd> blok<br />
-      Poyraz: <kbd>ok tuşları</kbd>, <kbd>I</kbd> yumruk, <kbd>O</kbd> tekme, <kbd>P</kbd> blok. Tuşlar çalışmazsa önce oyuna tıkla.
+      2 kişiyken Poyraz: <kbd>ok tuşları</kbd>, <kbd>I</kbd> yumruk, <kbd>O</kbd> tekme, <kbd>P</kbd> blok
     </p>
     <div id="message">Yükleniyor…</div>
     <script type="module" src="./touch.ts"></script>

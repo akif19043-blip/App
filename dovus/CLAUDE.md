@@ -21,6 +21,8 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   knockdown, win.
 - Her saldırının startup, active, recovery, hasar ve geri itme değerleri tek bir ayar
   dosyasında durur. Bu sayıları başka yere yazma.
+- Bilgisayar rakip (`src/game/ai.ts`) yalnızca tuşlara basar ve oyuncuyu `reaction` kare gecikmeyle
+  görür. Zorluk ayarları da aynı ayar dosyasındadır. Ayar değişince `npm test` dengeyi denetler.
 - Hitbox ve hurtbox basit kutulardır. Fizik motoru kullanma.
 - Klavye, dokunmatik ve yapay zekâ aynı girdi sistemini kullanır. Dövüş mantığı
   girdinin nereden geldiğini bilmez.
