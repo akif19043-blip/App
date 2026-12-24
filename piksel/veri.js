@@ -85,6 +85,15 @@ const VERI = (() => {
     yardim: { adim: .08, en: .56 },
     /* Bitmeyen mod: her dalgada düşman "art" katı güçlenir, 5 dalgada bir boss gelir. odul: geçilen dalga sayısına göre altın; tas: her 5 yeni rekor dalgasına elmas */
     kule: { ac: 10, g: 4, art: 1.08, iyi: .3, dalga: 100, tas: 10, odul: n => Math.round(35 * n + 5 * n * n) },
+    /* Günlük hediye (yedi günlük döngü) ve görevler. altin: oyuncunun geldiği bölümün ödülünün katı. Her gün üç gruptan birer görev gelir; ac: bu kadar bölüm geçilince açılır */
+    gunluk: {
+      hediye: [{ altin: 3 }, { elmas: 40 }, { altin: 5 }, { elmas: 60 }, { altin: 8 }, { elmas: 80 }, { elmas: 200 }], odul: { elmas: 20 }, bonus: { elmas: 40, altin: 3 },
+      gorev: [
+        [{ k: 'kazan', n: 3, ad: 'Win 3 battles' }, { k: 'yildiz', n: 2, ad: 'Get 3 stars 2 times' }, { k: 'boss', n: 1, ac: 5, ad: 'Defeat a boss' }],
+        [{ k: 'fuzyon', n: 10, ad: 'Make 10 fusions' }, { k: 'tam', n: 5, ad: 'Land 5 Perfects' }, { k: 'zayif', n: 30, ad: 'Hit 30 weak spots' }, { k: 'guc', n: 20, ad: 'Use 20 powers' }],
+        [{ k: 'dusman', n: 25, ad: 'Defeat 25 enemies' }, { k: 'seviye', n: 2, ad: 'Level up 2 times' }, { k: 'kule', n: 8, ac: 10, ad: 'Clear 8 tower waves' }],
+      ],
+    },
     zaaf: 1.5, lvKat: .09, yilKat: .16, parca: y => y * 1,
   };
   return { ELEMENT, NADIR, KADRO, FUZYON, DUSMAN, DUNYA, BOLUM, AYAR, bul: id => KADRO.find(h => h.id === id), cift: (a, b) => FUZYON[[a, b].sort().join('+')] || null, ciftId: (a, b) => [a, b].sort().join('+') };

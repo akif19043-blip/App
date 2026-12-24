@@ -10,12 +10,14 @@ Füzyonda iki elementten birinin tutması yeter. Lava Forge baştan sona buza, F
 Legendary kahramanlar aynı rolde ötekilerden belirgin güçlü olmalı; testlerde kontrolü var.
 16 kahraman, 6 dünya, 30 bölüm, 6 boss var. 10. bölümden sonra bitmeyen mod (Endless Tower) açılır; sayıları `veri.js` içindeki `AYAR.kule`.
 Bu tarayıcı sürümü fikri denemek içindir; asıl hedef Roblox. Gerçek para yok.
+Her gün bir hediye ve üç görev gelir (**Daily**); sayıları `veri.js` içindeki `AYAR.gunluk`. Gün atlayan kaldığı yerden devam eder.
 
 ## Dosyalar
 | Dosya | İş |
 |---|---|
 | `veri.js` | Bütün sayılar: kahramanlar, birleşimler, düşmanlar, bölümler, ödüller |
 | `savas.js` | Savaş kuralları. Ekranı bilmez, aynı tohumla hep aynı sonucu verir; Roblox sunucusuna taşınacak kısım |
+| `gunluk.js` | Günlük hediye (7 günlük döngü) ve günlük görevlerin kuralları; gün oyuncunun kendi saatine göre değişir |
 | `cizim.js` | Piksel çizim motoru: iskelet, duruşlar, silahlar, ışık |
 | `gorunus.js`, `yaratik.js` | Kahramanların ve düşmanların görünüşü |
 | `sahne.js`, `efekt.js` | Arka planlar; güç ve birleşim efektleri |

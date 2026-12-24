@@ -67,6 +67,14 @@ h1,h2,h3{font-weight:400;line-height:1;text-wrap:balance}h2{font-size:34px}
 #cagir{align-items:center}#cagir .orta{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0}
 #kapi{width:150px;height:150px;animation:nefes 2.4s ease-in-out infinite}@keyframes nefes{50%{transform:scale(1.06)}}.hizli #kapi{animation:cev .5s steps(8) infinite}@keyframes cev{to{transform:rotate(360deg) scale(1.2)}}
 #cikan{display:flex;align-items:center;gap:22px;animation:gel .4s steps(6)}@keyframes gel{from{transform:scale(.2)}}#cikan .res{width:200px;height:226px;display:flex;align-items:flex-end;justify-content:center;background:var(--hr);padding-bottom:12px;box-shadow:0 -4px 0 #fff,0 4px 0 #fff,-4px 0 0 #fff,4px 0 0 #fff}#cikan .res{overflow:hidden}#cikan h2{font-size:44px}
+/* Günlük hediye ve görevler */
+#gunH{flex:1 1 44%;min-width:0;display:flex;flex-direction:column;gap:8px}#gunG{flex:1 1 56%;min-width:0;display:flex;flex-direction:column;gap:8px}#gunluk h3{font-size:24px}#gunK{opacity:.85}
+.gd{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:4px}
+.gc{position:relative;background:var(--gece2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:21px;line-height:1;box-shadow:0 0 0 4px var(--murek)}.gc small{font-size:17px;opacity:.85}.gc:last-child{grid-column:span 2}
+.gc.al>*{opacity:.4}.gc.al::after{content:"";position:absolute;inset:0;background:var(--tik) center/34px no-repeat;image-rendering:pixelated}.gc.bu{background:var(--altin);color:#3d2400;box-shadow:0 0 0 4px #fff}
+.gq{flex:1;min-height:0;display:flex;align-items:center;gap:10px;background:var(--gece2);padding:4px 6px 4px 12px;box-shadow:0 0 0 4px var(--murek);margin:0 4px}.gq>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.gq span{display:flex;justify-content:space-between;gap:8px;font-size:20px;line-height:1;white-space:nowrap}.gq .cu{height:10px;padding:2px}.gq .cu i{background:var(--nane)}.gq .dg,.gq em{min-width:92px;font-style:normal;text-align:center;font-size:20px}.gq .dg{min-height:40px;margin:0 4px;padding:4px 8px}.gq em{display:flex;gap:5px;align-items:center;justify-content:center;opacity:.85}
+/* Ayarlar */
+#ayS{display:flex;flex-direction:column;gap:10px;justify-content:center}#ayS .dg{min-width:210px;justify-content:flex-start}#ayS .dg b{margin-left:auto;color:var(--altin)}#ayS .dg[aria-pressed=false] b{color:inherit;opacity:.6}
 /* Savaş */
 #hud{justify-content:space-between}
 #ust{display:flex;align-items:flex-start;gap:12px;pointer-events:none!important}#ust>*{pointer-events:auto}#dalgaY{background:var(--murek);padding:5px 12px;margin:4px;font-size:21px;font-weight:400}
@@ -97,27 +105,31 @@ h1,h2,h3{font-weight:400;line-height:1;text-wrap:balance}h2{font-size:34px}
 /* Sonuç */
 #sonuc{align-items:center;justify-content:center;text-align:center;gap:14px}#sonuc h2{font-size:64px;text-shadow:0 5px 0 var(--murek)}#yil{display:flex;gap:12px;justify-content:center;height:58px}#yil img{animation:gel .35s steps(6) both}
 #tost{position:absolute;left:50%;top:calc(66px + var(--sa));transform:translateX(-50%);background:var(--krem);color:var(--murek);font-weight:400;padding:8px 16px;box-shadow:0 0 0 4px var(--murek);pointer-events:none;text-align:center;max-width:70%}
+#tost.ust{top:calc(14px + var(--sa));z-index:2}
 #cevir{display:none}.don #cevir{display:block;position:absolute;left:50%;top:calc(8px + var(--sa));transform:translateX(-50%);font-size:18px;background:var(--murek);padding:4px 12px;pointer-events:none}
 .dg{white-space:nowrap}#ana h1{white-space:nowrap}
 .dar #ana h1{font-size:50px}.dar #kartlar{gap:8px}.dar .kart{width:118px}.dar .kart>img{width:46px}.dar .kart .s{padding:4px 5px 0}.dar .kart b{font-size:20px}
+.dar .gq span{font-size:18px}.dar .gq .dg,.dar .gq em{min-width:76px}.dar .gq{gap:6px;padding-left:9px}
 .dar #hgrid{grid-template-columns:repeat(3,76px);gap:8px}.dar .hk{width:72px;height:100px}.dar .hk>img:first-child{width:66px;height:66px}.dar #hdet{gap:10px}.dar #hdet .res{width:112px}.dar #hdet h2{font-size:28px}.dar .oz{display:flex;flex-wrap:wrap;gap:0 12px}
 @media (prefers-reduced-motion:reduce){.dug.sec b,#kapi,.kart.fuz,#uyar{animation:none}}
 </style>
 </head>
 <body>
 <div id="sahne"><canvas id="tuval"></canvas><div id="ui">
-  <section class="ekran" id="ana"><div class="sat"><h1>Fusion Squad</h1><div class="it sat cuz"></div><button class="dg kare" id="bMuzik" aria-label="Music"></button><button class="dg kare" id="bSes" aria-label="Sound"></button></div>
+  <section class="ekran" id="ana"><div class="sat"><h1>Fusion Squad</h1><div class="it sat cuz"></div><button class="dg kare" id="bGun" aria-label="Daily gift and quests"></button><button class="dg kare" id="bAyar" aria-label="Settings"></button></div>
     <div class="sag"><button class="dg" id="bSandik"></button><button class="dg ana" id="bSavas"></button><button class="dg" id="bKule" hidden></button><div class="uc"><button class="dg" id="bKah"></button><button class="dg" id="bCag"></button><button class="dg" id="bFuz"></button></div></div><span id="cevir">Turn your phone sideways</span></section>
   <section class="ekran perde" id="harita" hidden><div class="sat"><button class="dg kare geri" aria-label="Back"></button><h2>Choose a stage</h2><div class="it sat cuz"></div></div><div id="yol"></div><div class="kutu" id="bilgi"></div></section>
   <section class="ekran perde" id="kahramanlar" hidden><div class="sat"><button class="dg kare geri" aria-label="Back"></button><h2>Heroes</h2><span id="takimS"></span><div class="it sat cuz"></div></div><div class="bol"><div id="hgrid" class="kay"></div><div class="kutu" id="hdet"></div></div></section>
   <section class="ekran perde" id="fuzyonlar" hidden><div class="sat"><button class="dg kare geri" aria-label="Back"></button><h2>Fusions</h2><span id="fsay"></span><div class="it sat cuz"></div></div><div id="fgrid"></div><p id="fbil" style="min-height:24px;text-align:center"></p></section>
   <section class="ekran perde" id="cagir" hidden><div class="sat" style="width:100%"><button class="dg kare geri" aria-label="Back"></button><h2>Summon</h2><div class="it sat cuz"></div></div><div class="orta" id="cagO"></div><button class="dg sari" id="bCek"></button></section>
+  <section class="ekran perde" id="gunluk" hidden><div class="sat"><button class="dg kare geri" aria-label="Back"></button><h2>Daily</h2><span id="gunK"></span><div class="it sat cuz"></div></div><div class="bol"><div class="kutu" id="gunH"></div><div class="kutu" id="gunG"></div></div></section>
+  <section class="ekran perde" id="ayar" hidden><div class="sat"><button class="dg kare geri" aria-label="Back"></button><h2>Settings</h2></div><div class="bol"><div class="kutu" id="ayS"><button class="dg" id="bMuzik"></button><button class="dg" id="bSes"></button></div></div></section>
   <section class="ekran" id="hud" hidden><div id="ust"><button class="dg kare" id="bDur" aria-label="Pause"></button><span id="dalgaY"></span><div id="bossB" hidden><b></b><div class="cu"><i></i></div></div></div><div id="bagC" hidden></div><div id="uyar" hidden></div><div id="dersK" hidden></div><div id="alt"><div id="kartlar"></div><div class="kucuk"><button class="dg" id="bHiz" aria-label="Battle speed"></button><button class="dg" id="bOto">Auto</button></div></div></section>
   <div id="kesit"></div>
   <section class="ekran perde" id="mola" hidden style="align-items:center;justify-content:center"><h2>Paused</h2><button class="dg ana" id="mDevam">Resume</button><button class="dg" id="mTekrar">Restart</button><button class="dg" id="mCik">Leave battle</button></section>
   <section class="ekran perde" id="sonuc" hidden></section>
   <div id="tost" role="status" hidden></div>
 </div></div>
-<script src="cizim.js"></script><script src="gorunus.js"></script><script src="yaratik.js"></script><script src="veri.js"></script><script src="savas.js"></script><script src="sahne.js"></script><script src="efekt.js"></script><script src="ses.js"></script><script src="ikon.js"></script><script src="oyun.js"></script>
+<script src="cizim.js"></script><script src="gorunus.js"></script><script src="yaratik.js"></script><script src="veri.js"></script><script src="savas.js"></script><script src="gunluk.js"></script><script src="sahne.js"></script><script src="efekt.js"></script><script src="ses.js"></script><script src="ikon.js"></script><script src="oyun.js"></script>
 </body>
 </html>
