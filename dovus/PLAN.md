@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1, 2 ve öne alınan Aşama 4 onaylandı. Aşama 3 yapıldı; kullanıcının kendi telefonunda oynayıp onaylaması ve FPS'i söylemesi bekleniyor. Aşama 5'e başlanmadı.
+**Şu anki durum:** Aşama 1, 2, 3 ve öne alınan Aşama 4 onaylandı. Aşama 5 yapıldı; kullanıcının oynayıp onaylaması bekleniyor. Aşama 6'ya başlanmadı.
 
 ## Oyun
 
@@ -16,9 +16,9 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 |---|---|---|---|
 | 1 | Kutu karakterler, hareket, yumruk, tekme, blok | İki karakter dövüşebiliyor | Bitti |
 | 2 | Can barı, raunt, süre, rakip | Baştan sona maç oynanıyor | Bitti |
-| 3 | Dokunmatik tuşlar, telefon testi | Telefonda akıcı çalışıyor | Yapıldı, telefonda oynama onayı bekliyor |
+| 3 | Dokunmatik tuşlar, telefon testi | Telefonda akıcı çalışıyor | Bitti |
 | 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Bitti (öne alındı) |
-| 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Bekliyor |
+| 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Yapıldı, oynama onayı bekliyor |
 | 6 | Menü, karakter seçimi, Android | Uygulama telefona kuruluyor | Bekliyor |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
@@ -39,7 +39,7 @@ Açmak için `dovus/` klasöründe: `npm install`, sonra `npm run dev`. Testler:
 
 Kullanıcı oyunu kurmadan, claude.ai üzerindeki özel bir sayfadan da açabiliyor. Oyun aynı oyundur.
 
-| Tuşlar | Hareket | Yumruk | Tekme | Blok | Özel (Aşama 5) |
+| Tuşlar | Hareket | Yumruk | Tekme | Blok | Özel |
 |---|---|---|---|---|---|
 | Oyuncu 1 | A / D, W zıpla, S eğil | J | K | L | Ş |
 | Oyuncu 2 | Ok tuşları | I | O | P | Ğ |
@@ -70,9 +70,8 @@ karakter seçimi Aşama 6'da.
 - [x] Ekranda FPS (sürenin altında)
 - [x] Yavaş telefonda görüntü kendiliğinden sadeleşiyor
 - [x] Aynı Wi-Fi'daki telefondan açma anlatımı
-- [ ] Gerçek telefonda FPS ölçümü (kullanıcı söyleyecek)
+- [ ] Gerçek telefonda FPS ölçümü (kullanıcı onayladı ama sayıyı henüz söylemedi)
 
-Özel tuşu basılıyor ama henüz bir şey yapmıyor; özel hareketler Aşama 5'te.
 Telefon dik tutulunca oyun üstte, düğmeler altta durur.
 
 **Telefondan açmak (aynı Wi-Fi):**
@@ -94,13 +93,27 @@ Kaynaklar `CREDITS.md`, üretim adımları `blender/README.md` dosyasında.
 - [x] Her durum için animasyon: bekleme, yürüme, zıplama, eğilme, yumruk, tekme, blok, darbe, yere düşme, kazanma
 - [x] GLB dosyaları telefon için küçük: her dövüşçü yaklaşık 1,4 MB
 - [x] Animasyonlar saldırı sürelerine uyuyor; süre `config.ts` içinde değişirse animasyon da uyar
-- Gerçek telefonda akıcılık ölçümü Aşama 3'te
 
 ## Aşama 5: His
 
-- [ ] 3 vuruşluk kombo, her karaktere 1 özel hareket
-- [ ] Vuruşta kısa donma, ekran titremesi, parçacık efekti
-- [ ] Ticari kullanıma izin veren sesler; kaynaklar `CREDITS.md` dosyasında
+- [x] 3 vuruşluk kombo, her karaktere 1 özel hareket
+- [x] Vuruşta kısa donma, ekran titremesi, parçacık efekti
+- [x] Ticari kullanıma izin veren sesler; kaynaklar `CREDITS.md` dosyasında
+- [x] Rakip de kombo ve özel hareket yapıyor; zorluk ayarı yeniden ölçüldü
+
+**Kombo:** yumruk, yumruk, tekme. İkinci tuş yalnızca ilk yumruk değerse kroşeye, üçüncüsü döner
+tekmeye dönüşür. Üçü birden 23 can götürür. İlk vuruş bloklanırsa rakip sonrakileri de bloklayabilir.
+
+| Karakter | Özel hareket | Hasar |
+|---|---|---|
+| Kor | Ateş Yumruğu: ileri atılıp yanan yumruğunu saplar | 15 |
+| Poyraz | Rüzgâr Dalgası: uzağa giden bir dalga iter; üstünden atlanabilir | 13 |
+
+Özel, raunt başında boştur ve 7 saniyede dolar. Can çubuğunun altındaki ince çubuk sarı olunca hazırdır.
+İki özel hareket de bloklanabilir.
+
+Bu aşamada müzik ve ses ayarı yok; ses ayarı Aşama 6'da. Titreme, telefonunda "hareketi azalt"
+açık olan kişide kapanır. Sesler `sound/build.py` ile üretilir.
 
 ## Aşama 6: Uygulama
 

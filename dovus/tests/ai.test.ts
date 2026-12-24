@@ -83,6 +83,36 @@ describe.each(levels)('%s rakip', (level) => {
   });
 });
 
+describe('kombo ve özel hareket', () => {
+  /** Rakibin maç başına kaç kez son vuruşu ve özel hareketi değdirdiğini sayar. */
+  function landed(level: Difficulty) {
+    const count = { finisher: 0, special: 0 };
+    for (let seed = 0; seed < 20; seed++) {
+      const match = createMatch();
+      const a = new AiInput(match.fight, 0, 'medium', seeded(seed));
+      const b = new AiInput(match.fight, 1, level, seeded(seed + 100));
+      while (match.phase !== 'matchEnd') {
+        stepMatch(match, [a.read(), b.read()]);
+        for (const event of match.fight.events) {
+          if (event.type !== 'hit' || event.fighter !== 0 || event.blocked) continue;
+          if (event.attack === 'finisher') count.finisher++;
+          if (event.attack === 'gale') count.special++;
+        }
+      }
+    }
+    return count;
+  }
+
+  it('her seviye ikisini de kullanır, zor seviye komboyu çok daha sık tamamlar', () => {
+    const [easy, medium, hard] = levels.map(landed);
+    for (const { finisher, special } of [easy, medium, hard]) {
+      expect(finisher).toBeGreaterThan(0);
+      expect(special).toBeGreaterThan(0);
+    }
+    expect(hard.finisher).toBeGreaterThan(medium.finisher * 2);
+  });
+});
+
 describe('zorluk', () => {
   it('insandan hızlı tepki veren seviye yok', () => {
     // İnsanın gördüğüne basması yaklaşık çeyrek saniye, yani 15 kare sürer.

@@ -127,6 +127,90 @@ def kick(g):
     return [(0, g), (5, chamber), (10, strike), (13, hold), (19, fold), (26, land), (32, g)]
 
 
+def hook(g):
+    """Kombonun ikinci vuruşu: sol kroşe. Yumruktan dönen gövdeyle başlar."""
+    load = pose(
+        g, hips=(0.08, 0.02, 0.88), hip_turn=(-2, 7, 0), chest_turn=(30, 12, 3), head_turn=(-4, 8, 0),
+        lhand=(0.27, 0.36, 1.33), lelbow=(-0.2, 1, -0.35), rhand=(0.24, -0.13, 1.42), rstep=(-28, 28),
+    )
+    strike = pose(
+        g, hips=(0.13, 0, 0.87), hip_turn=(-62, 7, 0), chest_turn=(-66, 11, -4), head_turn=(-12, 8, 0),
+        lhand=(0.80, 0.03, 1.43), lelbow=(-0.3, 1, 0.15), lpalm=(-0.2, -0.3, -1), lstep=(-46, 24), lknee=(1, -0.5, 0.1),
+        rhand=(0.20, -0.20, 1.40), shrug=(22, 6), rstep=(-50, 20),
+    )
+    hold = shifted(strike, chest_turn=(-9, 0, 0), lhand=(-0.05, -0.15, 0))
+    back = pose(shifted(g, hips=(0.05, 0, -0.01), chest_turn=(-10, 2, 0)), lhand=(0.44, 0.04, 1.36))
+    return [(0, load), (3, shifted(load, chest_turn=(-6, 0, 0), lhand=(0.05, 0.02, 0.05))), (6, strike), (9, hold), (18, back), (29, g)]
+
+
+def finisher(g):
+    """Kombonun son vuruşu: arka bacakla yüksek döner tekme."""
+    load = pose(
+        g, hips=(0.03, 0.02, 0.88), hip_turn=(-60, 5, 0), chest_turn=(-68, 9, 0), head_turn=(-12, 8, 0),
+        lhand=(0.40, 0.08, 1.38), rhand=(0.18, -0.20, 1.36), rstep=(-50, 30),
+    )
+    swing = pose(
+        g, hips=(0.07, 0.06, 0.92), hip_turn=(2, -8, 14), chest_turn=(-20, -2, 10), head_turn=(-8, 4, 4),
+        rfoot=(0.22, -0.52, 0.72), rstep=(-46, -20), rknee=(0.7, -0.8, 0.7), lstep=(24, 6), lknee=(1, 0.3, 0.1),
+        lhand=(0.32, 0.18, 1.38), rhand=(0.02, -0.38, 1.20), relbow=(-0.6, -0.6, -0.5),
+    )
+    strike = pose(
+        g, hips=(0.14, 0.08, 0.93), hip_turn=(50, -16, 30), chest_turn=(14, -14, 24), head_turn=(-4, 0, 10),
+        rfoot=(0.93, 0.02, 1.47), rstep=(40, -56), rknee=(0.3, -0.7, 0.8), lstep=(56, 14), lknee=(0.8, 0.7, 0.1),
+        lhand=(0.24, 0.26, 1.40), rhand=(-0.30, -0.30, 1.12), relbow=(-0.8, -0.4, -0.4),
+    )
+    through = pose(strike, hip_turn=(74, -12, 24), chest_turn=(40, -8, 18), rfoot=(0.80, 0.38, 1.24), rstep=(74, -46))
+    fold = pose(
+        g, hips=(0.08, 0.05, 0.90), hip_turn=(34, -2, 8), chest_turn=(12, 4, 6), rfoot=(0.34, 0.12, 0.46),
+        rstep=(30, 10), rknee=(1, 0.1, 0.6), lstep=(34, 4), lhand=(0.34, 0.14, 1.36), rhand=(0.10, -0.24, 1.28),
+    )
+    land = pose(shifted(g, hips=(0.03, 0, -0.03), chest_turn=(12, 3, 0), hip_turn=(14, 0, 0)), rfoot=(-0.08, -0.12, 0.05), rstep=(-34, 14))
+    return [(0, load), (5, swing), (10, strike), (14, through), (21, fold), (30, land), (38, g)]
+
+
+def ember(g):
+    """Kor'un özel hareketi: geriye gerilir, ileri atılıp yanan yumruğunu saplar."""
+    gather = pose(
+        g, hips=(-0.12, 0, 0.74), hip_turn=(-64, 10, 0), chest_turn=(-86, 16, 0), head_turn=(-22, 8, 0),
+        rhand=(-0.30, -0.36, 1.00), relbow=(-0.9, -0.2, -0.1), lhand=(0.46, 0.10, 1.28),
+        lfoot=(0.28, 0.10, 0), rfoot=(-0.36, -0.14, 0), rstep=(-62, 10),
+    )
+    leap = pose(
+        g, hips=(0.04, 0, 0.86), hip_turn=(-40, 20, 0), chest_turn=(-46, 28, 0), head_turn=(-14, 4, 0),
+        rhand=(-0.16, -0.36, 1.16), relbow=(-0.9, -0.3, 0), lhand=(0.44, 0.16, 1.24),
+        lfoot=(0.46, 0.09, 0.15), lstep=(-8, -16), lknee=(1, 0, 0.5), rfoot=(-0.50, -0.12, 0.10), rstep=(-24, 58),
+    )
+    strike = pose(
+        g, hips=(0.12, 0.02, 0.76), hip_turn=(14, 14, 0), chest_turn=(42, 24, 0), head_turn=(-2, 4, 0),
+        rhand=(0.98, 0.01, 1.22), relbow=(0, -0.7, -0.7), rpalm=(0, 0, -1), shrug=(0, 22),
+        lhand=(0.10, 0.36, 1.06), lelbow=(-0.8, 0.5, -0.2),
+        lfoot=(0.50, 0.10, 0), lstep=(-6, 0), lknee=(1, 0.05, 0.2), rfoot=(-0.52, -0.12, 0), rstep=(-22, 52), rknee=(1, -0.3, 0),
+    )
+    hold = shifted(strike, hips=(0.03, 0, -0.01), chest_turn=(5, 1, 0))
+    rise = pose(shifted(g, hips=(0.06, 0, -0.07), chest_turn=(24, 8, 0)), rhand=(0.50, -0.12, 1.26), lfoot=(0.38, 0.10, 0), rfoot=(-0.34, -0.13, 0))
+    return [(0, g), (7, gather), (10, shifted(gather, hips=(-0.02, 0, -0.03), chest_turn=(-4, 2, 0))), (14, leap),
+            (18, strike), (26, hold), (37, rise), (50, g)]
+
+
+def gale(g):
+    """Poyraz'ın özel hareketi: rüzgârı belinde toplar, iki yumruğuyla ileri iter."""
+    gather = pose(
+        g, hips=(-0.12, 0, 0.80), hip_turn=(-72, 6, 0), chest_turn=(-90, 10, -4), head_turn=(-18, 6, 0),
+        lhand=(0.12, -0.26, 1.06), lelbow=(0.5, 0.3, -0.8), lpalm=(-0.2, -0.3, -1),
+        rhand=(-0.12, -0.36, 0.98), relbow=(-0.9, -0.3, -0.2), rpalm=(0.2, 0.2, 1), rfoot=(-0.34, -0.12, 0), rstep=(-66, 0),
+    )
+    strike = pose(
+        g, hips=(0.13, 0.02, 0.80), hip_turn=(-10, 10, 0), chest_turn=(-2, 15, 0), head_turn=(-6, 4, 0),
+        lhand=(0.80, 0.11, 1.24), lelbow=(0, 0.6, -0.8), lpalm=(0, -1, 0),
+        rhand=(0.80, -0.10, 1.20), relbow=(0, -0.6, -0.8), rpalm=(0, 1, 0), shrug=(14, 14),
+        lfoot=(0.46, 0.09, 0), rfoot=(-0.42, -0.12, 0), rstep=(-30, 34), rknee=(1, -0.4, 0.1), lknee=(1, 0.05, 0.1),
+    )
+    hold = shifted(strike, hips=(0.02, 0, 0), chest_turn=(0, 2, 0))
+    back = pose(shifted(g, hips=(0.04, 0, -0.03), chest_turn=(16, 5, 0)), lhand=(0.52, 0.07, 1.24), rhand=(0.40, -0.12, 1.20))
+    return [(0, g), (8, gather), (13, shifted(gather, hips=(-0.02, 0, -0.02), chest_turn=(-5, 1, 0))), (18, strike), (26, hold),
+            (36, back), (48, g)]
+
+
 def hit(g):
     snap = pose(
         g, hips=(-0.09, 0, 0.885), hip_turn=(-56, -6, 0), chest_turn=(-66, -20, 6), head_turn=(-46, -30, 6),
@@ -250,7 +334,7 @@ def win_salute(g):
 
 
 def clips(name):
-    """Hareket adı -> (kareler, bilgi). Bilgi oyuna clips.json olarak gider."""
+    """Hareket adı -> (kareler, bilgi). Bilgi oyuna public/models/*.json olarak gider."""
     g = pose(SPAR if name == "poyraz" else GUARD)
     win, win_loop = (win_salute if name == "poyraz" else win_roar)(g)
     breathe = lambda base: idle(pose(base))
@@ -260,12 +344,15 @@ def clips(name):
         "back": (walk(g, 28, 0.98, -1), {"loop": 0, "stride": 0.98}),
         "crouch": (breathe(CROUCH), {"loop": 0}),
         "block": (breathe(BLOCK), {"loop": 0}),
-        "blockHit": (block_hit(g), {}),
+        "blockHit": (block_hit(g), {"snap": 2}),
         "jump": (jump(g), {}),
         "punch": (punch(g), {"strike": [5, 8]}),
         "kick": (kick(g), {"strike": [10, 14]}),
-        "hit": (hit(g), {}),
-        "knockdown": (knockdown(g), {}),
+        "hook": (hook(g), {"strike": [6, 9]}),
+        "finisher": (finisher(g), {"strike": [10, 14]}),
+        "special": ((gale if name == "poyraz" else ember)(g), {"strike": [18, 26]}),
+        "hit": (hit(g), {"snap": 3}),
+        "knockdown": (knockdown(g), {"snap": 4, "impact": 22}),
         "win": (win, {"loop": win_loop}),
     }
 

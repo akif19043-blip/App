@@ -20,8 +20,9 @@
 .touch-button[data-button='punch'] { width: 88px; height: 88px; left: 0; bottom: 0; }
 .touch-button[data-button='kick'] { width: 88px; height: 88px; right: 0; bottom: 34px; }
 .touch-button[data-button='block'] { width: 72px; height: 72px; left: 10px; top: 22px; background: rgb(62 50 98 / 0.88); border-color: #8d7cb8; }
-.touch-button[data-button='special'] { width: 60px; height: 60px; right: 20px; top: 0; background: rgb(43 35 66 / 0.6); border: 2px dashed #8d7cb8; color: #c9bfe3; font-size: 14px; }
-.touch-button[data-button='special']::after { content: 'yakında'; font-size: 11px; font-weight: 500; }
+/* Özel tuşunun çevresi doldukça sarı olur; dolunca parlar. */
+.touch-button[data-button='special'] { width: 64px; height: 64px; right: 18px; top: 0; border: 0; color: #c9bfe3; font-size: 15px; background: radial-gradient(closest-side, #2b2342 calc(100% - 6px), transparent calc(100% - 5px)), conic-gradient(#ffc94d var(--charge, 0%), #5a4d82 0); }
+.touch-button[data-button='special'].ready { color: #3a2300; background: #ffc94d; box-shadow: 0 0 18px #ffc94daa; }
 .touch-button.on { transform: scale(0.93); filter: brightness(1.4); }
 
 /* Zorluk seçerken düğmeler araya girmez. */
@@ -30,10 +31,13 @@
 /* Yatayda dövüşçüler düğmelerin arkasından seçilsin. */
 @media (min-aspect-ratio: 1/1) {
   .touch-pad { background: rgb(43 35 66 / 0.55); }
-  .touch-button { background: rgb(217 74 34 / 0.72); }
+  .touch-button:not([data-button='special']) { background: rgb(217 74 34 / 0.72); }
   .touch-button[data-button='block'] { background: rgb(62 50 98 / 0.7); }
   /* Yazı sol üstteki "Kutular" ve "Baştan" düğmelerine binmesin. */
   :root.touch .hud-call:not(.ko) { font-size: clamp(30px, 6.6cqw, 64px); }
+}
+@media (min-aspect-ratio: 1/1) and (max-width: 640px) {
+  :root.touch .hud-call:not(.ko) { top: 43%; font-size: 30px; }
 }
 /* Çok basık ekran: adres çubuğu açık küçük telefon. */
 @media (min-aspect-ratio: 1/1) and (max-height: 290px) {
@@ -51,4 +55,7 @@
 }
 @media (max-aspect-ratio: 1/1) and (max-width: 359px) {
   .touch-pad, .touch-attacks { transform: scale(0.8); }
+  .hud-call:not(.ko), .hud-combo { top: 36%; }
+  :root.touch .hud-menu { gap: 6px; padding: 6px; }
+  :root.touch .hud-menu p { font-size: 13px; }
 }

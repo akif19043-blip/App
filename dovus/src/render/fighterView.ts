@@ -6,6 +6,8 @@ import { SkeletonPose } from './skeletonPose';
 
 const HIT_FLASH = new THREE.Color(0xffd9c0);
 const BLOCK_FLASH = new THREE.Color(0x3f8fff);
+/** Donma sırasında vurulanın titremesi (metre). */
+const SHIVER = 0.03;
 /** Rakibe dönmenin kare başına payı. */
 const TURN_SPEED = 1 / 9;
 
@@ -14,6 +16,9 @@ export class FighterView {
   readonly root = new THREE.Group();
   /** Çizilen, yumuşatılmış konum. */
   readonly drawn = new THREE.Vector2();
+  /** Sağ yumruğun son çizimdeki yeri. */
+  readonly fist = new THREE.Vector3();
+  private readonly hand: THREE.Object3D;
   private readonly body = new THREE.Group();
   private readonly materials: THREE.MeshStandardMaterial[] = [];
   private readonly player: ClipPlayer;
@@ -25,6 +30,7 @@ export class FighterView {
   private turn: number;
   private previousTurn: number;
   private flash = 0;
+  private shiver = 0;
   private lastHealth: number;
 
   constructor(
@@ -41,6 +47,11 @@ export class FighterView {
       object.frustumCulled = false;
       this.materials.push(object.material as THREE.MeshStandardMaterial);
     });
+    let hand: THREE.Object3D = model.scene;
+    model.scene.traverse((object) => {
+      if (object.name.endsWith('RightHand')) hand = object;
+    });
+    this.hand = hand;
     this.body.add(model.scene);
     this.root.add(this.body);
 
@@ -52,18 +63,24 @@ export class FighterView {
     this.previousPosition.copy(this.position);
   }
 
-  /** Dövüşün her sabit adımından sonra çağrılır. */
-  step(f: Fighter): void {
+  /** Dövüşün her sabit adımından sonra çağrılır. `frozen`: bu adımda kimse kımıldamadı. */
+  step(f: Fighter, frozen: boolean): void {
     this.previousPosition.copy(this.position);
     this.position.set(f.x, f.y);
-
     this.previousTurn = this.turn;
+    this.flash = Math.max(0, this.flash - 0.12);
+    if (frozen) {
+      const struck = f.stun > 0 || f.state === 'knockdown';
+      this.shiver = struck ? (this.shiver > 0 ? -SHIVER : SHIVER) : 0;
+      return this.player.hold();
+    }
+    this.shiver = 0;
+
     const goal = f.facing === 1 ? 0 : 1;
     this.turn += THREE.MathUtils.clamp(goal - this.turn, -TURN_SPEED, TURN_SPEED);
 
     if (this.player.step(f)) this.pose.remember();
 
-    this.flash = Math.max(0, this.flash - 0.12);
     if (f.health < this.lastHealth) {
       this.flash = 1;
       const color = f.state === 'block' ? BLOCK_FLASH : HIT_FLASH;
@@ -75,7 +92,7 @@ export class FighterView {
   /** Her çizimde çağrılır; son iki adımın arasını yumuşatır. */
   draw(alpha: number): void {
     const { x, y } = this.drawn.lerpVectors(this.previousPosition, this.position, alpha);
-    this.root.position.set(x, y, 0);
+    this.root.position.set(x + this.shiver, y, 0);
 
     // Sola bakan dövüşçü aynalanır: göğsü hep kameraya dönük kalır. Dönerken
     // kameraya baktığı anda aynalandığı için geçiş görünmez.
@@ -87,6 +104,7 @@ export class FighterView {
     const frame = wrapClipTime(THREE.MathUtils.lerp(previousTime, time, alpha), this.model.table[clip]);
     const blend = THREE.MathUtils.smoothstep(age + alpha, 0, BLEND_FRAMES[clip]);
     this.pose.apply(clip, frame, blend);
+    this.hand.getWorldPosition(this.fist);
 
     for (const material of this.materials) material.emissiveIntensity = this.flash * 0.22;
   }

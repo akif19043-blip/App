@@ -12,6 +12,11 @@
 .hud-side:last-child .hud-bar .left { background: var(--poyraz); }
 .hud-bar.low .left { animation: hud-low 0.5s steps(2, jump-none) infinite alternate; }
 @keyframes hud-low { to { background: #ff2d3d; } }
+.hud-charge { height: 7px; margin-top: 3px; background: #0a0814b0; border-radius: 3px; overflow: hidden; }
+.hud-charge i { display: block; height: 100%; background: #a99bd6; transform-origin: left; }
+.hud-side:last-child .hud-charge i { transform-origin: right; }
+.hud-charge i.ready { background: var(--gold); animation: hud-ready 0.7s ease-in-out infinite alternate; }
+@keyframes hud-ready { to { background: #fff3c4; } }
 .hud-name { display: flex; align-items: center; gap: clamp(4px, 1.4cqw, 8px); margin-top: 4px; font-size: clamp(11px, 3.2cqw, 15px); line-height: 20px; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 .hud-side:last-child .hud-name { flex-direction: row-reverse; }
 .hud-pip { width: 13px; height: 13px; flex: none; border: 2px solid #fff; transform: rotate(45deg) scale(0.8); background: #0006; }
@@ -24,6 +29,9 @@
 .hud-call.pop { animation: hud-pop 0.22s ease-out; }
 .hud-call.ko { top: 44%; font-size: clamp(72px, 22cqw, 170px); }
 @keyframes hud-pop { from { transform: translateY(-50%) scale(1.7); opacity: 0; } }
+.hud-combo { position: absolute; left: 0; right: 0; top: 29%; text-align: center; font-size: clamp(26px, 5.4cqw, 48px); line-height: 1; font-weight: 900; font-style: italic; color: #ffb38f; text-shadow: 0 0.06em 0 #7a2410, 0 0.1em 0.3em #000; transform: translateY(-50%); }
+.hud-combo.poyraz { color: #8ff0dc; text-shadow: 0 0.06em 0 #0c5a4c, 0 0.1em 0.3em #000; }
+.hud-combo.pop { animation: hud-pop 0.16s ease-out; }
 .hud-curtain { position: absolute; inset: 0; background: #171326; opacity: 0; }
 
 .hud-menu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 12px; text-align: center; background: rgb(23 19 38 / 0.72); pointer-events: auto; }
@@ -34,6 +42,7 @@
 .hud-choices button.last { background: #d94a22; }
 .hud-choices button:hover { border-color: #fff; }
 .hud-choices button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.hud-menu .hud-tip { margin-top: 4px; font-size: 14px; color: #ffe2a0; }
 /* İki kişilik oyun klavye ister. */
 :root.touch .hud-choices .needs-keyboard { display: none; }
 @media (prefers-reduced-motion: reduce) { .hud * { animation: none !important; transition: none !important; } }

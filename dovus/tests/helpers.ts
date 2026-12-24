@@ -15,6 +15,10 @@ export function fightAt(distance: number): Fight {
   return fight;
 }
 
+/** `frames` kare oynatır. Vuruşta donulan kareler sayılmaz; saldırı süreleri onlardan etkilenmez. */
 export function run(fight: Fight, frames: number, a: Button[] = [], b: Button[] = []): void {
-  for (let i = 0; i < frames; i++) stepFight(fight, [press(...a), press(...b)]);
+  for (let i = 0; i < frames; i++) {
+    do stepFight(fight, [press(...a), press(...b)]);
+    while (fight.frozen);
+  }
 }

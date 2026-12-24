@@ -26,6 +26,9 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Hitbox ve hurtbox basit kutulardır. Fizik motoru kullanma.
 - Klavye, dokunmatik ve yapay zekâ aynı girdi sistemini kullanır. Dövüş mantığı
   girdinin nereden geldiğini bilmez.
+- Dövüş, olan biteni `fight.events` ile bildirir (vuruş, savrulma, düşme). Ses, kıvılcım ve titreme
+  yalnızca bunu dinler; dövüşü değiştirmez. Donma ise dövüşün parçasıdır (`fight.frozen`).
+- Sesler `public/sounds/` içindedir ve `sound/build.py` ile üretilir; WAV dosyalarını elle değiştirme.
 - Dövüşçü modelleri `public/models/` içindedir ve `blender/` betikleriyle üretilir. GLB
   dosyalarını elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
 - Telefon yetişemezse görüntü `src/render/quality.ts` ile kademe kademe sadeleşir; dövüş hızı değişmez.

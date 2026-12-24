@@ -22,7 +22,8 @@
     "loop": 0
   },
   "blockHit": {
-    "frames": 14
+    "frames": 14,
+    "snap": 2
   },
   "jump": {
     "frames": 42
@@ -41,11 +42,35 @@
       14
     ]
   },
+  "hook": {
+    "frames": 29,
+    "strike": [
+      6,
+      9
+    ]
+  },
+  "finisher": {
+    "frames": 38,
+    "strike": [
+      10,
+      14
+    ]
+  },
+  "special": {
+    "frames": 50,
+    "strike": [
+      18,
+      26
+    ]
+  },
   "hit": {
-    "frames": 24
+    "frames": 24,
+    "snap": 3
   },
   "knockdown": {
-    "frames": 45
+    "frames": 45,
+    "snap": 4,
+    "impact": 22
   },
   "win": {
     "frames": 86,

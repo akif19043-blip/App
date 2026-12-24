@@ -1,4 +1,4 @@
-import { AI, ATTACKS, BODY, FIGHTER, type AiConfig, type AttackId, type Difficulty } from './config';
+import { AI, ATTACKS, BODY, CHARACTERS, FIGHTER, type AiConfig, type AttackId, type Difficulty } from './config';
 import type { Fight } from './fight';
 import type { Fighter } from './fighter';
 import { NO_INPUT, type Button, type InputFrame, type InputSource } from './input';
@@ -7,7 +7,10 @@ import { NO_INPUT, type Button, type InputFrame, type InputSource } from './inpu
 type View = Pick<Fighter, 'x' | 'vx' | 'state' | 'attack' | 'stateFrame'>;
 
 /** Saldırının rahatça değdiği mesafe. Tam sınırdan vurmaya kalkan ıskalar. */
-const reach = (id: AttackId) => ATTACKS[id].box.to + BODY.halfWidth - 0.08;
+function reach(id: AttackId): number {
+  const { box, lunge, projectile } = ATTACKS[id];
+  return box.to + lunge + (projectile ? projectile.speed * projectile.frames : 0) + BODY.halfWidth - 0.08;
+}
 /** Vuruş menzilinin bu kadar dışındaki rakip bir iki adımda menzile girer. */
 const LUNGE = 0.45;
 const MEET = 0.7;
@@ -35,6 +38,8 @@ export class AiInput implements InputSource {
   private approaching = false;
   /** Yaklaşınca hemen vuracak mı? */
   private lunging = false;
+  /** Başladığı yumruğu, değerse komboya çevirecek mi? */
+  private combo = false;
   /** Rakibin son saniyelerde ne kadar çok saldırdığı, 0 ile 1 arası. */
   private pressure = 0;
 
@@ -87,7 +92,8 @@ export class AiInput implements InputSource {
 
   private decide(me: Fighter, seen: View, distance: number): void {
     const { guard, attack, advance, misjudge, reaction, hesitation } = this.config;
-    if (me.state === 'attack' || me.state === 'jump') return this.hold([], 3);
+    if (me.state === 'attack') return this.followUp(me);
+    if (me.state === 'jump') return this.hold([], 3);
     if (me.stun > 0) {
       // Vuruş değerken yapabileceği tek şey, sonrası için blokta kalmak.
       const block = me.state === 'block' || this.chance(guard);
@@ -129,7 +135,13 @@ export class AiInput implements InputSource {
       }
     }
 
+    if (this.brace(seen, gap)) return;
+
     if (gap > reach('kick')) {
+      const { special } = CHARACTERS[me.character];
+      if (me.specialWait === 0 && gap < reach(special) && this.chance(this.config.special)) {
+        return this.hold(['special'], 2);
+      }
       // Az sonra menzile girecek biri varsa üstüne yürümez, onu karşılar.
       if (gap < reach('kick') + LUNGE) {
         if (seen.state === 'walk' && this.chance(punish * 0.6)) return this.hold(['kick'], 2);
@@ -152,10 +164,29 @@ export class AiInput implements InputSource {
     this.hold(this.chance(0.25) ? ['down'] : [], this.pause());
   }
 
+  /** Uzaktan gelen özel harekete karşı, varana kadar blokta bekler. */
+  private brace(seen: View, gap: number): boolean {
+    if (seen.state !== 'attack' || !seen.attack || gap < reach('kick') || gap > reach(seen.attack)) return false;
+    if (!this.chance(this.config.guard)) return false;
+    const { startup, active, projectile } = ATTACKS[seen.attack];
+    const travel = projectile ? gap / projectile.speed : active;
+    const arrival = startup + travel - seen.stateFrame - this.config.reaction;
+    this.hold(['block'], Math.max(12, Math.ceil(arrival) + 6));
+    return true;
+  }
+
+  /** Kendi saldırısı sürerken: yumruk değdiyse kombonun sıradaki tuşuna basar. */
+  private followUp(me: Fighter): void {
+    const next = me.attack && ATTACKS[me.attack].next;
+    const press = this.combo && next && me.attackHasHit && me.queued.length === 0;
+    this.hold(press ? [next.button] : [], 2);
+  }
+
   /** Menzildeki saldırılardan birini yapar. Hızlı istenirse yumruk yetiyorsa onu seçer. */
   private strike(gap: number, choice: 'any' | 'fast'): boolean {
     const options = (['punch', 'kick'] as const).filter((id) => gap < reach(id));
     if (options.length === 0) return false;
+    this.combo = this.chance(this.config.combo);
     this.hold([options[choice === 'fast' ? 0 : this.between(0, options.length - 1)]], 2);
     return true;
   }

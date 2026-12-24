@@ -1,10 +1,13 @@
 import * as THREE from 'three';
+import { ATTACKS, IMPACT } from '../game/config';
 import type { Fight } from '../game/fight';
 import { createArena } from './arena';
 import { BoxView } from './boxView';
+import { Effects } from './effects';
 import { FighterView } from './fighterView';
 import type { FighterModel } from './models';
 import { QUALITY_LEVELS } from './quality';
+import { Shake } from './shake';
 
 const SKY = 0x171326;
 
@@ -15,8 +18,11 @@ export class Stage {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.1, 60);
   private readonly views: FighterView[];
+  private readonly effects = new Effects();
+  private readonly shake = new Shake(!matchMedia('(prefers-reduced-motion: reduce)').matches);
   private cameraX = 0;
   private cameraLift = 0;
+  private cameraZ = 0;
   private readonly sun = new THREE.DirectionalLight(0xfff1e2, 2.5);
   private quality = QUALITY_LEVELS[0];
 
@@ -43,7 +49,7 @@ export class Stage {
     this.scene.add(new THREE.HemisphereLight(0xdcdcf0, 0x6a5a5c, 1.6), sun, rim, createArena());
 
     this.views = fight.fighters.map((fighter, i) => new FighterView(fighter, models[i]));
-    this.scene.add(...this.views.map((view) => view.root), this.boxes.root);
+    this.scene.add(...this.views.map((view) => view.root), this.effects.root, this.boxes.root);
 
     parent.appendChild(this.renderer.domElement);
     this.setQuality(0);
@@ -63,11 +69,18 @@ export class Stage {
 
   /** Dövüşün her sabit adımından sonra çağrılır. */
   step(): void {
-    this.views.forEach((view, i) => view.step(this.fight.fighters[i]));
+    const { fighters, frozen, events } = this.fight;
+    this.views.forEach((view, i) => view.step(fighters[i], frozen));
+    this.effects.step(this.fight);
+    for (const event of events) {
+      if (event.type !== 'hit') continue;
+      this.shake.add(event.ko ? 1 : ATTACKS[event.attack].shake * (event.blocked ? IMPACT.blocked : 1));
+    }
   }
 
   draw(alpha: number, seconds: number): void {
     for (const view of this.views) view.draw(alpha);
+    this.effects.draw(this.fight, this.views.map((view) => view.fist), alpha, seconds);
     this.boxes.draw(this.fight);
     this.follow(seconds);
     this.renderer.render(this.scene, this.camera);
@@ -84,9 +97,13 @@ export class Stage {
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const neededWidth = Math.abs(a.x - b.x) / 2 + 1.2;
     const distance = Math.max(5 + height * 0.7, neededWidth / (halfHeight * this.camera.aspect));
-    const z = this.camera.position.z || distance;
-    this.camera.position.set(this.cameraX, 1.6 + this.cameraLift, z + (distance - z) * ease);
-    this.camera.lookAt(this.cameraX, 1.25 + this.cameraLift, 0);
+    const x = this.cameraX;
+    this.cameraZ += (distance - this.cameraZ) * (this.cameraZ ? ease : 1);
+    this.camera.position.set(x, 1.6 + this.cameraLift, this.cameraZ);
+    this.camera.lookAt(x, 1.25 + this.cameraLift, 0);
+    const shake = this.shake.next(seconds);
+    this.camera.position.x += shake.x;
+    this.camera.position.y += shake.y;
   }
 
   private resize(): void {

@@ -22,6 +22,8 @@ function part(parent: HTMLElement, className: string, button?: Button, text = ''
 /** Ekrandaki düğmeler. Dokunulan yeri tuşa çevirip `input` nesnesine yazar. */
 export class TouchControls {
   readonly input = new TouchInput();
+  private readonly special: HTMLElement;
+  private shownCharge = -1;
   private readonly buttons: HTMLElement[];
 
   constructor(parent: HTMLElement) {
@@ -33,6 +35,7 @@ export class TouchControls {
     const cluster = part(right, 'touch-attacks');
     const attacks = ATTACKS.map(([button, text]) => part(cluster, 'touch-button', button, text));
     this.buttons = [...directions, ...attacks];
+    this.special = attacks[ATTACKS.findIndex(([button]) => button === 'special')];
 
     this.listen(left, () => {
       const box = pad.getBoundingClientRect();
@@ -89,6 +92,15 @@ export class TouchControls {
     // Uzun basınca büyüteç ve menü açılmasın, çift dokununca sayfa yakınlaşmasın.
     zone.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
     zone.addEventListener('contextmenu', (event) => event.preventDefault());
+  }
+
+  /** Özel tuşunun dolduğu kısım, 0 ile 1 arası. */
+  showCharge(ratio: number): void {
+    const percent = Math.floor(ratio * 50) * 2;
+    if (percent === this.shownCharge) return;
+    this.shownCharge = percent;
+    this.special.style.setProperty('--charge', `${percent}%`);
+    this.special.classList.toggle('ready', percent === 100);
   }
 
   private light(): void {

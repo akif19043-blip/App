@@ -11,6 +11,9 @@ export type ClipName =
   | 'jump'
   | 'punch'
   | 'kick'
+  | 'hook'
+  | 'finisher'
+  | 'special'
   | 'hit'
   | 'knockdown'
   | 'win';
@@ -25,6 +28,10 @@ export interface ClipInfo {
   stride?: number;
   /** Vuruşun uzandığı ilk kare ve geri çekilmeye başladığı kare. */
   strike?: [number, number];
+  /** Darbenin en sert anı. Hareket buradan başlar ki donarken görünsün. */
+  snap?: number;
+  /** Sırtın yere değdiği kare. */
+  impact?: number;
 }
 
 export type ClipTable = Record<ClipName, ClipInfo>;
@@ -40,15 +47,25 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
   jump: 4,
   punch: 2,
   kick: 3,
+  hook: 2,
+  finisher: 3,
+  special: 4,
   hit: 2,
   knockdown: 3,
   win: 10,
 };
 
+/** Özel hareketin adı karaktere göre değişir, animasyonunun adı hep `special`. */
+function attackClip(f: Fighter): ClipName {
+  if (f.attack === null) return 'idle';
+  if (f.attack === 'ember' || f.attack === 'gale') return 'special';
+  return f.attack;
+}
+
 export function clipFor(f: Fighter): ClipName {
   switch (f.state) {
     case 'attack':
-      return f.attack ?? 'idle';
+      return attackClip(f);
     case 'walk':
       return f.vx * f.facing >= 0 ? 'walk' : 'back';
     case 'block':
@@ -114,10 +131,16 @@ export class ClipPlayer {
     const changed = next !== this.clip || restarted || struckAgain;
     this.age = changed ? 0 : this.age + 1;
     this.clip = next;
-    const time = this.advance(f, changed ? 0 : this.time);
+    const time = this.advance(f, changed ? (this.table[next].snap ?? 0) : this.time);
     this.previousTime = changed ? time : this.time;
     this.time = time;
     return changed;
+  }
+
+  /** Dövüş donmuşken çağrılır: hareket ilerlemez, yalnızca başlamış geçiş tamamlanır. */
+  hold(): void {
+    this.previousTime = this.time;
+    this.age++;
   }
 
   private advance(f: Fighter, time: number): number {
@@ -125,12 +148,18 @@ export class ClipPlayer {
     switch (this.clip) {
       case 'punch':
       case 'kick':
+      case 'hook':
+      case 'finisher':
+      case 'special':
         return attackClipTime(f, info);
       case 'jump':
         return jumpClipTime(f, info);
       case 'hit':
-      case 'blockHit':
-        return (1 - f.stun / Math.max(1, this.stunTotal)) * info.frames;
+      case 'blockHit': {
+        const done = 1 - f.stun / Math.max(1, this.stunTotal);
+        const snap = info.snap ?? 0;
+        return snap + done * (info.frames - snap);
+      }
       case 'walk':
       case 'back':
         return time + (Math.abs(f.vx) / (info.stride ?? 1)) * info.frames;

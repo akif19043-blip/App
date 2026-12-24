@@ -6,7 +6,7 @@ import { fightAt, run } from './helpers';
 
 const FULL = FIGHTER.maxHealth;
 const CLOSE = 0.9;
-const ids: AttackId[] = ['punch', 'kick'];
+const ids = ['punch', 'kick'] as const;
 const total = (id: AttackId) => ATTACKS[id].startup + ATTACKS[id].active + ATTACKS[id].recovery;
 
 describe.each(ids)('%s', (id) => {

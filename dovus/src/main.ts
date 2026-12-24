@@ -1,5 +1,8 @@
+import { cuesFor } from './audio/cues';
+import { SoundPlayer } from './audio/player';
 import { AiInput } from './game/ai';
 import { FixedClock } from './game/clock';
+import { SPECIAL } from './game/config';
 import { stepFight } from './game/fight';
 import { combine, NO_INPUT, type InputSource } from './game/input';
 import { createMatch, resetMatch, stepMatch } from './game/match';
@@ -18,6 +21,9 @@ async function start(): Promise<void> {
   const stage = new Stage(container, fight, models);
   const clock = new FixedClock();
   const quality = new QualityControl();
+  const sounds = new SoundPlayer();
+  // Oyun sesleri beklemez; ses yüklenemezse sessiz oynanır.
+  sounds.load().catch((error: unknown) => console.warn('Sesler yüklenemedi', error));
   const fps = new FpsMeter();
   const touch = new TouchControls(document.body);
   const keyboard2 = new KeyboardInput(window, PLAYER_2_KEYS);
@@ -58,9 +64,12 @@ async function start(): Promise<void> {
       if (playing) stepMatch(match, inputs);
       else stepFight(fight, [NO_INPUT, NO_INPUT]);
       stage.step();
+      hud.step(match);
+      if (playing) for (const cue of cuesFor(match)) sounds.play(cue);
     }
     stage.draw(clock.alpha, seconds);
     hud.update(match);
+    touch.showCharge(1 - fight.fighters[0].specialWait / SPECIAL.cooldown);
     const measured = fps.add(seconds);
     if (measured !== null) hud.showFps(measured);
     if (quality.add(seconds)) stage.setQuality(quality.level);

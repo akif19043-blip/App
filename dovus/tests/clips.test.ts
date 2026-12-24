@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ATTACKS, type AttackId } from '../src/game/config';
-import { BLEND_FRAMES, ClipPlayer, wrapClipTime, type ClipName, type ClipTable } from '../src/render/clips';
+import { ATTACKS, FIGHTER } from '../src/game/config';
+import { createFighter } from '../src/game/fighter';
+import { attackClipTime, BLEND_FRAMES, clipFor, ClipPlayer, wrapClipTime, type ClipName, type ClipTable } from '../src/render/clips';
 import { fightAt, run } from './helpers';
 
 const models = ['kor', 'poyraz'];
@@ -22,7 +23,7 @@ describe.each(models)('%s modeli', (model) => {
     expect(file(`${model}.glb`).length).toBeLessThan(2_500_000);
   });
 
-  it.each(['punch', 'kick'] as AttackId[])('%s tam ilk active karede uzanır, son karede biter', (id) => {
+  it.each(['punch', 'kick'] as const)('%s tam ilk active karede uzanır, son karede biter', (id) => {
     const info = table(model)[id];
     const fight = fightAt(4);
     const player = new ClipPlayer(table(model));
@@ -40,6 +41,33 @@ describe.each(models)('%s modeli', (model) => {
     run(fight, 1);
     player.step(fight.fighters[0]);
     expect(player.clip).toBe('idle');
+  });
+
+  it.each(['hook', 'finisher', model === 'kor' ? 'ember' : 'gale'] as const)('%s vururken uzanmış olur', (id) => {
+    const f = { ...createFighter(model === 'kor' ? 'kor' : 'poyraz', 0, 1), state: 'attack' as const, attack: id };
+    const info = table(model)[clipFor(f)];
+    const at = (stateFrame: number) => attackClipTime({ ...f, stateFrame }, info);
+    const { startup, active, recovery } = ATTACKS[id];
+    expect(at(0)).toBe(0);
+    expect(at(startup)).toBe(info.strike![0]);
+    expect(at(startup + active)).toBe(info.strike![1]);
+    expect(at(startup + active + recovery)).toBe(info.frames);
+  });
+
+  it('düşme sesi ve tozu sırt yere değince çıkar', () => {
+    const info = table(model).knockdown;
+    const player = new ClipPlayer(table(model));
+    const fight = fightAt(1);
+    const victim = fight.fighters[1];
+    victim.health = 1;
+    let landed = -1;
+    for (let i = 0; i < 80 && landed < 0; i++) {
+      run(fight, 1, i === 0 ? ['punch'] : []);
+      player.step(victim);
+      if (fight.events.some((event) => event.type === 'fall')) landed = player.time;
+    }
+    expect(landed).toBe(info.impact);
+    expect(FIGHTER.fallFrames).toBeLessThan(info.frames);
   });
 });
 

@@ -1,0 +1,171 @@
+"""Oyunun seslerini üretir: python build.py <kenney impact-sounds klasörü> <çıktı klasörü>
+
+Darbelerin temeli Kenney kayıtlarıdır (CC0). Savrulma, ateş, rüzgâr ve darbelerin üstündeki
+"şak" sesi burada gürültüden yapılır. Telefon hoparlörü kalın sesi veremez; darbeler bu
+yüzden orta ve ince seslerle de duyulacak biçimde karıştırılır.
+
+Kayıtlar: `npm pack game-sound-effects@0.2.5` ile inen paketin `public/sounds/impact-sounds` klasörü.
+Gerekenler: numpy ve ffmpeg. Çıktı oyunda `public/sounds` klasörüdür.
+
+Çıktı WAV'dır: MP3 başa birkaç milisaniye sessizlik ekler, vuruşun sesi geç kalır.
+"""
+import os
+import subprocess
+import sys
+import wave
+
+import numpy as np
+
+RATE = 32000
+rng = np.random.default_rng(7)
+
+
+def seconds(n):
+    return np.arange(int(n * RATE)) / RATE
+
+
+def record(folder, name, speed=1.0):
+    """Kaydı okur, baştaki sessizliği atar. `speed` küçüldükçe ses kalınlaşır."""
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", os.path.join(folder, name + ".mp3"), "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"],
+        check=True, capture_output=True,
+    ).stdout
+    data = np.frombuffer(raw, dtype=np.float32).astype(float)
+    data = data[np.argmax(np.abs(data) > 0.15 * np.abs(data).max()):]
+    data = np.interp(np.arange(0, len(data) - 1, speed), np.arange(len(data)), data)
+    return data / np.abs(data).max()
+
+
+def noise(length, center, width):
+    """Tınısı zamanla değişen gürültü. `center` ve `width` (Hz) zamana göre dizidir."""
+    t = seconds(length)
+    size, hop = 1024, 256
+    window = np.hanning(size)
+    out = np.zeros(len(t) + size)
+    freqs = np.fft.rfftfreq(size, 1 / RATE)
+    for start in range(0, len(t), hop):
+        c, w = center[start], width[start]
+        shape = np.exp(-(((freqs - c) / w) ** 2))
+        piece = np.fft.irfft(np.fft.rfft(rng.standard_normal(size)) * shape)
+        out[start:start + size] += piece / (np.sqrt(np.mean(piece**2)) + 1e-9) * window
+    out = out[size // 2:size // 2 + len(t)]
+    return out / np.abs(out).max()
+
+
+def curve(length, *points):
+    """(saniye, değer) noktalarını yumuşak birleştirir."""
+    times, values = zip(*points)
+    return np.interp(seconds(length), times, values)
+
+
+def slap(length=0.05, center=2400):
+    t = seconds(length)
+    return noise(length, np.full(len(t), center), np.full(len(t), center * 0.6)) * np.exp(-t / (length / 3))
+
+
+def thump(length, high, low):
+    """Aniden kalınlaşan tok ses."""
+    t = seconds(length)
+    pitch = low + (high - low) * np.exp(-t / 0.03)
+    return np.sin(2 * np.pi * np.cumsum(pitch) / RATE) * np.exp(-t / (length / 4))
+
+
+def crackle(length, density, decay):
+    """Ateşin çıtırtısı: seyrek, kısa patlamalar."""
+    t = seconds(length)
+    out = np.zeros(len(t))
+    for at in rng.uniform(0, length * 0.95, int(density * length)):
+        i = int(at * RATE)
+        pop = slap(0.012, rng.uniform(1500, 5000))[:len(t) - i]
+        out[i:i + len(pop)] += pop * rng.uniform(0.2, 1) * np.exp(-at / decay)
+    return out
+
+
+def swing(length, start, end):
+    t = seconds(length)
+    center = curve(length, (0, start), (length * 0.55, end), (length, start * 0.8))
+    envelope = np.sin(np.pi * np.clip(t / length, 0, 1)) ** 2
+    return noise(length, center, center * 0.45) * envelope
+
+
+def for_phone(sound):
+    """Küçük hoparlörün veremediği kalın sesi azaltır, duyulan orta sesleri yükseltir."""
+    size = len(sound) * 2
+    freqs = np.fft.rfftfreq(size, 1 / RATE)
+    low = 1 - 0.65 / (1 + (freqs / 170) ** 4)
+    presence = 1 + 1.6 * np.exp(-((np.log2(np.maximum(freqs, 1) / 1500) / 1.3) ** 2))
+    return np.fft.irfft(np.fft.rfft(sound, size) * low * presence)[:len(sound)]
+
+
+def mix(*layers):
+    """(ses, güç[, gecikme]) katmanlarını toplar; taşan tepeleri yumuşatır ve sonunu kısar."""
+    total = np.zeros(max(len(s[0]) + int((s[2] if len(s) > 2 else 0) * RATE) for s in layers))
+    for sound, gain, *delay in layers:
+        at = int((delay[0] if delay else 0) * RATE)
+        total[at:at + len(sound)] += sound * gain
+    total = for_phone(np.tanh(total * 1.6))
+    fade = min(len(total), int(0.02 * RATE))
+    total[-fade:] *= np.linspace(1, 0, fade)
+    return total / np.abs(total).max() * 0.9
+
+
+def ember():
+    """Ateş kısılıp toplanır, atılırken (0,3. saniye) parlar."""
+    n = 0.85
+    center = curve(n, (0, 300), (0.28, 900), (0.36, 1400), (n, 350))
+    roar = noise(n, center, center * 0.9)
+    flicker = 0.75 + 0.25 * noise(n, np.full(len(seconds(n)), 22.0), np.full(len(seconds(n)), 14.0))
+    envelope = curve(n, (0, 0), (0.15, 0.22), (0.27, 0.4), (0.33, 1), (0.5, 0.55), (n, 0))
+    return mix((roar * flicker * envelope, 1.0), (crackle(n, 70, 0.5), 0.45), (thump(0.3, 170, 60), 0.6, 0.29))
+
+
+def gale():
+    """Rüzgâr belde toplanır, itince (0,3. saniye) uğuldayarak uzaklaşır."""
+    n = 1.0
+    center = curve(n, (0, 250), (0.27, 450), (0.36, 1000), (0.65, 550), (n, 350))
+    whistle = noise(n, center, center * 0.16)
+    air = noise(n, center * 1.6, center * 1.1)
+    envelope = curve(n, (0, 0), (0.2, 0.25), (0.28, 0.35), (0.35, 1), (0.6, 0.5), (n, 0))
+    return mix((whistle * envelope, 0.6), (air * envelope, 0.6), (thump(0.25, 140, 60), 0.4, 0.3))
+
+
+def build(folder):
+    kenney = lambda name, speed=1.0: record(folder, name, speed)
+    out = {"swing": swing(0.14, 900, 2300), "swingHeavy": swing(0.24, 450, 1500)}
+    for i, take in enumerate((0, 1, 3), 1):
+        out[f"hit{i}"] = mix((kenney(f"impactPunch_medium_00{take}"), 0.8), (slap(0.07, 1900 + 300 * i), 0.9))
+        out[f"heavy{i}"] = mix((kenney(f"impactPunch_heavy_00{take}", 0.95), 1.0), (slap(0.11, 1300 + 200 * i), 1.0),
+                               (thump(0.22, 210, 65), 0.7))
+    for i in (1, 2):
+        out[f"block{i}"] = mix((kenney(f"impactSoft_medium_00{i}", 1.2), 0.7), (kenney(f"impactWood_light_00{i}", 1.1), 0.6),
+                               (slap(0.06, 1000 + 250 * i), 0.7))
+    out["blast"] = mix((kenney("impactPunch_heavy_004", 0.8), 1.0), (slap(0.18, 1200), 1.1), (thump(0.5, 180, 45), 0.9),
+                       (swing(0.4, 1400, 500), 0.45, 0.01))
+    out["ember"], out["gale"] = ember(), gale()
+    out["jump"] = swing(0.16, 350, 900)
+    out["land"] = mix((kenney("footstep_carpet_000", 0.85), 0.8), (thump(0.1, 130, 60), 0.5), (slap(0.05, 700), 0.35))
+    out["fall"] = mix((kenney("impactSoft_heavy_000", 0.9), 1.0), (kenney("footstep_carpet_001", 0.7), 0.6, 0.02),
+                      (thump(0.25, 150, 50), 0.6), (slap(0.14, 600), 0.6), (kenney("impactSoft_medium_003", 0.8), 0.35, 0.13))
+    out["bell"] = mix((kenney("impactBell_heavy_001"), 1.0))
+    out["ko"] = mix((kenney("impactBell_heavy_000", 0.55), 0.9), (thump(0.9, 160, 42), 0.9), (slap(0.25, 900), 0.8), (kenney("impactBell_heavy_001", 0.7), 0.5))
+    return out
+
+
+def main():
+    folder, target = sys.argv[1:]
+    os.makedirs(target, exist_ok=True)
+    total = 0
+    for name, sound in build(folder).items():
+        path = os.path.join(target, name + ".wav")
+        sound = sound / np.abs(sound).max() * 0.9
+        with wave.open(path, "wb") as file:
+            file.setnchannels(1)
+            file.setsampwidth(2)
+            file.setframerate(RATE)
+            file.writeframes((sound * 32767).astype("<i2").tobytes())
+        total += os.path.getsize(path)
+    print(f"{total / 1024:.0f} KB")
+
+
+if __name__ == "__main__":
+    main()

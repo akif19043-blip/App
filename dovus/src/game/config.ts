@@ -4,7 +4,8 @@
  * Süreler kare (1/60 sn), uzunluklar metre, hızlar metre/kare cinsindendir.
  */
 
-export type AttackId = 'punch' | 'kick';
+export type AttackId = 'punch' | 'kick' | 'hook' | 'finisher' | 'ember' | 'gale';
+export type CharacterId = 'kor' | 'poyraz';
 
 export interface AttackConfig {
   /** Vuruş çıkmadan önceki hazırlık. */
@@ -22,6 +23,16 @@ export interface AttackConfig {
   blockStun: number;
   /** Hitbox: karakterin ortasından ileriye ve yerden yukarıya. */
   box: { from: number; to: number; bottom: number; top: number };
+  /** İleri atılma mesafesi. Hazırlığın yarısında başlar; değince veya vuruş bitince durur. */
+  lunge: number;
+  /** Değince oyunun donduğu süre. */
+  freeze: number;
+  /** Değince ekranın titreme gücü, 0 ile 1 arası. */
+  shake: number;
+  /** Kombo: bu saldırı değdiyse ve tuşa basıldıysa kalan süre beklenmeden bu saldırı başlar. */
+  next?: { button: 'punch' | 'kick'; attack: AttackId };
+  /** Eliyle vurmak yerine ileri giden bir şey fırlatır. Yüksekliği `box` belirler. */
+  projectile?: { speed: number; frames: number; halfWidth: number };
 }
 
 export const ATTACKS: Record<AttackId, AttackConfig> = {
@@ -35,6 +46,10 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     hitStun: 15,
     blockStun: 10,
     box: { from: 0.2, to: 1.0, bottom: 1.2, top: 1.5 },
+    lunge: 0,
+    freeze: 4,
+    shake: 0.25,
+    next: { button: 'punch', attack: 'hook' },
   },
   // Yavaş ama güçlü ve uzun. Eğilen rakibe de değer.
   kick: {
@@ -46,7 +61,85 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     hitStun: 24,
     blockStun: 14,
     box: { from: 0.2, to: 1.15, bottom: 0.7, top: 1.05 },
+    lunge: 0,
+    freeze: 7,
+    shake: 0.45,
   },
+  // Kombonun ikinci vuruşu: diğer elle kroşe. Yalnızca yumruk değince çıkar.
+  hook: {
+    startup: 6,
+    active: 3,
+    recovery: 20,
+    damage: 6,
+    pushback: 0.25,
+    hitStun: 18,
+    blockStun: 13,
+    box: { from: 0.2, to: 1.1, bottom: 1.15, top: 1.55 },
+    lunge: 0.35,
+    freeze: 5,
+    shake: 0.35,
+    next: { button: 'kick', attack: 'finisher' },
+  },
+  // Kombonun son vuruşu: yüksek döner tekme. Bloklanırsa vuran uzun süre açık kalır.
+  finisher: {
+    startup: 10,
+    active: 4,
+    recovery: 24,
+    damage: 11,
+    pushback: 1.3,
+    hitStun: 30,
+    blockStun: 14,
+    box: { from: 0.2, to: 1.25, bottom: 0.9, top: 1.65 },
+    lunge: 0.45,
+    freeze: 10,
+    shake: 0.8,
+  },
+  // Kor'un özel hareketi: yanan yumrukla uzaktan atılır.
+  ember: {
+    startup: 18,
+    active: 8,
+    recovery: 24,
+    damage: 15,
+    pushback: 1.4,
+    hitStun: 32,
+    blockStun: 16,
+    box: { from: 0.2, to: 1.0, bottom: 0.8, top: 1.45 },
+    lunge: 2.1,
+    freeze: 12,
+    shake: 1,
+  },
+  // Poyraz'ın özel hareketi: iki avcuyla rüzgâr dalgası fırlatır. Üstünden zıplanabilir.
+  gale: {
+    startup: 18,
+    active: 8,
+    recovery: 22,
+    damage: 13,
+    pushback: 1.6,
+    hitStun: 30,
+    blockStun: 16,
+    box: { from: 0.2, to: 0.9, bottom: 0.35, top: 1.4 },
+    lunge: 0,
+    freeze: 9,
+    shake: 0.8,
+    projectile: { speed: 0.1, frames: 60, halfWidth: 0.28 },
+  },
+};
+
+export const CHARACTERS: Record<CharacterId, { special: AttackId }> = {
+  kor: { special: 'ember' },
+  poyraz: { special: 'gale' },
+};
+
+export const SPECIAL = {
+  /** Özel hareketin yeniden dolma süresi. Raunt başında da boştur. */
+  cooldown: 420,
+};
+
+export const IMPACT = {
+  /** Bloklanan vuruşta donma ve titremenin oranı. */
+  blocked: 0.5,
+  /** Raundu bitiren vuruşta oyunun donduğu süre. */
+  koFreeze: 24,
 };
 
 export const BLOCK = {
@@ -65,6 +158,8 @@ export const FIGHTER = {
   gravity: 0.0087,
   /** Geri itme hızının her karede korunan kısmı. */
   pushFriction: 0.8,
+  /** Canı biten karakterin sırtının yere değdiği kare. Yere düşme animasyonuyla aynıdır. */
+  fallFrames: 17,
 };
 
 /** Hurtbox ölçüleri. Karakterlerin birbirini itmesi de aynı kutuyla hesaplanır. */
@@ -115,6 +210,10 @@ export interface AiConfig {
   punish: number;
   /** Uzaktayken yaklaşma: */
   advance: number;
+  /** Değen yumruğu komboya çevirme: */
+  combo: number;
+  /** Dolunca ve menzildeyken özel hareket yapma: */
+  special: number;
 }
 
 export const AI: Record<Difficulty, AiConfig> = {
@@ -127,6 +226,8 @@ export const AI: Record<Difficulty, AiConfig> = {
     guard: 0.25,
     punish: 0.2,
     advance: 0.6,
+    combo: 0.1,
+    special: 0.15,
   },
   medium: {
     reaction: 23,
@@ -137,6 +238,8 @@ export const AI: Record<Difficulty, AiConfig> = {
     guard: 0.6,
     punish: 0.8,
     advance: 0.65,
+    combo: 0.2,
+    special: 0.2,
   },
   hard: {
     reaction: 18,
@@ -147,5 +250,7 @@ export const AI: Record<Difficulty, AiConfig> = {
     guard: 0.76,
     punish: 1,
     advance: 0.75,
+    combo: 0.85,
+    special: 0.6,
   },
 };

@@ -11,7 +11,6 @@ export interface InputFrame {
   punch: boolean;
   kick: boolean;
   block: boolean;
-  /** Özel hareket. Dövüş mantığı Aşama 5'e kadar bunu yok sayar. */
   special: boolean;
 }
 

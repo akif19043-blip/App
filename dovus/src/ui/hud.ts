@@ -1,4 +1,4 @@
-import { FIGHTER, MATCH, type Difficulty } from '../game/config';
+import { FIGHTER, MATCH, SPECIAL, type Difficulty } from '../game/config';
 import { matchWinner, type Match } from '../game/match';
 import { announcement, curtain, NAMES, secondsLeft } from './announce';
 import './hud.css';
@@ -14,6 +14,8 @@ const RIVALS: [Rival, string][] = [
 ];
 const LOW_HEALTH = 0.25;
 const LOW_SECONDS = 10;
+/** "3 vuruş!" yazısının süresi (kare). */
+const COMBO_FRAMES = 55;
 
 function add<K extends keyof HTMLElementTagNameMap>(
   parent: HTMLElement,
@@ -35,7 +37,9 @@ class Side {
   private readonly left: HTMLElement;
   private readonly label: HTMLElement;
   private readonly pips: HTMLElement[];
+  private readonly charge: HTMLElement;
   private shown = '';
+  private shownCharge = -1;
 
   constructor(parent: HTMLElement, name: string) {
     const side = add(parent, 'div', 'hud-side');
@@ -43,6 +47,7 @@ class Side {
     this.bar.setAttribute('role', 'img');
     this.lost = add(this.bar, 'i', 'lost');
     this.left = add(this.bar, 'i', 'left');
+    this.charge = add(add(side, 'div', 'hud-charge'), 'i');
     const row = add(side, 'div', 'hud-name');
     this.label = add(row, 'span', '', name);
     this.pips = Array.from({ length: MATCH.winsNeeded }, () => add(row, 'i', 'hud-pip'));
@@ -50,6 +55,15 @@ class Side {
 
   rename(text: string): void {
     this.label.textContent = text;
+  }
+
+  /** Özel hareketin dolduğu kısım, 0 ile 1 arası. */
+  updateCharge(ratio: number): void {
+    const percent = Math.floor(ratio * 50) * 2;
+    if (percent === this.shownCharge) return;
+    this.shownCharge = percent;
+    this.charge.style.transform = `scaleX(${percent / 100})`;
+    this.charge.classList.toggle('ready', percent === 100);
   }
 
   update(health: number, wins: number): void {
@@ -81,6 +95,8 @@ export class Hud {
   private shownSeconds = -1;
   private shownCurtain = -1;
   private readonly fps: HTMLElement;
+  private readonly combo: HTMLElement;
+  private comboFrames = 0;
 
   constructor(
     private readonly parent: HTMLElement,
@@ -97,10 +113,14 @@ export class Hud {
     this.call = add(this.root, 'div', 'hud-call');
     this.call.setAttribute('role', 'status');
 
+    this.combo = add(this.root, 'div', 'hud-combo');
+    this.combo.hidden = true;
+
     this.menu = add(this.root, 'div', 'hud-menu');
     this.title = add(this.menu, 'h1');
     this.note = add(this.menu, 'p');
     const choices = add(this.menu, 'div', 'hud-choices');
+    add(this.menu, 'p', 'hud-tip', 'Kombo: yumruk, yumruk, tekme. İnce çubuk sarı olunca Özel hazır.');
     for (const [rival, text] of RIVALS) {
       const button = add(choices, 'button', rival === 'human' ? 'needs-keyboard' : '', text);
       button.type = 'button';
@@ -136,10 +156,31 @@ export class Hud {
     this.fps.textContent = `${fps} FPS`;
   }
 
+  /** Dövüşün her adımından sonra çağrılır. */
+  step({ fight, phase }: Match): void {
+    for (const event of fight.events) {
+      if (event.type !== 'hit' || event.combo < 2) continue;
+      this.combo.textContent = `${event.combo} vuruş!`;
+      this.combo.classList.toggle('poyraz', event.fighter === 0);
+      this.combo.classList.remove('pop');
+      this.combo.hidden = false;
+      void this.combo.offsetWidth; // Animasyon baştan başlasın.
+      this.combo.classList.add('pop');
+      this.comboFrames = COMBO_FRAMES;
+    }
+    if (this.comboFrames > 0 && (--this.comboFrames === 0 || phase !== 'fight')) {
+      this.comboFrames = 0;
+      this.combo.hidden = true;
+    }
+  }
+
   /** Her çizimde çağrılır. */
   update(match: Match): void {
     const menuOpen = !this.menu.hidden;
-    match.fight.fighters.forEach((f, i) => this.sides[i].update(f.health, match.wins[i]));
+    match.fight.fighters.forEach((f, i) => {
+      this.sides[i].update(f.health, match.wins[i]);
+      this.sides[i].updateCharge(1 - f.specialWait / SPECIAL.cooldown);
+    });
 
     const seconds = secondsLeft(match);
     if (seconds !== this.shownSeconds) {

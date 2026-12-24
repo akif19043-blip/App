@@ -1,10 +1,46 @@
-import { ARENA, BODY } from './config';
-import { hitbox, hurtbox, overlaps } from './boxes';
-import { createFighter, stepFighter, takeHit, type Fighter } from './fighter';
+import { ARENA, ATTACKS, BODY, FIGHTER, IMPACT, type AttackId } from './config';
+import { contact, hitbox, hurtbox, overlaps, type Box } from './boxes';
+import { createFighter, listen, stepFighter, takeHit, type Fighter } from './fighter';
 import { NO_INPUT, type InputFrame } from './input';
+
+/** Bu adımda olanlar. Çizim ve ses bunları izler, dövüş mantığı kullanmaz. */
+export type FightEvent =
+  | { type: 'attack'; fighter: 0 | 1; attack: AttackId }
+  | {
+      type: 'hit';
+      /** Vurulan. */
+      fighter: 0 | 1;
+      attack: AttackId;
+      blocked: boolean;
+      /** Raundu bitirdi mi? */
+      ko: boolean;
+      /** Kombonun kaçıncı vuruşu? Bloklanınca 0. */
+      combo: number;
+      /** İtildiği yön. */
+      direction: 1 | -1;
+      x: number;
+      y: number;
+    }
+  | { type: 'jump' | 'land' | 'fall'; fighter: 0 | 1 };
+
+/** Fırlatılmış, ileri giden saldırı. */
+export interface Projectile {
+  owner: 0 | 1;
+  attack: AttackId;
+  x: number;
+  direction: 1 | -1;
+  frame: number;
+}
 
 export interface Fight {
   fighters: [Fighter, Fighter];
+  projectiles: Projectile[];
+  /** Vuruşun etkisi için dövüşün duracağı kare sayısı. */
+  freeze: number;
+  /** Bu adım donma yüzünden hiçbir şey kımıldamadan geçti. */
+  frozen: boolean;
+  /** Yalnızca son adımda olanlar. */
+  events: FightEvent[];
   /** Dövüş bitti; artık girdi alınmaz ve vuruşlar değmez. */
   over: boolean;
   /** Kazananın sırası. Dövüş sürerken veya berabere bitince boştur. */
@@ -13,7 +49,11 @@ export interface Fight {
 
 export function createFight(): Fight {
   return {
-    fighters: [createFighter(-ARENA.startX, 1), createFighter(ARENA.startX, -1)],
+    fighters: [createFighter('kor', -ARENA.startX, 1), createFighter('poyraz', ARENA.startX, -1)],
+    projectiles: [],
+    freeze: 0,
+    frozen: false,
+    events: [],
     over: false,
     winner: null,
   };
@@ -50,31 +90,99 @@ function separate(a: Fighter, b: Fighter): void {
   }
 }
 
-function lands(attacker: Fighter, defender: Fighter): boolean {
-  if (attacker.attackHasHit) return false;
-  const attackBox = hitbox(attacker);
-  const targetBox = hurtbox(defender);
-  return attackBox !== null && targetBox !== null && overlaps(attackBox, targetBox);
+export function projectileBox(p: Projectile): Box {
+  const { box, projectile } = ATTACKS[p.attack];
+  const half = projectile!.halfWidth;
+  return { minX: p.x - half, maxX: p.x + half, minY: box.bottom, maxY: box.top };
+}
+
+/** Fırlatma karesine gelen saldırıyı havaya salar. */
+function launch(fight: Fight, owner: 0 | 1): void {
+  const f = fight.fighters[owner];
+  if (f.attack === null) return;
+  const { projectile, startup, box } = ATTACKS[f.attack];
+  if (!projectile || f.stateFrame !== startup) return;
+  const { attack, facing: direction } = f;
+  fight.projectiles.push({ owner, attack, x: f.x + direction * box.to, direction, frame: 0 });
+}
+
+function fly(p: Projectile): boolean {
+  const { speed, frames } = ATTACKS[p.attack].projectile!;
+  p.x += p.direction * speed;
+  p.frame++;
+  return p.frame < frames && Math.abs(p.x) < ARENA.halfWidth + BODY.halfWidth;
+}
+
+interface Strike {
+  target: 0 | 1;
+  attack: AttackId;
+  direction: 1 | -1;
+  point: { x: number; y: number };
+}
+
+/** Bu karede değen bütün vuruşlar. Uygulanmadan önce toplanır; iki taraf aynı karede vurabilir. */
+function findStrikes(fight: Fight): Strike[] {
+  const strikes: Strike[] = [];
+  for (const target of [1, 0] as const) {
+    const attacker = fight.fighters[target === 1 ? 0 : 1];
+    const body = hurtbox(fight.fighters[target]);
+    if (!body) continue;
+    const fist = attacker.attackHasHit ? null : hitbox(attacker);
+    if (attacker.attack && fist && overlaps(fist, body)) {
+      attacker.attackHasHit = true;
+      const { attack, facing: direction } = attacker;
+      strikes.push({ target, attack, direction, point: contact(fist, body) });
+    }
+    fight.projectiles = fight.projectiles.filter((p) => {
+      const box = projectileBox(p);
+      if (p.owner === target || !overlaps(box, body)) return true;
+      strikes.push({ target, attack: p.attack, direction: p.direction, point: contact(box, body) });
+      return false;
+    });
+  }
+  return strikes;
+}
+
+function apply(fight: Fight, { target, attack, direction, point }: Strike): void {
+  const victim = fight.fighters[target];
+  const blocked = takeHit(victim, attack, direction);
+  const ko = victim.health === 0;
+  const { freeze } = ATTACKS[attack];
+  const pause = ko ? IMPACT.koFreeze : Math.round(freeze * (blocked ? IMPACT.blocked : 1));
+  fight.freeze = Math.max(fight.freeze, pause);
+  const combo = victim.hitsTaken;
+  fight.events.push({ type: 'hit', fighter: target, attack, blocked, ko, combo, direction, ...point });
 }
 
 /** Dövüşü bir kare (1/60 sn) ilerletir. */
 export function stepFight(fight: Fight, inputs: readonly [InputFrame, InputFrame]): void {
-  const [a, b] = fight.fighters;
+  const { fighters, events } = fight;
+  events.length = 0;
+  fight.frozen = fight.freeze > 0;
+  if (fight.frozen) {
+    fight.freeze--;
+    fighters.forEach((f, i) => listen(f, inputs[i]));
+    return;
+  }
 
-  stepFighter(a, { input: fight.over ? NO_INPUT : inputs[0], opponent: b, hasWon: fight.winner === 0 });
-  stepFighter(b, { input: fight.over ? NO_INPUT : inputs[1], opponent: a, hasWon: fight.winner === 1 });
-  separate(a, b);
+  for (const i of [0, 1] as const) {
+    const f = fighters[i];
+    const wasInAir = f.y > 0;
+    const input = fight.over ? NO_INPUT : inputs[i];
+    stepFighter(f, { input, opponent: fighters[1 - i], hasWon: fight.winner === i });
+    if (f.state === 'attack' && f.attack && f.stateFrame === 0) {
+      events.push({ type: 'attack', fighter: i, attack: f.attack });
+    }
+    if (f.state === 'jump' && f.stateFrame === 0) events.push({ type: 'jump', fighter: i });
+    if (wasInAir && f.y === 0) events.push({ type: 'land', fighter: i });
+    if (f.state === 'knockdown' && f.stateFrame === FIGHTER.fallFrames) events.push({ type: 'fall', fighter: i });
+  }
+  separate(fighters[0], fighters[1]);
+  fight.projectiles = fight.projectiles.filter(fly);
   if (fight.over) return;
 
-  // İki vuruş da uygulanmadan önce hesaplanır; aynı karede ikisi de değebilir.
-  const attackA = lands(a, b) ? a.attack : null;
-  const attackB = lands(b, a) ? b.attack : null;
-  if (attackA) a.attackHasHit = true;
-  if (attackB) b.attackHasHit = true;
-  const directionA = a.facing;
-  const directionB = b.facing;
-  if (attackA) takeHit(b, attackA, directionA);
-  if (attackB) takeHit(a, attackB, directionB);
-
-  if (a.health === 0 || b.health === 0) endFight(fight);
+  launch(fight, 0);
+  launch(fight, 1);
+  for (const strike of findStrikes(fight)) apply(fight, strike);
+  if (fighters.some((f) => f.health === 0)) endFight(fight);
 }
