@@ -93,15 +93,21 @@ const VERI = (() => {
   /* g: düşman gücü katı */
   const BOLUM = [
     { d: 0, g: 1.4, dalga: [[J, J], [J, M]] }, { d: 0, g: 2.3, dalga: [[J, B], [M, J, B]] }, { d: 0, g: 3.4, dalga: [[Y, J], [B, B, M], [Y, M, B]] }, { d: 0, g: 4.7, dalga: [[M, M, B], [Y, Y], [Y, J, J, B]] }, { d: 0, g: 6.2, dalga: [[J, J, J], ['kaptan']] },
-    { d: 1, g: 6.0, dalga: [[KJ, KJ], [KM, KB, KJ]] }, { d: 1, g: 6.7, dalga: [[KB, KB, KM], [G, KJ], [KM, KM, KB]] }, { d: 1, g: 7.0, dalga: [[KJ, KM, KB], [G, KB, KB], [G, KM, KJ]] }, { d: 1, g: 7.1, dalga: [[G, KJ, KJ], [KM, KM, KB, KB], [G, G, KB]] }, { d: 1, g: 7.2, dalga: [[KJ, KM, KB], ['titan']] },
-    { d: 2, g: 7.9, dalga: [[GJ, GJ, N], [T, N, GJ]] }, { d: 2, g: 8.1, dalga: [[N, N, GJ], [T, GB, GB], [GJ, GJ, N, GB]] }, { d: 2, g: 8.1, dalga: [[T, GJ, N], [N, N, GB, GB], [T, T, N]] }, { d: 2, g: 8.3, dalga: [[T, T], [GJ, GJ, GJ, N], [T, GJ, GB, N]] }, { d: 2, g: 8.2, dalga: [[T, N, GB], ['ejder']] },
-    { d: 3, g: 9.0, dalga: [[LJ, LJ, K], [LY, K, LJ]] }, { d: 3, g: 9.3, dalga: [[LJ, LY, K], [LG, K, K], [LY, LY, LJ]] }, { d: 3, g: 9.4, dalga: [[LG, LJ, K], [LY, LY, K, K], [LG, LG]] }, { d: 3, g: 9.4, dalga: [[LG, LY, K], [LJ, LJ, LJ, K], [LG, LG, K, K]] }, { d: 3, g: 9.2, dalga: [[LG, LY, K], ['magma']] },
-    { d: 4, g: 10.2, dalga: [[BJ, BJ, BB], [P, P, P]] }, { d: 4, g: 10.4, dalga: [[P, BJ, BB], [BG, BB, BB], [P, P, BJ, BB]] }, { d: 4, g: 10.3, dalga: [[BG, P, BB], [P, P, P, P], [BG, BG, BB]] }, { d: 4, g: 10.7, dalga: [[BG, BG], [BJ, BJ, BB, BB], [BG, P, P, BB]] }, { d: 4, g: 10.6, dalga: [[BG, P, BB], ['yeti']] },
-    { d: 5, g: 11.8, dalga: [[GM, GM, NB], [S, HY, GM]] }, { d: 5, g: 11.9, dalga: [[S, NB, NB], [GM, GM, HY, HY], [S, S]] }, { d: 5, g: 11.9, dalga: [[S, GM, HY], [S, HY, HY, NB], [S, S, NB]] }, { d: 5, g: 12.1, dalga: [[S, S, HY], [GM, GM, NB, NB], [S, S, HY, HY]] }, { d: 5, g: 12.0, dalga: [[S, S, HY], ['kral']] },
+    { d: 1, g: 6.3, dalga: [[KJ, KJ], [KM, KB, KJ]] }, { d: 1, g: 7.1, dalga: [[KB, KB, KM], [G, KJ], [KM, KM, KB]] }, { d: 1, g: 7.4, dalga: [[KJ, KM, KB], [G, KB, KB], [G, KM, KJ]] }, { d: 1, g: 7.5, dalga: [[G, KJ, KJ], [KM, KM, KB, KB], [G, G, KB]] }, { d: 1, g: 7.8, dalga: [[KJ, KM, KB], ['titan']] },
+    { d: 2, g: 8.6, dalga: [[GJ, GJ, N], [T, N, GJ]] }, { d: 2, g: 8.7, dalga: [[N, N, GJ], [T, GB, GB], [GJ, GJ, N, GB]] }, { d: 2, g: 8.8, dalga: [[T, GJ, N], [N, N, GB, GB], [T, T, N]] }, { d: 2, g: 9.1, dalga: [[T, T], [GJ, GJ, GJ, N], [T, GJ, GB, N]] }, { d: 2, g: 9.0, dalga: [[T, N, GB], ['ejder']] },
+    { d: 3, g: 10.0, dalga: [[LJ, LJ, K], [LY, K, LJ]] }, { d: 3, g: 10.3, dalga: [[LJ, LY, K], [LG, K, K], [LY, LY, LJ]] }, { d: 3, g: 10.3, dalga: [[LG, LJ, K], [LY, LY, K, K], [LG, LG]] }, { d: 3, g: 10.3, dalga: [[LG, LY, K], [LJ, LJ, LJ, K], [LG, LG, K, K]] }, { d: 3, g: 10.2, dalga: [[LG, LY, K], ['magma']] },
+    { d: 4, g: 11.5, dalga: [[BJ, BJ, BB], [P, P, P]] }, { d: 4, g: 11.4, dalga: [[P, BJ, BB], [BG, BB, BB], [P, P, BJ, BB]] }, { d: 4, g: 11.3, dalga: [[BG, P, BB], [P, P, P, P], [BG, BG, BB]] }, { d: 4, g: 11.9, dalga: [[BG, BG], [BJ, BJ, BB, BB], [BG, P, P, BB]] }, { d: 4, g: 11.9, dalga: [[BG, P, BB], ['yeti']] },
+    { d: 5, g: 13.2, dalga: [[GM, GM, NB], [S, HY, GM]] }, { d: 5, g: 13.2, dalga: [[S, NB, NB], [GM, GM, HY, HY], [S, S]] }, { d: 5, g: 13.1, dalga: [[S, GM, HY], [S, HY, HY, NB], [S, S, NB]] }, { d: 5, g: 13.2, dalga: [[S, S, HY], [GM, GM, NB, NB], [S, S, HY, HY]] }, { d: 5, g: 13.2, dalga: [[S, S, HY], ['kral']] },
   ];
+  /* Zor mod: aynı 30 bölüm bir kez daha (BOLUM'da 31-60). Düşman çok güçlüdür, her dünyanın kendi kuralı vardır (v kuralın değeri, bossta yarısı) ve boss iki yardımcıyla gelir. */
+  const NORMAL = BOLUM.length, KURAL = [
+    { k: 'hizli', v: .3, ad: 'Swift', ikon: 'cizme', acik: 'Enemies attack 30% faster.', ipucu: 'They are fast! Freeze, stun or blind them to win time.' }, { k: 'kalkanli', v: .35, ad: 'Shielded', ikon: 'kalkan', acik: 'Enemies start with a shield.', ipucu: 'Fusions break those shields quickly.' }, { k: 'ofke', v: .25, ad: 'Revenge', ikon: 'kilic', acik: 'When one falls, the others hit 25% harder.', ipucu: 'Use powers that hit every enemy, so they fall together.' },
+    { k: 'yakan', v: .15, ad: 'Burning', ikon: 'ates', acik: 'Enemy hits set your heroes on fire.', ipucu: 'A healer or a shield helps against the fire.' }, { k: 'iyilesen', v: .02, ad: 'Healing', ikon: 'kalp', acik: 'Enemies keep healing. Freeze or stun them!', ipucu: 'Frozen or stunned enemies do not heal.' }, { k: 'dirilen', v: .4, ad: 'Undead', ikon: 'kafa', acik: 'Enemies get back up once.', ipucu: 'Save a power for the moment they get back up.' },
+  ], ZOR = [40, 31, 26, 23.2, 20.5, 29, 24.5, 21.8, 21, 19.8, 26.5, 23.2, 21.2, 21.6, 16.5, 26.3, 22.2, 19.2, 18.9, 17.3, 26.2, 23.2, 20.6, 22.6, 18.8, 23.2, 20.4, 18.8, 17.9, 17.2];
+  BOLUM.push(...BOLUM.map((b, i) => ({ d: b.d, g: ZOR[i], zor: true, kural: KURAL[b.d], dalga: b.dalga.map(L => { const w = DUNYA[b.d]; return L[0] === w.boss ? [w.dus[0], w.dus[1], w.boss] : L; }) })));
   const AYAR = {
     basla: { elmas: 200, altin: 100, takim: ['can', 'mert'] }, cekme: 100, yeniPay: .35, takimPay: .5, surum: 2, hediye: 300, enCok: { lv: 30, yil: 6 },
-    lvBedel: lv => Math.round(28 * Math.pow(lv, 1.32)), odul: (n, ilk, yil) => ({ altin: Math.round((55 + n * 28) * (ilk ? 1.6 : 1)), elmas: (ilk ? 60 : 0) + (yil === 3 ? 5 : 0) }), fuzyonOdul: 30, 
+    lvBedel: lv => Math.round(28 * Math.pow(lv, 1.32)), odul: (n, ilk, yil) => ({ altin: Math.round((55 + n * 28) * (ilk ? 1.6 : 1)), elmas: (ilk ? n > NORMAL ? 100 : 60 : 0) + (yil === 3 ? 5 : 0) }), fuzyonOdul: 30, 
     /* Mega Fusion. ac: bu kadar bölüm geçilince açılır, dol: göstergeyi dolduran puan (füzyon 1, Perfect füzyon 2), odul: her yeni Mega için elmas */
     mega: { ac: 5, dol: 4, odul: 50 }, sandik: { dk: 3, enFazlaSaat: 8 },
     /* Aynı bölümde üst üste yenilene yardım: her yenilgide takımın vuruşu ve canı biraz artar, kazanınca sıfırlanır */
@@ -121,6 +127,6 @@ const VERI = (() => {
   };
   /* birles: iki elementte füzyonu, üç elementte Mega'yı verir */
   const ciftId = (...e) => e.sort().join('+'), birles = (...e) => FUZYON[ciftId(...e)] || MEGA[ciftId(...e)] || null;
-  return { ELEMENT, NADIR, KADRO, FUZYON, MEGA, BONUS, DUSMAN, DUNYA, BOLUM, AYAR, bul: id => KADRO.find(h => h.id === id), birles, ciftId };
+  return { ELEMENT, NADIR, KADRO, FUZYON, MEGA, BONUS, DUSMAN, DUNYA, BOLUM, NORMAL, KURAL, AYAR, bolumAd: i => i < NORMAL ? `Stage ${i + 1}` : `Hard ${i - NORMAL + 1}`, bul: id => KADRO.find(h => h.id === id), birles, ciftId };
 })();
 if (typeof module !== 'undefined') module.exports = VERI;
