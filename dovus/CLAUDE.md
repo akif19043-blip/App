@@ -24,4 +24,8 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Hitbox ve hurtbox basit kutulardır. Fizik motoru kullanma.
 - Klavye, dokunmatik ve yapay zekâ aynı girdi sistemini kullanır. Dövüş mantığı
   girdinin nereden geldiğini bilmez.
+- Dövüşçü modelleri `public/models/` içindedir ve `blender/` betikleriyle üretilir. GLB
+  dosyalarını elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
+- Dışarıdan alınan her şeyin kaynağı ve lisansı `CREDITS.md` dosyasına yazılır. Depo herkese
+  açık; dosyayı paylaşmaya izin vermeyen kaynakları ekleme.
 - Hedef: telefonda, yatay ekranda 60 FPS.

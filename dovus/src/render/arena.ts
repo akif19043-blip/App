@@ -17,6 +17,7 @@ export function createArena(): THREE.Group {
     new THREE.MeshLambertMaterial({ color: 0x5b4f78 }),
   );
   platform.position.y = -0.1;
+  platform.receiveShadow = true;
 
   // Zemindeki çizgiler yürürken hareketi belli eder.
   const lineMaterial = new THREE.MeshBasicMaterial({ color: 0x75679a });

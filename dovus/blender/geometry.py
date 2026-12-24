@@ -1,0 +1,209 @@
+"""Vücuttan parça kesme, kıyafet şişirme ve saç yapma yardımcıları."""
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+
+def smoothstep(a, b, x):
+    t = np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def bump(x, center, width):
+    return np.exp(-(((np.asarray(x, dtype=float) - center) / width) ** 2))
+
+
+class Noise:
+    """Tekrarlanabilir 3B gürültü (yaklaşık -1..1)."""
+
+    def __init__(self, seed):
+        rng = np.random.default_rng(seed)
+        self.table = rng.uniform(-1, 1, (32, 32, 32))
+
+    def __call__(self, p, scale=1.0, octaves=1):
+        p = np.asarray(p, dtype=float) * scale
+        total, amplitude, norm = 0.0, 1.0, 0.0
+        for _ in range(octaves):
+            total = total + self._sample(p) * amplitude
+            norm += amplitude
+            amplitude *= 0.5
+            p = p * 2.03 + 7.1
+        return total / norm
+
+    def _sample(self, p):
+        base = np.floor(p).astype(int)
+        f = p - base
+        f = f * f * f * (f * (f * 6 - 15) + 10)
+        out = 0.0
+        for dx in (0, 1):
+            for dy in (0, 1):
+                for dz in (0, 1):
+                    w = (f[..., 0] if dx else 1 - f[..., 0]) * (f[..., 1] if dy else 1 - f[..., 1])
+                    w = w * (f[..., 2] if dz else 1 - f[..., 2])
+                    i = (base + [dx, dy, dz]) & 31
+                    out = out + w * self.table[i[..., 0], i[..., 1], i[..., 2]]
+        return out
+
+
+class Piece:
+    """Tek bir parça (ten, pantolon, kuşak...). Ağırlık ve UV'yi korur."""
+
+    def __init__(self, bones, region):
+        self.bm = bmesh.new()
+        self.bones = bones
+        self.region = region
+        self.uv = self.bm.loops.layers.uv.new("UVMap")
+        self.source_uv = self.bm.loops.layers.uv.new("SourceUV")
+        self.deform = self.bm.verts.layers.deform.verify()
+
+    @classmethod
+    def from_human(cls, human, points, weights, groups, bones, region, keep=None):
+        piece = cls(bones, region)
+        bm, made = piece.bm, {}
+        faces = [f for g in groups for f in human.groups[g]]
+        if keep is not None:
+            faces = [f for f in faces if keep[f[0]].all()]
+        for face, uvs in faces:
+            for v in face:
+                if v not in made:
+                    made[v] = bm.verts.new(points[v])
+                    for bone in np.nonzero(weights[v])[0]:
+                        made[v][piece.deform][int(bone)] = float(weights[v, bone])
+            f = bm.faces.new([made[v] for v in face])
+            f.smooth = True
+            for loop, t in zip(f.loops, uvs):
+                loop[piece.uv].uv = human.uvs[t]
+                loop[piece.source_uv].uv = human.uvs[t]
+        bm.normal_update()
+        return piece
+
+    @property
+    def points(self):
+        return np.array([v.co for v in self.bm.verts]).reshape(-1, 3)
+
+    @points.setter
+    def points(self, values):
+        for v, co in zip(self.bm.verts, values):
+            v.co = co
+        self.bm.normal_update()
+
+    @property
+    def normals(self):
+        return np.array([v.normal for v in self.bm.verts]).reshape(-1, 3)
+
+    def cut(self, origin, normal, where=lambda p: True):
+        """Düzlemin `normal` tarafında kalanı temiz bir kenarla keser."""
+        faces = [f for f in self.bm.faces if where(f.calc_center_median())]
+        verts = {v for f in faces for v in f.verts}
+        edges = {e for f in faces for e in f.edges}
+        bmesh.ops.bisect_plane(
+            self.bm, geom=[*verts, *edges, *faces], plane_co=Vector(origin),
+            plane_no=Vector(normal), clear_outer=True, dist=1e-5)
+        self.bm.normal_update()
+        return self
+
+    def smooth(self, times, factor=0.5):
+        inner = [v for v in self.bm.verts if not v.is_boundary]
+        for _ in range(times):
+            bmesh.ops.smooth_vert(self.bm, verts=inner, factor=factor,
+                                  use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        self.bm.normal_update()
+        return self
+
+    def subdivide(self):
+        bmesh.ops.subdivide_edges(self.bm, edges=list(self.bm.edges), cuts=1,
+                                  use_grid_fill=True, smooth=0.6)
+        self.bm.normal_update()
+        return self
+
+    def inflate(self, amount):
+        """Yüzeyi dışa kaydırır; `amount` konumlardan metre döndürür."""
+        p = self.points
+        self.points = p + self.normals * np.asarray(amount(p)).reshape(-1, 1)
+        return self
+
+    def rim(self, depth=0.012):
+        """Açık kenarları içe kıvırır; kumaş kâğıt gibi ince görünmesin."""
+        edges = [e for e in self.bm.edges if e.is_boundary]
+        around = {v: v.normal.copy() for e in edges for v in e.verts}
+        made = bmesh.ops.extrude_edge_only(self.bm, edges=edges)["geom"]
+        new = [g for g in made if isinstance(g, bmesh.types.BMVert)]
+        for v in new:
+            source = min((e.other_vert(v) for e in v.link_edges), key=lambda o: (o.co - v.co).length)
+            v.co -= around.get(source, v.normal) * depth
+        for f in (g for g in made if isinstance(g, bmesh.types.BMFace)):
+            f.smooth = True
+            # Kıvrım kendi komşusunun rengini alsın.
+            for loop in f.loops:
+                for layer in (self.uv, self.source_uv):
+                    twin = next((o for o in loop.vert.link_loops if o.face not in made), None)
+                    if twin:
+                        loop[layer].uv = twin[layer].uv
+        self.bm.normal_update()
+        return self
+
+    def add_strip(self, rings, weights, closed=True, uv_origin=(0, 0), uv_scale=0.25):
+        """Halkalardan yüzey örer. rings: (R, N, 3), weights: (R, N, B) veya (B,)."""
+        rings = np.asarray(rings)
+        r, n = rings.shape[:2]
+        weights = np.broadcast_to(weights, (r, n, len(self.bones)))
+        grid = []
+        for i in range(r):
+            row = []
+            for j in range(n):
+                v = self.bm.verts.new(rings[i, j])
+                for bone in np.nonzero(weights[i, j] > 1e-3)[0]:
+                    v[self.deform][int(bone)] = float(weights[i, j, bone])
+                row.append(v)
+            grid.append(row)
+        faces = []
+        for i in range(r - 1):
+            for j in range(n if closed else n - 1):
+                k = (j + 1) % n
+                f = self.bm.faces.new((grid[i][j], grid[i][k], grid[i + 1][k], grid[i + 1][j]))
+                faces.append(f)
+                f.smooth = True
+                for loop, (a, b) in zip(f.loops, ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))):
+                    uv = (uv_origin[0] + b / n * uv_scale, uv_origin[1] + a / max(r - 1, 1) * uv_scale)
+                    loop[self.uv].uv = loop[self.source_uv].uv = uv
+        # Yüzler dışa bakmalı; halkaların sırası her parçada aynı değil.
+        middle = rings.mean(axis=1)
+        facing = 0.0
+        for f, i in zip(faces, np.repeat(np.arange(r - 1), len(faces) // (r - 1))):
+            f.normal_update()
+            facing += f.normal.dot(Vector(np.array(f.calc_center_median()) - (middle[i] + middle[i + 1]) / 2))
+        if facing < 0:
+            bmesh.ops.reverse_faces(self.bm, faces=faces)
+        self.bm.normal_update()
+        return grid
+
+    def surface(self):
+        self.bm.faces.ensure_lookup_table()
+        return BVHTree.FromBMesh(self.bm)
+
+    def to_object(self, name, triangles=None):
+        for f in self.bm.faces:
+            f.material_index = self.region
+        mesh = bpy.data.meshes.new(name)
+        self.bm.to_mesh(mesh)
+        self.bm.free()
+        # Bölge numarası, birleştirmede kaybolmasın diye geçici malzemelerle taşınır.
+        for i in range(self.region + 1):
+            label = f"region{i}"
+            mesh.materials.append(bpy.data.materials.get(label) or bpy.data.materials.new(label))
+        obj = bpy.data.objects.new(name, mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        for bone in self.bones:
+            obj.vertex_groups.new(name=bone)
+        count = sum(len(p.vertices) - 2 for p in mesh.polygons)
+        if triangles and count > triangles:
+            modifier = obj.modifiers.new("Decimate", "DECIMATE")
+            modifier.ratio = triangles / count
+            modifier.use_collapse_triangulate = True
+            graph = bpy.context.evaluated_depsgraph_get()
+            reduced = bpy.data.meshes.new_from_object(obj.evaluated_get(graph))
+            obj.modifiers.clear()
+            obj.data = reduced
+        return obj

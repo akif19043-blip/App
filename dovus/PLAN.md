@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1 yapıldı, kullanıcının oynayıp onaylaması bekleniyor. Aşama 2'ye başlanmadı.
+**Şu anki durum:** Kullanıcı kutular yerine gerçek insan görüntüsü istedi. Bu yüzden Aşama 4 öne alındı ve yapıldı. Aşama 1 ile Aşama 4'ün oynanıp onaylanması bekleniyor. Aşama 2'ye başlanmadı.
 
 ## Oyun
 
@@ -17,7 +17,7 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 1 | Kutu karakterler, hareket, yumruk, tekme, blok | İki karakter dövüşebiliyor | Yapıldı, oynama onayı bekliyor |
 | 2 | Can barı, raunt, süre, rakip | Baştan sona maç oynanıyor | Bekliyor |
 | 3 | Dokunmatik tuşlar, telefon testi | Telefonda akıcı çalışıyor | Bekliyor |
-| 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Bekliyor |
+| 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Yapıldı (öne alındı), oynama onayı bekliyor |
 | 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Bekliyor |
 | 6 | Menü, karakter seçimi, Android | Uygulama telefona kuruluyor | Bekliyor |
 
@@ -61,9 +61,15 @@ Saldırılar yalnızca ayakta yapılır; zıplarken ve eğilirken saldırı yok.
 
 ## Aşama 4: Modeller
 
-- [ ] Mixamo karakter, animasyon ve indirme ayarları listesi (dosyaları kullanıcı indirir, beklenir)
-- [ ] GLB'ye çevirme ve telefon için küçültme
-- [ ] Animasyonları saldırı sürelerine uydurma
+Mixamo kullanılmadı. İki dövüşçü, serbest (CC0) insan verisinden bu proje için yapıldı.
+Böylece kullanıcının dosya indirmesi gerekmedi ve karakterler özgün kaldı.
+Kaynaklar `CREDITS.md`, üretim adımları `blender/README.md` dosyasında.
+
+- [x] İki özgün dövüşçü: Kor (turuncu) ve Poyraz (yeşil)
+- [x] Her durum için animasyon: bekleme, yürüme, zıplama, eğilme, yumruk, tekme, blok, darbe, yere düşme, kazanma
+- [x] GLB dosyaları telefon için küçük: her dövüşçü yaklaşık 1,4 MB
+- [x] Animasyonlar saldırı sürelerine uyuyor; süre `config.ts` içinde değişirse animasyon da uyar
+- [ ] Gerçek telefonda akıcılık ölçümü (Aşama 3 ile birlikte)
 
 ## Aşama 5: His
 

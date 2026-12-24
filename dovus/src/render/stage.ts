@@ -3,12 +3,9 @@ import type { Fight } from '../game/fight';
 import { createArena } from './arena';
 import { BoxView } from './boxView';
 import { FighterView } from './fighterView';
+import type { FighterModel } from './models';
 
 const SKY = 0x171326;
-const COLORS = [
-  { outfit: 0xd9542b, accent: 0xffc94d, skin: 0xe0a878 },
-  { outfit: 0x1f8f8a, accent: 0xc7f05a, skin: 0x9a6a48 },
-];
 
 /** Dövüşü ekrana çizer. Dövüş durumunu yalnızca okur. */
 export class Stage {
@@ -20,15 +17,30 @@ export class Stage {
   private cameraX = 0;
   private cameraLift = 0;
 
-  constructor(parent: HTMLElement, private readonly fight: Fight) {
+  constructor(
+    parent: HTMLElement,
+    private readonly fight: Fight,
+    models: [FighterModel, FighterModel],
+  ) {
     this.scene.background = new THREE.Color(SKY);
     this.scene.fog = new THREE.Fog(SKY, 11, 26);
 
-    const sun = new THREE.DirectionalLight(0xfff0dd, 2.6);
-    sun.position.set(3, 6, 5);
-    this.scene.add(new THREE.HemisphereLight(0xb9b4ff, 0x4a3550, 1.8), sun, createArena());
+    this.renderer.shadowMap.enabled = true;
 
-    this.views = fight.fighters.map((fighter, i) => new FighterView(fighter, COLORS[i]));
+    const sun = new THREE.DirectionalLight(0xfff1e2, 2.5);
+    sun.position.set(1.5, 6.5, 6);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.02;
+    const area = sun.shadow.camera;
+    [area.left, area.right, area.top, area.bottom, area.near, area.far] = [-6.5, 6.5, 4, -3, 1, 16];
+    // Arkadan vuran ışık karakterleri koyu zeminden ayırır.
+    const rim = new THREE.DirectionalLight(0x9db4ff, 1.4);
+    rim.position.set(-3, 4, -6);
+    this.scene.add(new THREE.HemisphereLight(0xdcdcf0, 0x6a5a5c, 1.6), sun, rim, createArena());
+
+    this.views = fight.fighters.map((fighter, i) => new FighterView(fighter, models[i]));
     this.scene.add(...this.views.map((view) => view.root), this.boxes.root);
 
     parent.appendChild(this.renderer.domElement);
@@ -58,10 +70,10 @@ export class Stage {
 
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const neededWidth = Math.abs(a.x - b.x) / 2 + 1.2;
-    const distance = Math.max(6 + height * 0.5, neededWidth / (halfHeight * this.camera.aspect));
+    const distance = Math.max(5 + height * 0.7, neededWidth / (halfHeight * this.camera.aspect));
     const z = this.camera.position.z || distance;
-    this.camera.position.set(this.cameraX, 1.8 + this.cameraLift, z + (distance - z) * ease);
-    this.camera.lookAt(this.cameraX, 1.4 + this.cameraLift, 0);
+    this.camera.position.set(this.cameraX, 1.6 + this.cameraLift, z + (distance - z) * ease);
+    this.camera.lookAt(this.cameraX, 1.25 + this.cameraLift, 0);
   }
 
   private resize(): void {

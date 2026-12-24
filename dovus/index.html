@@ -7,9 +7,12 @@
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #171326; }
       canvas { display: block; }
+      #message { position: fixed; inset: 0; display: grid; place-items: center; color: #d8d2ea; font: 18px system-ui, sans-serif; }
+      #message:empty { display: none; }
     </style>
   </head>
   <body>
+    <div id="message">Yükleniyor…</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
