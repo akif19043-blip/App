@@ -350,6 +350,19 @@ local function isabet(S, F, atk)
 			x.kalkan = max(x.kalkan, round(u.enk * g.kalkan))
 		end
 	end
+	if g.kendi and u.hp > 0 then
+		iyiles(S, u, g.kendi)
+	end
+	if g.dirilt then
+		for _, x in S.b do
+			if x.taraf == 0 and x.hp <= 0 then
+				x.hp = round(x.enk * g.dirilt)
+				x.hal, x.ht, x.say, x.en, x.kalkan = "dur", 0, 0.8, ENERJI.basla, 0
+				ev(S, "diril", { kime = x.id, d = x.hp })
+				break
+			end
+		end
+	end
 	if g.tahrik then
 		S.tahrik = { id = u.id, t = g.tahrik }
 	end

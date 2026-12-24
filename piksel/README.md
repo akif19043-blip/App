@@ -2,7 +2,7 @@
 
 Piksel kahramanlarla takım savaşı. Kahramanlar kendileri dövüşür; oyuncu güçleri seçer.
 Farklı elementten iki güç **arka arkaya** kullanılırsa birleşir (15 birleşim). Oyun yazıları İngilizce, ekran yatay.
-6 dünya, 30 bölüm, 6 boss var. 10. bölümden sonra bitmeyen mod (Endless Tower) açılır; sayıları `veri.js` içindeki `AYAR.kule`.
+16 kahraman, 6 dünya, 30 bölüm, 6 boss var. 10. bölümden sonra bitmeyen mod (Endless Tower) açılır; sayıları `veri.js` içindeki `AYAR.kule`.
 Bu tarayıcı sürümü fikri denemek içindir; asıl hedef Roblox. Gerçek para yok.
 
 ## Dosyalar
@@ -28,6 +28,7 @@ Roblox Studio içinde henüz denenmedi. Ekran, kayıt ve çok oyunculu kısım d
 1. `gorunus.js` içine görünüşünü yaz (saç, yüz, kıyafet, silah türü).
 2. `veri.js` içindeki `KADRO` listesine elementini, canını ve gücünü ekle.
 3. Gücün özel hareketi olacaksa `oyun.js` içindeki `durum` ve `gucFx` bölümlerine ekle.
+Geniş silahlıysa `oyun.js` başındaki `IRI` listesine de ekle; `AYAR.surum` bir artarsa eski kayıtlar hediye elmas alır (yazısı `oyun.js` sonunda).
 Birleşimler elemente bağlı olduğu için yeni kahraman var olan 15 birleşimi kendiliğinden kullanır.
 
 ## Takvim
