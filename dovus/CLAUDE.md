@@ -1,0 +1,27 @@
+# Dövüş oyunu kuralları
+
+Kullanıcıyla basit Türkçe konuş. Yapılacaklar ve durum `PLAN.md` dosyasında.
+
+Bu oyun `dovus/` klasöründe yaşar. Deponun geri kalanı ayrı bir oyundur (Dörtyol).
+Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
+
+## Çalışma şekli
+
+- Aşamaları sırayla yap. Bir aşama bitince `PLAN.md` dosyasını güncelle ve dur.
+- Hata bildirilince önce sebebini bul ve söyle, sonra düzelt. Başka şeyi değiştirme.
+- Karakterler, isimler ve logo özgün olacak. Başka oyunlardan alma.
+
+## Teknik kurallar
+
+- Vite + TypeScript + Three.js.
+- Dövüş mantığı saniyede 60 sabit adımla çalışır ve çizimden ayrıdır. Mantık kodu
+  Three.js veya DOM kullanmaz; böylece testler tarayıcısız çalışır.
+- Süreler saniye değil kare (1/60 sn) olarak yazılır.
+- Karakterler state machine kullanır: idle, walk, jump, crouch, attack, block, hit,
+  knockdown, win.
+- Her saldırının startup, active, recovery, hasar ve geri itme değerleri tek bir ayar
+  dosyasında durur. Bu sayıları başka yere yazma.
+- Hitbox ve hurtbox basit kutulardır. Fizik motoru kullanma.
+- Klavye, dokunmatik ve yapay zekâ aynı girdi sistemini kullanır. Dövüş mantığı
+  girdinin nereden geldiğini bilmez.
+- Hedef: telefonda, yatay ekranda 60 FPS.
