@@ -22,11 +22,17 @@ const Ikon = (() => {
     ses: c => { c.poli([1, 5], [4, 5], [7.4, 1.4], [7.4, 12.6], [4, 9], [1, 9]); c.bas('#fff4de', { g: 1 }); c.kol(10, 4.4, 11, 7, .8).kol(11, 7, 10, 9.6, .8); c.bas('#58b8f5', { g: 1 }); }, muzik: c => { c.poli([5, 2], [12.6, .6], [12.6, 3.4], [5, 4.8]).poli([5, 2], [6.6, 2], [6.6, 11], [5, 11]).poli([11, 1], [12.6, 1], [12.6, 9.4], [11, 9.4]).elips(4.4, 11, 2.6, 2).elips(10.4, 9.6, 2.6, 2); c.bas('#ffc93c', { g: 1 }); },
     tik: c => { c.poli([1, 7], [3.4, 4.8], [6, 7.6], [11.4, 1.6], [13.6, 3.8], [6, 12]); c.bas('#3fd394', { g: 1 }); }, ok: c => { c.poli([4, 1], [12, 7], [4, 13]); c.bas('#fff4de', { g: 2 }); },
   };
+  /* Savaşta can çubuğunun yanında duran 9x9 element işaretleri. 1 ana, 2 açık, 3 koyu renk */
+  const UFAK = {
+    ates: '....1.......11.......111.....1121.1..11221.1..1122211..1222221..1223221...11111..', buz: '....2.....2..2..2...2.2.2.....222...222212222...222.....2.2.2...2..2..2.....2....', simsek: '....222.....222.....222.....2222222.....222.....222.....222......22.......2......',
+    toprak: '.............1.......121.....11221....112211..1113211..1113321.111133211111111111', ruzgar: '...111.....1...1........1..1111111...........11111111.........1.....1..1......11.', golge: '...111.....11.......11.......11.......11.......111....1..111111....1111..........',
+  };
+  const ufak = el => { const k = 'u' + el; if (!b[k]) { const c = document.createElement('canvas'), e = VERI.ELEMENT[el], R = { 1: e.renk, 2: e.acik, 3: e.koyu }; c.width = c.height = 11; const q = c.getContext('2d'); for (const d of [1, 0]) for (let i = 0; i < 81; i++) { const h = UFAK[el][i]; if (h === '.') continue; q.fillStyle = d ? '#1a1228' : R[h]; const X = 1 + i % 9, Y = 1 + (i / 9 | 0); if (d) q.fillRect(X - 1, Y - 1, 3, 3); else q.fillRect(X, Y, 1, 1); } b[k] = c; } return b[k]; };
   const url = (ad) => { if (!b[ad]) { const c = T.Tuval(16, 16, 1, 1); C[ad](c); c.cizgi(); b[ad] = c.resim().toDataURL(); } return b[ad]; };
   const img = (ad, w = 24, alt = '') => `<img class="ik" src="${url(ad)}" width="${w}" height="${w}" alt="${alt}">`;
   /* Kesilmiş portre: kafa ve omuz */
   const kirp = (t, x, y, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(t, -Math.round(x), -Math.round(y)); return c; };
   const portre = id => { const k = 'p' + id; if (!b[k]) { const G = GORUNUS[id], S = G.boy > 1.05 ? 1.7 : 2, t = T.kare(G, 'dur', 0, S), kx = id === 'nil' ? 9 : 3, ky = id === 'nil' ? -40 : G.boy > 1.05 ? -54 : -48; b[k] = kirp(t, t.ox + kx * S - 26, t.oy + ky * S - 26, 52, 52).toDataURL(); } return b[k]; };
   const boy = (G, S = 2, an = 'dur', i = 0) => { const k = `b${G.id}${S}${an}${i}`; if (!b[k]) { const t = T.kare(G, an, i, S), d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data; let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; for (let j = 0; j < t.height; j++) for (let q = 0; q < t.width; q++) if (d[(j * t.width + q) * 4 + 3]) { x0 = Math.min(x0, q); x1 = Math.max(x1, q); y0 = Math.min(y0, j); y1 = Math.max(y1, j); } b[k] = kirp(t, x0, y0, x1 - x0 + 1, y1 - y0 + 1); } return b[k]; };
-  return { url, img, portre, boy };
+  return { url, img, ufak, portre, boy };
 })();

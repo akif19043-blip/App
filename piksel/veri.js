@@ -45,22 +45,23 @@ const VERI = (() => {
     F('golge', 'toprak', 'Night Spikes', 'Stone spikes burst out of the shadows.', { fx: 'diken', kat: 3.3 }),
     F('golge', 'ruzgar', 'Soul Drain', 'Steals life from every enemy for your team.', { fx: 'emme', kat: 2.4, iyi: .3 }),
   ]);
+  /* zaaf: bu elementten gelen her vuruş AYAR.zaaf katı acıtır */
   const DUSMAN = {
-    jole: { ad: 'Gloop', hp: 250, atk: 26, def: 5, hiz: 2.3 }, yengec: { ad: 'Snipclaw', hp: 330, atk: 32, def: 25, hiz: 2.5 }, yarasa: { ad: 'Flitter', hp: 190, atk: 30, def: 0, hiz: 1.8, uzak: true, ucar: true }, mantar: { ad: 'Capling', hp: 270, atk: 30, def: 8, hiz: 2.2 },
-    kjole: { ad: 'Shardgloop', hp: 300, atk: 32, def: 12, hiz: 2.3 }, kyarasa: { ad: 'Echo Bat', hp: 220, atk: 35, def: 0, hiz: 1.7, uzak: true, ucar: true }, kmantar: { ad: 'Gleamcap', hp: 310, atk: 34, def: 12, hiz: 2.1 }, golem: { ad: 'Craglet', hp: 520, atk: 42, def: 45, hiz: 2.9 },
-    kaptan: { ad: 'Captain Claw', boss: true, hp: 2300, atk: 46, def: 25, hiz: 2.3, guc: { ad: 'Tidal Slam', kat: 1.7, bekle: 9, sarj: 2.4, fx: 'dalga' } },
-    titan: { ad: 'Crystal Titan', boss: true, hp: 3000, atk: 52, def: 40, hiz: 2.5, guc: { ad: 'Crystal Quake', kat: 1.8, bekle: 9, sarj: 2.4, fx: 'kristal' } },
+    jole: { ad: 'Gloop', zaaf: 'ruzgar', hp: 250, atk: 26, def: 5, hiz: 2.3 }, yengec: { ad: 'Snipclaw', zaaf: 'simsek', hp: 330, atk: 32, def: 25, hiz: 2.5 }, yarasa: { ad: 'Flitter', zaaf: 'toprak', hp: 190, atk: 30, def: 0, hiz: 1.8, uzak: true, ucar: true }, mantar: { ad: 'Capling', zaaf: 'ates', hp: 270, atk: 30, def: 8, hiz: 2.2 },
+    kjole: { ad: 'Shardgloop', zaaf: 'ruzgar', hp: 300, atk: 32, def: 12, hiz: 2.3 }, kyarasa: { ad: 'Echo Bat', zaaf: 'toprak', hp: 220, atk: 35, def: 0, hiz: 1.7, uzak: true, ucar: true }, kmantar: { ad: 'Gleamcap', zaaf: 'ates', hp: 310, atk: 34, def: 12, hiz: 2.1 }, golem: { ad: 'Craglet', zaaf: 'buz', hp: 520, atk: 42, def: 45, hiz: 2.9 },
+    kaptan: { ad: 'Captain Claw', zaaf: 'simsek', boss: true, hp: 2300, atk: 46, def: 25, hiz: 2.3, guc: { ad: 'Tidal Slam', kat: 1.7, bekle: 9, sarj: 2.4, fx: 'dalga' } },
+    titan: { ad: 'Crystal Titan', zaaf: 'toprak', boss: true, hp: 3000, atk: 52, def: 40, hiz: 2.5, guc: { ad: 'Crystal Quake', kat: 1.8, bekle: 9, sarj: 2.4, fx: 'kristal' } },
   };
-  Object.assign(DUSMAN, { gjole: { ad: 'Sungloop', hp: 330, atk: 34, def: 15, hiz: 2.2 }, gyarasa: { ad: 'Dawn Bat', hp: 240, atk: 38, def: 0, hiz: 1.65, uzak: true, ucar: true }, bulut: { ad: 'Nimbo', hp: 290, atk: 36, def: 5, hiz: 1.9, uzak: true, ucar: true }, totem: { ad: 'Old Guard', hp: 560, atk: 45, def: 50, hiz: 2.8 },
-    ejder: { ad: 'Tempest Wyrm', boss: true, hp: 3500, atk: 56, def: 40, hiz: 2.3, guc: { ad: 'Thunder Roar', kat: 1.8, bekle: 8.5, sarj: 2.4, fx: 'yildirim' } } });
+  Object.assign(DUSMAN, { gjole: { ad: 'Sungloop', zaaf: 'golge', hp: 330, atk: 34, def: 15, hiz: 2.2 }, gyarasa: { ad: 'Dawn Bat', zaaf: 'toprak', hp: 240, atk: 38, def: 0, hiz: 1.65, uzak: true, ucar: true }, bulut: { ad: 'Nimbo', zaaf: 'ruzgar', hp: 290, atk: 36, def: 5, hiz: 1.9, uzak: true, ucar: true }, totem: { ad: 'Old Guard', zaaf: 'golge', hp: 560, atk: 45, def: 50, hiz: 2.8 },
+    ejder: { ad: 'Tempest Wyrm', zaaf: 'golge', boss: true, hp: 3500, atk: 56, def: 40, hiz: 2.3, guc: { ad: 'Thunder Roar', kat: 1.8, bekle: 8.5, sarj: 2.4, fx: 'yildirim' } } });
   /* Lava Forge, Frost Peak, Shadow Castle. Boss güçlerinin ek etkisi: yan (yakar), don (dondurur), em (kendini iyileştirir) */
   Object.assign(DUSMAN, {
-    ljole: { ad: 'Cindergloop', hp: 350, atk: 36, def: 15, hiz: 2.2 }, kor: { ad: 'Emberling', hp: 270, atk: 40, def: 0, hiz: 1.8, uzak: true }, lyengec: { ad: 'Magma Claw', hp: 430, atk: 40, def: 35, hiz: 2.4 }, lgolem: { ad: 'Scorchlet', hp: 600, atk: 46, def: 50, hiz: 2.8 },
-    magma: { ad: 'Magma Brute', boss: true, hp: 3800, atk: 58, def: 40, hiz: 2.4, guc: { ad: 'Lava Rain', kat: 1.5, bekle: 8.5, sarj: 2.4, fx: 'lav', yan: [.22, 4] } },
-    bjole: { ad: 'Frostgloop', hp: 370, atk: 37, def: 18, hiz: 2.2 }, penguen: { ad: 'Waddle', hp: 400, atk: 42, def: 15, hiz: 1.9 }, byarasa: { ad: 'Snow Bat', hp: 270, atk: 42, def: 0, hiz: 1.65, uzak: true, ucar: true }, bgolem: { ad: 'Glacielet', hp: 640, atk: 47, def: 55, hiz: 2.8 },
-    yeti: { ad: 'Frost Yeti', boss: true, hp: 4100, atk: 60, def: 45, hiz: 2.4, guc: { ad: 'Blizzard Roar', kat: 1.5, bekle: 8.5, sarj: 2.4, fx: 'tipi', don: 1.8 } },
-    gmantar: { ad: 'Gloomcap', hp: 400, atk: 40, def: 18, hiz: 2.1 }, nyarasa: { ad: 'Night Bat', hp: 290, atk: 44, def: 0, hiz: 1.6, uzak: true, ucar: true }, hayalet: { ad: 'Wisp', hp: 330, atk: 42, def: 10, hiz: 1.8, uzak: true, ucar: true }, sovalye: { ad: 'Dusk Guard', hp: 620, atk: 50, def: 50, hiz: 2.4 },
-    kral: { ad: 'Shadow King', boss: true, hp: 4600, atk: 64, def: 45, hiz: 2.1, guc: { ad: 'Soul Harvest', kat: 1.7, bekle: 8, sarj: 2.4, fx: 'ruh', em: .05 } },
+    ljole: { ad: 'Cindergloop', zaaf: 'buz', hp: 350, atk: 36, def: 15, hiz: 2.2 }, kor: { ad: 'Emberling', zaaf: 'buz', hp: 270, atk: 40, def: 0, hiz: 1.8, uzak: true }, lyengec: { ad: 'Magma Claw', zaaf: 'buz', hp: 430, atk: 40, def: 35, hiz: 2.4 }, lgolem: { ad: 'Scorchlet', zaaf: 'buz', hp: 600, atk: 46, def: 50, hiz: 2.8 },
+    magma: { ad: 'Magma Brute', zaaf: 'buz', boss: true, hp: 3800, atk: 58, def: 40, hiz: 2.4, guc: { ad: 'Lava Rain', kat: 1.5, bekle: 8.5, sarj: 2.4, fx: 'lav', yan: [.22, 4] } },
+    bjole: { ad: 'Frostgloop', zaaf: 'ates', hp: 370, atk: 37, def: 18, hiz: 2.2 }, penguen: { ad: 'Waddle', zaaf: 'ates', hp: 400, atk: 42, def: 15, hiz: 1.9 }, byarasa: { ad: 'Snow Bat', zaaf: 'ates', hp: 270, atk: 42, def: 0, hiz: 1.65, uzak: true, ucar: true }, bgolem: { ad: 'Glacielet', zaaf: 'ates', hp: 640, atk: 47, def: 55, hiz: 2.8 },
+    yeti: { ad: 'Frost Yeti', zaaf: 'ates', boss: true, hp: 4100, atk: 60, def: 45, hiz: 2.4, guc: { ad: 'Blizzard Roar', kat: 1.5, bekle: 8.5, sarj: 2.4, fx: 'tipi', don: 1.8 } },
+    gmantar: { ad: 'Gloomcap', zaaf: 'ates', hp: 400, atk: 40, def: 18, hiz: 2.1 }, nyarasa: { ad: 'Night Bat', zaaf: 'toprak', hp: 290, atk: 44, def: 0, hiz: 1.6, uzak: true, ucar: true }, hayalet: { ad: 'Wisp', zaaf: 'simsek', hp: 330, atk: 42, def: 10, hiz: 1.8, uzak: true, ucar: true }, sovalye: { ad: 'Dusk Guard', zaaf: 'simsek', hp: 620, atk: 50, def: 50, hiz: 2.4 },
+    kral: { ad: 'Shadow King', zaaf: 'simsek', boss: true, hp: 4600, atk: 64, def: 45, hiz: 2.1, guc: { ad: 'Soul Harvest', kat: 1.7, bekle: 8, sarj: 2.4, fx: 'ruh', em: .05 } },
   });
   const LJ = 'ljole', K = 'kor', LY = 'lyengec', LG = 'lgolem', BJ = 'bjole', P = 'penguen', BB = 'byarasa', BG = 'bgolem', GM = 'gmantar', NB = 'nyarasa', HY = 'hayalet', S = 'sovalye';
   const GJ = 'gjole', GB = 'gyarasa', N = 'bulut', T = 'totem', J = 'jole', Y = 'yengec', B = 'yarasa', M = 'mantar', KJ = 'kjole', KB = 'kyarasa', KM = 'kmantar', G = 'golem';
@@ -84,7 +85,7 @@ const VERI = (() => {
     yardim: { adim: .08, en: .56 },
     /* Bitmeyen mod: her dalgada düşman "art" katı güçlenir, 5 dalgada bir boss gelir. odul: geçilen dalga sayısına göre altın; tas: her 5 yeni rekor dalgasına elmas */
     kule: { ac: 10, g: 3, art: 1.08, iyi: .3, dalga: 100, tas: 10, odul: n => Math.round(35 * n + 5 * n * n) },
-    lvKat: .09, yilKat: .16, parca: y => y * 1,
+    zaaf: 1.5, lvKat: .09, yilKat: .16, parca: y => y * 1,
   };
   return { ELEMENT, NADIR, KADRO, FUZYON, DUSMAN, DUNYA, BOLUM, AYAR, bul: id => KADRO.find(h => h.id === id), cift: (a, b) => FUZYON[[a, b].sort().join('+')] || null, ciftId: (a, b) => [a, b].sort().join('+') };
 })();

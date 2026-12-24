@@ -20,9 +20,9 @@ const Savas = (() => {
 
   function yarala(S, a, b, kat, { krit = null, guc = false, dot = false } = {}) {
     if (b.hp <= 0) return 0; if (!dot && !guc && a.kor > 0 && S.r() < .5) { ev(S, 'iska', { kime: b.id }); return 0; }
-    const k = !dot && (krit ?? S.r() < .12); let d = a.atk * kat * 100 / (100 + b.def) * (dot ? 1 : .93 + S.r() * .14) * (k ? 1.6 : 1) * (b.zayif > 0 ? 1.3 : 1);
+    const k = !dot && (krit ?? S.r() < .12), zaaf = b.taraf === 1 && (a.el === b.h.zaaf || (Array.isArray(a.el) && a.el.includes(b.h.zaaf))); let d = a.atk * kat * 100 / (100 + b.def) * (dot ? 1 : .93 + S.r() * .14) * (k ? 1.6 : 1) * (b.zayif > 0 ? 1.3 : 1) * (zaaf ? A.zaaf : 1);
     if (a.taraf === 0 && S.yardim) d *= S.yardim; d = max(1, round(d)); let e = d; if (b.kalkan > 0) { const s = min(b.kalkan, e); b.kalkan -= s; e -= s; if (b.kalkan <= 0) ev(S, 'kalkanKir', { kim: b.id }); } b.hp = max(0, b.hp - e);
-    if (b.taraf === 0 && !dot) b.en = min(100, b.en + ENERJI.yara); ev(S, 'vurus', { kim: a.id, kime: b.id, d, krit: k, dot, guc }); if (b.hp <= 0) oldu(S, b); return d;
+    if (b.taraf === 0 && !dot) b.en = min(100, b.en + ENERJI.yara); ev(S, 'vurus', { kim: a.id, kime: b.id, d, krit: k, dot, guc, zaaf }); if (b.hp <= 0) oldu(S, b); return d;
   }
   function oldu(S, b) { b.hal = 'ol'; b.ht = 0; b.yan = null; b.don = b.sers = 0; if (b.taraf === 0) { S.dusen++; S.sira = S.sira.filter(i => i !== b.id); } if (S.odak === b.id) S.odak = null; if (S.tahrik?.id === b.id) S.tahrik = null; ev(S, 'ol', { kim: b.id, taraf: b.taraf }); }
   const iyiles = (S, b, oran) => { const d = round(min(b.enk - b.hp, b.enk * oran)); b.hp += d; if (d > 0) ev(S, 'iyi', { kime: b.id, d }); };
@@ -48,20 +48,20 @@ const Savas = (() => {
     if (f) { /* ek: birleşim vurduktan sonra ikinci kahraman kendi gücünü de yapar */ const k = V.ciftId(b.el, u.el), q = u.h.guc, bas = g.vt[g.vt.length - 1] + EK.ara, vt = q.vt.map(t => bas + EK.vur + t - q.vt[0]); S.film.ek = { g: q, bas, vt, i: 0, hedef: null }; S.fuzyon.push(k); ev(S, 'fuzyon', { kim: id, es: b.kim, k, f, tam, hedef: S.film.hedef }); } else ev(S, 'guc', { kim: id, g, hedef: S.film.hedef });
   }
   /* Yanma üst üste binmez, güçlü olan kalır */
-  const yak = (b, u, atk, [kat, t]) => { const d = atk * kat; if (!b.yan || d * t >= b.yan.d * b.yan.t) b.yan = { d, t, n: 1, kim: { id: u.id, atk, taraf: u.taraf } }; };
+  const yak = (b, u, atk, [kat, t], el) => { const d = atk * kat; if (!b.yan || d * t >= b.yan.d * b.yan.t) b.yan = { d, t, n: 1, kim: { id: u.id, atk, taraf: u.taraf, el } }; };
   /* Bir gücün tek isabeti: hasar, düşmana etkiler, son vuruşta takıma etkiler */
   function isabet(S, u, g, atk, hedef, ilk, son) {
     if (g.kat) for (const id of hedef) {
       const b = bul(S, id); if (!b || b.hp <= 0) continue; yarala(S, atk, b, g.kat / g.vt.length, { krit: g.krit || null, guc: true }); if (b.hp <= 0) continue;
       if (son || ilk) { const bk = b.boss ? .5 : 1; if (g.don) b.don = max(b.don, g.don * bk); if (g.sers) b.sers = max(b.sers, g.sers * bk); if ((g.don || g.sers) && b.hal === 'sarj') { b.hal = 'dur'; b.sarj = b.h.guc.bekle; ev(S, 'kesildi', { kim: b.id }); } }
-      if (son) { if (g.yan) yak(b, u, atk.atk, g.yan); if (g.zayif) b.zayif = max(b.zayif, g.zayif); if (g.kor) b.kor = max(b.kor, g.kor); }
+      if (son) { if (g.yan) yak(b, u, atk.atk, g.yan, atk.el); if (g.zayif) b.zayif = max(b.zayif, g.zayif); if (g.kor) b.kor = max(b.kor, g.kor); }
     }
     if (!son) return; const D = canli(S, 0); if (g.iyi) D.forEach(x => iyiles(S, x, g.iyi)); if (g.hizT) D.forEach(x => { x.hizT = g.hizT; }); if (g.enerji) D.forEach(x => { if (x === u) return; const e = x.en; x.en = min(100, e + g.enerji); if (e < 100 && x.en >= 100) ev(S, 'dolu', { kim: x.id }); }); if (g.kalkan) D.forEach(x => { x.kalkan = max(x.kalkan, round(u.enk * g.kalkan)); }); if (g.kendi && u.hp > 0) iyiles(S, u, g.kendi);
     if (g.dirilt) { const x = S.b.find(x => x.taraf === 0 && x.hp <= 0); if (x) { x.hp = round(x.enk * g.dirilt); x.hal = 'dur'; x.ht = 0; x.say = .8; x.en = ENERJI.basla; x.kalkan = 0; ev(S, 'diril', { kime: x.id, d: x.hp }); } } if (g.tahrik) S.tahrik = { id: u.id, t: g.tahrik };
   }
   const destek = g => !!(g.iyi || g.hizT || g.enerji || g.kalkan || g.kendi || g.dirilt || g.tahrik);
   function filmAdim(S, dt) {
-    const F = S.film, { u, g, f, o } = F; F.t += dt; u.ht = F.t; if (o) o.ht = F.t; const tek = { ...u, kor: 0 }, atk = f && o ? { ...tek, atk: (u.atk + o.atk) / 2 * 1.1 * (F.tam ? TAM.kat : 1) } : tek;
+    const F = S.film, { u, g, f, o } = F; F.t += dt; u.ht = F.t; if (o) o.ht = F.t; const tek = { ...u, kor: 0 }, atk = f && o ? { ...tek, el: f.el, atk: (u.atk + o.atk) / 2 * 1.1 * (F.tam ? TAM.kat : 1) } : tek;
     while (F.i < g.vt.length && F.t >= g.vt[F.i]) { const ilk = F.i === 0, son = F.i === g.vt.length - 1; F.i++; ev(S, 'isabet', { i: F.i - 1, son, f: !!f, kim: u.id, hedef: F.hedef }); isabet(S, u, g, atk, F.hedef, ilk, son); }
     const E = F.ek; if (E && F.t >= E.bas) {
       if (!E.hedef) { /* Hedefler birleşimden sağ kalanlardan seçilir; vuracak kimse kalmadıysa yalnız takıma yarayan güçler çalışır */ E.hedef = secili(S, u, E.g.hedef).map(x => x.id); if (!E.hedef.length && !destek(E.g)) { F.ek = null; } else { F.sure = max(F.sure, E.vt[E.vt.length - 1] + EK.son); ev(S, 'ek', { kim: u.id, g: E.g, hedef: E.hedef }); } }
