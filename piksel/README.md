@@ -31,6 +31,7 @@ Her gün bir hediye ve üç görev gelir (**Daily**); sayıları `veri.js` için
 | `ses.js`, `ikon.js` | Kodla üretilen ses, müzik ve ikonlar |
 | `oyun.js`, `index.html` | Ekranlar, dokunma, kayıt |
 | `arac/denge.cjs` | Zorluk ölçer: dört deneme botu oyunu baştan sona oynar |
+| `arac/kod.cjs` | Arkadaşların yedek kodunu okur: nereye gelmişler, en çok nerede yenilmişler |
 
 Test: `node --test piksel/test/*.mjs`
 
