@@ -8,7 +8,7 @@ import { Stage } from './render/stage';
 async function start(): Promise<void> {
   const models = await Promise.all([loadModel('kor'), loadModel('poyraz')]);
   const fight = createFight();
-  const stage = new Stage(document.body, fight, models);
+  const stage = new Stage(document.getElementById('game')!, fight, models);
   const clock = new FixedClock();
   const players: [InputSource, InputSource] = [
     new KeyboardInput(window, PLAYER_1_KEYS),

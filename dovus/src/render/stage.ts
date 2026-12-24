@@ -18,7 +18,7 @@ export class Stage {
   private cameraLift = 0;
 
   constructor(
-    parent: HTMLElement,
+    private readonly parent: HTMLElement,
     private readonly fight: Fight,
     models: [FighterModel, FighterModel],
   ) {
@@ -78,8 +78,9 @@ export class Stage {
 
   private resize(): void {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.camera.aspect = window.innerWidth / window.innerHeight;
+    const { clientWidth: width, clientHeight: height } = this.parent;
+    this.renderer.setSize(width, height);
+    this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
 }

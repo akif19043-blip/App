@@ -26,6 +26,8 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   girdinin nereden geldiğini bilmez.
 - Dövüşçü modelleri `public/models/` içindedir ve `blender/` betikleriyle üretilir. GLB
   dosyalarını elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
+- `page/`, claude.ai'de açılan sayfadır; oyun kodu aynıdır. Bir aşama bitince `npm run build:page`
+  ile `dist-page/` üret ve aynı sayfayı güncelle.
 - Dışarıdan alınan her şeyin kaynağı ve lisansı `CREDITS.md` dosyasına yazılır. Depo herkese
   açık; dosyayı paylaşmaya izin vermeyen kaynakları ekleme.
 - Hedef: telefonda, yatay ekranda 60 FPS.

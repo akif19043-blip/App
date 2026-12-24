@@ -37,6 +37,9 @@ Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonraki
 
 Açmak için `dovus/` klasöründe: `npm install`, sonra `npm run dev`. Testler: `npm test`.
 
+Kullanıcı oyunu kurmadan, claude.ai üzerindeki özel bir sayfadan da açabiliyor. O sayfada denemek
+için basit ekran düğmeleri var (`page/`). Aşama 3'ün düğmeleri ve telefon testi ayrıca yapılacak.
+
 | Tuşlar | Hareket | Yumruk | Tekme | Blok |
 |---|---|---|---|---|
 | Oyuncu 1 | A / D, W zıpla, S eğil | J | K | L |
