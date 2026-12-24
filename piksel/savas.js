@@ -3,7 +3,7 @@
 const Savas = (() => {
   'use strict';
   const V = typeof VERI !== 'undefined' ? VERI : require('./veri.js'), { min, max, round, abs } = Math, A = V.AYAR;
-  const VUR = { yakin: { isabet: .42, sure: .86 }, uzak: { isabet: .56, sure: .8 } }, BAG = 6, EK = { ara: .05, vur: .28, son: .5 }, TAM = { film: .95, bag: .5, pay: .21, kat: 1.5 }, OTO = { bekle: 1 }, ENERJI = { vur: 21, yara: 6, basla: 45 };
+  const VUR = { yakin: { isabet: .42, sure: .86 }, uzak: { isabet: .56, sure: .8 } }, BAG = 6, BAGM = 4, EK = { ara: .05, vur: .28, son: .5 }, TAM = { film: .95, bag: .5, pay: .21, kat: 1.5 }, OTO = { bekle: 1 }, ENERJI = { vur: 21, yara: 6, basla: 45 };
   const rast = t => () => { t = t + 0x6D2B79F5 | 0; let r = Math.imul(t ^ t >>> 15, 1 | t); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
   const gucu = (h, lv = 1, yil = 1) => { const k = (1 + A.lvKat * (lv - 1)) * (1 + A.yilKat * (yil - 1)); return { hp: round(h.hp * k), atk: h.atk * k, def: h.def }; };
   const ev = (S, tip, o) => S.olay.push({ tip, ...o });
@@ -11,8 +11,8 @@ const Savas = (() => {
 
   /* Bitmeyen modun dalgaları: her 5 dalga bir dünyadan, beşincisi boss */
   function kule(tohum) { const r = rast(tohum + 77), Q = A.kule, D = []; for (let n = 0; n < Q.dalga; n++) { const w = V.DUNYA[Math.floor(n / 5) % V.DUNYA.length], L = []; if (n % 5 === 4) L.push(w.boss); else for (let i = min(4, 2 + (n % 5 > 1 ? 1 : 0) + (n > 9 ? 1 : 0)); i > 0; i--) L.push(w.dus[Math.floor(r() * w.dus.length)]); D.push(L); } return { dalga: D, g: Q.g, art: Q.art, iyi: Q.iyi }; }
-  function kur({ takim, bolum, dalga, g, art = 1, iyi = .1, tohum = 1, oto = false }) {
-    const B = bolum != null ? V.BOLUM[bolum] : { dalga, g }, S = { t: 0, r: rast(tohum), b: [], olay: [], dalgalar: B.dalga, g: B.g, art, iyi, dalga: -1, faz: 'gecis', ft: 1.1, sira: [], film: null, bag: null, tahrik: null, odak: null, oto, dusen: 0, fuzyon: [], tam: null, tamS: 0, otoT: 0, no: 0 };
+  function kur({ takim, bolum, dalga, g, art = 1, iyi = .1, tohum = 1, oto = false, mega = false }) {
+    const B = bolum != null ? V.BOLUM[bolum] : { dalga, g }, S = { t: 0, r: rast(tohum), b: [], olay: [], dalgalar: B.dalga, g: B.g, art, iyi, dalga: -1, faz: 'gecis', ft: 1.1, sira: [], film: null, bag: null, tahrik: null, odak: null, oto, mega, mgd: 0, dusen: 0, fuzyon: [], tam: null, tamS: 0, otoT: 0, no: 0 };
     takim.forEach((k, i) => { const h = V.bul(k.id), s = gucu(h, k.lv, k.yil); S.b.push({ id: k.id, taraf: 0, yer: i, h, ad: h.kisa, el: h.el, on: !!h.on, uzak: !!h.uzak, ...s, enk: s.hp, en: ENERJI.basla, bek: 0, hiz: h.hiz, say: .4 + i * .3, hal: 'dur', ht: 0, don: 0, sers: 0, yan: null, kalkan: 0, hizT: 0, zayif: 0, kor: 0 }); });
     return S;
   }
@@ -37,15 +37,19 @@ const Savas = (() => {
   /* Güç: enerji dolunca sıraya girer. Oyuncu iki karta arka arkaya basarsa ikincisi birleşime döner. */
   function guc(S, id) { const u = bul(S, id); if (!u || u.hp <= 0 || u.en < 100 || S.faz !== 'savas' || !canli(S, 1).length) return false; const tam = !S.oto && tamMi(S, u); if (tam) S.tam = id; u.en = 0; S.sira.push(id); ev(S, 'sira', { kim: id, tam }); return true; }
   const hazir = (S, u) => u.hp > 0 && u.en >= 100 && !S.sira.includes(u.id);
-  /* Bağ açıkken bu kahraman basarsa ne çıkar? (Arayüz bunu gösterir) */
-  const aday = (S, u) => { const e = S.film && !S.film.f ? { el: S.film.u.el, kim: S.film.u.id } : S.bag; return e && e.kim !== u.id && e.el !== u.el ? V.cift(e.el, u.el) : null; };
-  /* "Perfect" halkası: 0'dan büyür, 1 olunca tam karta değer. Gösteri sürerken ilk gücün vurduğu anda, bağ açıkken TAM.bag saniye sonra. Değdiği anda basan birleşimi TAM.kat katı vurdurur. */
-  const halka = (S, u) => !hazir(S, u) || S.sira.length || !aday(S, u) ? 0 : S.film ? max(0, 1 + (S.film.t - S.film.g.vt[0]) / TAM.film) : u.bek / TAM.bag;
+  /* Açık zincir: süren gösterinin ya da açık bağın elementleri ve kahramanları. Tek güçten sonra füzyon, Mega göstergesi (mgd) doluysa füzyondan sonra Mega gelebilir, Mega'dan sonra zincir biter. */
+  const megaHazir = S => S.mega && S.mgd >= A.mega.dol;
+  const zincir = S => { const F = S.film; return !F ? S.bag : !F.f ? { el: [F.u.el], kim: [F.u.id] } : megaHazir(S) && F.es.length === 1 ? { el: F.f.el, kim: [F.es[0].id, F.u.id] } : null; };
+  /* Bu kahraman basarsa ne çıkar? (Arayüz bunu gösterir) */
+  const aday = (S, u, e = zincir(S)) => e && !e.kim.includes(u.id) && !e.el.includes(u.el) ? V.birles(...e.el, u.el) : null;
+  /* "Perfect" halkası: 0'dan büyür, 1 olunca tam karta değer. Gösteri sürerken ilk gücün vurduğu anda (Mega için füzyonun son vuruşunda), bağ açıkken TAM.bag saniye sonra. Değdiği anda basan birleşimi TAM.kat katı vurdurur. */
+  const vurAn = F => F.f ? F.g.vt[F.g.vt.length - 1] : F.g.vt[0];
+  const halka = (S, u) => !hazir(S, u) || S.sira.length || !aday(S, u) ? 0 : S.film ? max(0, 1 + (S.film.t - vurAn(S.film)) / TAM.film) : u.bek / TAM.bag;
   const tamMi = (S, u) => abs(halka(S, u) - 1) <= TAM.pay;
   function filmBasla(S, id) {
-    const u = bul(S, id); if (!u || u.hp <= 0) return; const b = S.bag, f = b && b.kim !== id && b.el !== u.el ? V.cift(b.el, u.el) : null, g = f || u.h.guc, o = f ? bul(S, b.kim) : null; u.don = u.sers = 0; u.hal = 'guc'; u.ht = 0; if (o && o.hp > 0) { o.hal = 'guc'; o.ht = 0; }
-    const tam = !!f && S.tam === id; S.tam = null; if (tam) S.tamS++; S.film = { u, f, g, o, tam, t: 0, i: 0, sure: g.sure, hedef: secili(S, u, g.hedef).map(x => x.id), ek: null }; S.bag = null; for (const x of S.b) x.bek = 0;
-    if (f) { /* ek: birleşim vurduktan sonra ikinci kahraman kendi gücünü de yapar */ const k = V.ciftId(b.el, u.el), q = u.h.guc, bas = g.vt[g.vt.length - 1] + EK.ara, vt = q.vt.map(t => bas + EK.vur + t - q.vt[0]); S.film.ek = { g: q, bas, vt, i: 0, hedef: null }; S.fuzyon.push(k); ev(S, 'fuzyon', { kim: id, es: b.kim, k, f, tam, hedef: S.film.hedef }); } else ev(S, 'guc', { kim: id, g, hedef: S.film.hedef });
+    const u = bul(S, id); if (!u || u.hp <= 0) return; /* es: birleşime katılan öteki kahramanlar (füzyonda bir, Mega'da iki) */ const b = S.bag, f = aday(S, u, b), g = f || u.h.guc, es = f ? b.kim.map(i => bul(S, i)) : []; u.don = u.sers = 0; u.hal = 'guc'; u.ht = 0; for (const o of es) if (o.hp > 0) { o.hal = 'guc'; o.ht = 0; }
+    const tam = !!f && S.tam === id; S.tam = null; if (tam) S.tamS++; S.film = { u, f, g, es, tam, t: 0, i: 0, sure: g.sure, hedef: secili(S, u, g.hedef).map(x => x.id), ek: null }; S.bag = null; for (const x of S.b) x.bek = 0;
+    if (f) { /* ek: birleşim vurduktan sonra ona son katılan kahraman kendi gücünü de yapar */ const k = V.ciftId(...b.el, u.el), q = u.h.guc, bas = g.vt[g.vt.length - 1] + EK.ara, vt = q.vt.map(t => bas + EK.vur + t - q.vt[0]); S.film.ek = { g: q, bas, vt, i: 0, hedef: null }; S.fuzyon.push(k); if (es.length > 1) S.mgd = 0; else if (S.mega && !megaHazir(S)) { S.mgd = min(A.mega.dol, S.mgd + (tam ? 2 : 1)); if (megaHazir(S)) ev(S, 'megaDolu', {}); } ev(S, 'fuzyon', { kim: id, es: b.kim, k, f, tam, mega: es.length > 1, hedef: S.film.hedef }); } else ev(S, 'guc', { kim: id, g, hedef: S.film.hedef });
   }
   /* Yanma üst üste binmez, güçlü olan kalır */
   const yak = (b, u, atk, [kat, t], el) => { const d = atk * kat; if (!b.yan || d * t >= b.yan.d * b.yan.t) b.yan = { d, t, n: 1, kim: { id: u.id, atk, taraf: u.taraf, el } }; };
@@ -61,15 +65,19 @@ const Savas = (() => {
   }
   const destek = g => !!(g.iyi || g.hizT || g.enerji || g.kalkan || g.kendi || g.dirilt || g.tahrik);
   function filmAdim(S, dt) {
-    const F = S.film, { u, g, f, o } = F; F.t += dt; u.ht = F.t; if (o) o.ht = F.t; const c = F.tam ? TAM.kat : 1, tek = { ...u, kor: 0, atk: u.atk * c }, atk = f && o ? { ...tek, el: f.el, atk: (u.atk + o.atk) / 2 * 1.1 * c } : tek;
+    const F = S.film, { u, g, f, es } = F; F.t += dt; for (const o of [u, ...es]) o.ht = F.t; const c = F.tam ? TAM.kat : 1, tek = { ...u, kor: 0, atk: u.atk * c }, atk = f ? { ...tek, el: f.el, atk: es.reduce((a, o) => a + o.atk, u.atk) / (es.length + 1) * 1.1 * c } : tek;
     while (F.i < g.vt.length && F.t >= g.vt[F.i]) { const ilk = F.i === 0, son = F.i === g.vt.length - 1; F.i++; ev(S, 'isabet', { i: F.i - 1, son, f: !!f, kim: u.id, hedef: F.hedef }); isabet(S, u, g, atk, F.hedef, ilk, son, c); }
     const E = F.ek; if (E && F.t >= E.bas) {
       if (!E.hedef) { /* Hedefler birleşimden sağ kalanlardan seçilir; vuracak kimse kalmadıysa yalnız takıma yarayan güçler çalışır */ E.hedef = secili(S, u, E.g.hedef).map(x => x.id); if (!E.hedef.length && !destek(E.g)) { F.ek = null; } else { F.sure = max(F.sure, E.vt[E.vt.length - 1] + EK.son); ev(S, 'ek', { kim: u.id, g: E.g, hedef: E.hedef }); } }
       while (F.ek && E.i < E.vt.length && F.t >= E.vt[E.i]) { const ilk = E.i === 0, son = E.i === E.vt.length - 1; E.i++; ev(S, 'isabet', { i: E.i - 1, son, f: false, kim: u.id, hedef: E.hedef }); isabet(S, u, E.g, tek, E.hedef, ilk, son, c); }
     }
-    /* Sırada birleşim varsa ilk gösteri vuruştan hemen sonra biter */
-    const son = g.vt[g.vt.length - 1], acele = !f && S.sira.length && F.t >= son + .2 && canli(S, 1).length && aday(S, bul(S, S.sira[0]));
-    if (F.t >= F.sure || acele) { u.hal = u.hp > 0 ? 'dur' : 'ol'; u.ht = 0; if (o && o.hp > 0) { o.hal = 'dur'; o.ht = 0; } S.film = null; if (!f && canli(S, 1).length) { S.bag = { el: u.el, kim: u.id, t: BAG }; ev(S, 'bag', { kim: u.id, el: u.el }); } }
+    /* Sırada birleşim varsa gösteri son vuruştan hemen sonra biter */
+    const V_ = F.ek ? F.ek.vt : g.vt, acele = S.sira.length && F.t >= V_[V_.length - 1] + .2 && canli(S, 1).length && aday(S, bul(S, S.sira[0]));
+    if (F.t >= F.sure || acele) {
+      const z = zincir(S); u.hal = u.hp > 0 ? 'dur' : 'ol'; u.ht = 0; for (const o of es) if (o.hp > 0) { o.hal = 'dur'; o.ht = 0; } S.film = null;
+      /* Mega bağı kısa sürer ve ancak onu tamamlayabilecek biri varsa açılır */
+      if (z && canli(S, 1).length && (!f || canli(S, 0).some(x => aday(S, x, z)))) { S.bag = { ...z, t: f ? BAGM : BAG }; ev(S, 'bag', { kim: u.id, el: z.el }); }
+    }
   }
   function birim(S, u, dt) {
     if (u.hp <= 0) { u.ht += dt; return; } for (const k of ['hizT', 'zayif', 'kor']) if (u[k] > 0) u[k] = max(0, u[k] - dt);
@@ -94,6 +102,6 @@ const Savas = (() => {
     if (S.film) return; const D = canli(S, 0).length, R = canli(S, 1).length;
     if (!D) { S.faz = 'bitti'; S.kazandi = false; ev(S, 'bitti', { kazandi: false }); } else if (!R) { for (const id of S.sira) { const u = bul(S, id); if (u) u.en = 100; } S.sira = []; S.bag = S.tam = null; for (const u of S.b) if (u.taraf === 0 && u.hp > 0) { u.hal = 'dur'; u.don = u.sers = 0; u.yan = null; } if (S.dalga >= S.dalgalar.length - 1) { S.faz = 'bitti'; S.kazandi = true; S.yildiz = S.dusen === 0 ? 3 : S.dusen === 1 ? 2 : 1; ev(S, 'bitti', { kazandi: true, yildiz: S.yildiz }); } else { S.faz = 'gecis'; S.ft = 2; for (const u of canli(S, 0)) iyiles(S, u, S.iyi); ev(S, 'gecis', {}); } }
   }
-  return { kur, kule, adim, guc, hazir, aday, gucu, canli, bul, halka, VUR, BAG, EK, TAM, OTO };
+  return { kur, kule, adim, guc, hazir, aday, gucu, canli, bul, halka, megaHazir, VUR, BAG, BAGM, EK, TAM, OTO };
 })();
 if (typeof module !== 'undefined') module.exports = Savas;

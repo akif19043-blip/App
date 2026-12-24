@@ -45,6 +45,17 @@ const VERI = (() => {
     F('golge', 'toprak', 'Night Spikes', 'Stone spikes burst out of the shadows.', { fx: 'diken', kat: 3.3 }),
     F('golge', 'ruzgar', 'Soul Drain', 'Steals life from every enemy for your team.', { fx: 'emme', kat: 2.4, iyi: .3 }),
   ]);
+  /* Mega Fusion: gösterge doluyken yapılan füzyonun hemen ardından üçüncü bir elementin gücü gelince çıkar. Her element kendi etkisini katar, yazısı da buradan kurulur. fx: gösteri türü (mega.js) */
+  const MEGA_ETKI = { ates: { yan: [.5, 5] }, buz: { don: 2.4 }, golge: { zayif: 6 }, simsek: { enerji: 30 }, toprak: { kalkan: .16 }, ruzgar: { iyi: .2 } }, MEGA_KAT = 8;
+  const DUSMANA = { ates: 'burns', buz: 'freezes', golge: 'weakens' }, TAKIMA = { simsek: 'charges', toprak: 'shields', ruzgar: 'heals' }, liste = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
+  const MG = (a, b, c, ad, fx) => { const el = [a, b, c], d = el.map(e => DUSMANA[e]).filter(Boolean), t = el.map(e => TAKIMA[e]).filter(Boolean), s = `${d.length ? liste(d) + ' every enemy' : 'hits every enemy very hard'}${t.length ? `, and ${liste(t)} your team` : ''}.`; return [[...el].sort().join('+'), Object.assign({ ad, acik: s[0].toUpperCase() + s.slice(1), el, hedef: 'hepsi', fx, kat: MEGA_KAT, vt: [2.0, 2.2, 2.4, 2.9], sure: 3.7 }, ...el.map(e => MEGA_ETKI[e]))]; };
+  const MEGA = Object.fromEntries([
+    MG('ates', 'buz', 'simsek', 'Aurora Cannon', 'top'), MG('ates', 'buz', 'toprak', 'Comet Crash', 'yildiz'), MG('ates', 'buz', 'ruzgar', 'Storm Phoenix', 'kus'), MG('ates', 'buz', 'golge', 'Total Eclipse', 'delik'),
+    MG('ates', 'simsek', 'toprak', 'Titan Hammer', 'cekic'), MG('ates', 'simsek', 'ruzgar', 'Sun Phoenix', 'kus'), MG('ates', 'simsek', 'golge', 'Dragon Fury', 'ejder'), MG('ates', 'toprak', 'ruzgar', 'Volcano Dragon', 'ejder'),
+    MG('ates', 'toprak', 'golge', 'Meteor Fist', 'yumruk'), MG('ates', 'ruzgar', 'golge', 'Night Phoenix', 'kus'), MG('buz', 'simsek', 'toprak', 'Frost Hammer', 'cekic'), MG('buz', 'simsek', 'ruzgar', 'Sky Splitter', 'kilic'),
+    MG('buz', 'simsek', 'golge', 'Star Blade', 'kilic'), MG('buz', 'toprak', 'ruzgar', 'Frozen Comet', 'yildiz'), MG('buz', 'toprak', 'golge', 'Frozen Fist', 'yumruk'), MG('buz', 'ruzgar', 'golge', 'Frost Dragon', 'ejder'),
+    MG('simsek', 'toprak', 'ruzgar', 'Thunder Fist', 'yumruk'), MG('simsek', 'toprak', 'golge', 'Gravity Crush', 'delik'), MG('simsek', 'ruzgar', 'golge', 'Phantom Cannon', 'top'), MG('toprak', 'ruzgar', 'golge', 'Black Hole', 'delik'),
+  ]);
   /* zaaf: bu elementten gelen her vuruş AYAR.zaaf katı acıtır */
   const DUSMAN = {
     jole: { ad: 'Gloop', zaaf: 'ruzgar', hp: 250, atk: 26, def: 5, hiz: 2.3 }, yengec: { ad: 'Snipclaw', zaaf: 'simsek', hp: 330, atk: 32, def: 25, hiz: 2.5 }, yarasa: { ad: 'Flitter', zaaf: 'toprak', hp: 190, atk: 30, def: 0, hiz: 1.8, uzak: true, ucar: true }, mantar: { ad: 'Capling', zaaf: 'ates', hp: 270, atk: 30, def: 8, hiz: 2.2 },
@@ -80,7 +91,9 @@ const VERI = (() => {
   ];
   const AYAR = {
     basla: { elmas: 200, altin: 100, takim: ['can', 'mert'] }, cekme: 100, yeniPay: .35, takimPay: .5, surum: 2, hediye: 300, enCok: { lv: 30, yil: 6 },
-    lvBedel: lv => Math.round(28 * Math.pow(lv, 1.32)), odul: (n, ilk, yil) => ({ altin: Math.round((55 + n * 28) * (ilk ? 1.6 : 1)), elmas: (ilk ? 60 : 0) + (yil === 3 ? 5 : 0) }), fuzyonOdul: 30, sandik: { dk: 3, enFazlaSaat: 8 },
+    lvBedel: lv => Math.round(28 * Math.pow(lv, 1.32)), odul: (n, ilk, yil) => ({ altin: Math.round((55 + n * 28) * (ilk ? 1.6 : 1)), elmas: (ilk ? 60 : 0) + (yil === 3 ? 5 : 0) }), fuzyonOdul: 30, 
+    /* Mega Fusion. ac: bu kadar bölüm geçilince açılır, dol: göstergeyi dolduran puan (füzyon 1, Perfect füzyon 2), odul: her yeni Mega için elmas */
+    mega: { ac: 5, dol: 4, odul: 50 }, sandik: { dk: 3, enFazlaSaat: 8 },
     /* Aynı bölümde üst üste yenilene yardım: her yenilgide takımın vuruşu ve canı biraz artar, kazanınca sıfırlanır */
     yardim: { adim: .08, en: .56 },
     /* Bitmeyen mod: her dalgada düşman "art" katı güçlenir, 5 dalgada bir boss gelir. odul: geçilen dalga sayısına göre altın; tas: her 5 yeni rekor dalgasına elmas */
@@ -90,12 +103,14 @@ const VERI = (() => {
       hediye: [{ altin: 3 }, { elmas: 40 }, { altin: 5 }, { elmas: 60 }, { altin: 8 }, { elmas: 80 }, { elmas: 200 }], odul: { elmas: 20 }, bonus: { elmas: 40, altin: 3 },
       gorev: [
         [{ k: 'kazan', n: 3, ad: 'Win 3 battles' }, { k: 'yildiz', n: 2, ad: 'Get 3 stars 2 times' }, { k: 'boss', n: 1, ac: 5, ad: 'Defeat a boss' }],
-        [{ k: 'fuzyon', n: 10, ad: 'Make 10 fusions' }, { k: 'tam', n: 5, ad: 'Land 5 Perfects' }, { k: 'zayif', n: 30, ad: 'Hit 30 weak spots' }, { k: 'guc', n: 20, ad: 'Use 20 powers' }],
+        [{ k: 'fuzyon', n: 10, ad: 'Make 10 fusions' }, { k: 'tam', n: 5, ad: 'Land 5 Perfects' }, { k: 'zayif', n: 30, ad: 'Hit 30 weak spots' }, { k: 'guc', n: 20, ad: 'Use 20 powers' }, { k: 'mega', n: 2, ac: 6, ad: 'Make 2 Mega Fusions' }],
         [{ k: 'dusman', n: 25, ad: 'Defeat 25 enemies' }, { k: 'seviye', n: 2, ad: 'Level up 2 times' }, { k: 'kule', n: 8, ac: 10, ad: 'Clear 8 tower waves' }],
       ],
     },
     zaaf: 1.5, lvKat: .09, yilKat: .16, parca: y => y * 1,
   };
-  return { ELEMENT, NADIR, KADRO, FUZYON, DUSMAN, DUNYA, BOLUM, AYAR, bul: id => KADRO.find(h => h.id === id), cift: (a, b) => FUZYON[[a, b].sort().join('+')] || null, ciftId: (a, b) => [a, b].sort().join('+') };
+  /* birles: iki elementte füzyonu, üç elementte Mega'yı verir */
+  const ciftId = (...e) => e.sort().join('+'), birles = (...e) => FUZYON[ciftId(...e)] || MEGA[ciftId(...e)] || null;
+  return { ELEMENT, NADIR, KADRO, FUZYON, MEGA, DUSMAN, DUNYA, BOLUM, AYAR, bul: id => KADRO.find(h => h.id === id), birles, ciftId };
 })();
 if (typeof module !== 'undefined') module.exports = VERI;

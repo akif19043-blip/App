@@ -20,6 +20,9 @@ const Efekt = (() => {
   /* Yeni yazı gelince hâlâ duran eskiler yukarı itilir, üst üste binmezler (u: itilecek yer, v: şu anki) */
   const yazi = (x, y, m, r = '#fff', k = 1) => { if (Y.length > 26) Y.shift(); const o = { x, y, m: String(m), r, k, t: 0, vx: R(-6, 6), u: 0, v: 0 }, en = q => q.m.length * (5 * q.k + 1) / 2, yer = q => q.y - q.u; let alt = o; for (const q of Y.filter(q => q.t < .6 && abs(q.x - x) < en(q) + en(o) - 1 && yer(q) > y - 60 && yer(q) < y + 14).sort((a, b) => yer(b) - yer(a))) { const h = 3.5 * (q.k + alt.k) + 1; if (yer(q) > yer(alt) - h) q.u = q.y - yer(alt) + h; alt = q; } Y.push(o); return o; };
 
+  /* Her elementin gösteri renkleri: ana, açık, beyazımsı, koyu */
+  const RK = { ates: ['#ff7a2a', '#ffd257', '#fff8d6', '#a82a1c'], buz: ['#58b8f5', '#a5e2ff', '#ffffff', '#2457a8'], simsek: ['#ffd23e', '#fff3a0', '#ffffff', '#4c46d6'], toprak: ['#c98a4a', '#ffd79a', '#fff4de', '#6a432a'], ruzgar: ['#3fd394', '#a8f5cf', '#ffffff', '#1c7a56'], golge: ['#b45af0', '#f0d0ff', '#ffffff', '#3a2166'] };
+
   /* ---- Birleşim gösterileri. C: [ana, açık, beyazımsı, koyu], H: hedef noktaları [{x,y}], D: takım noktaları, O: sahne {W,H,U} ---- */
   const orta = H => ({ x: H.reduce((a, h) => a + h.x, 0) / (H.length || 1), y: H.reduce((a, h) => a + h.y, 0) / (H.length || 1) });
   const FX = {
@@ -44,5 +47,5 @@ const Efekt = (() => {
   function ciz(x, on) { for (const s of [...S]) if (s.on === on && s.t >= 0) { s.f(x, min(1, s.t / s.T)); s.bir = true; } for (const q of P) if (q.on === on) { const u = q.t / q.T; kare(x, q.x, q.y, max(1, round(q.b * (q.s > 0 ? 1 - u * .8 : q.s < 0 ? 1 + u * .6 : 1))), q.r[min(q.r.length - 1, u * q.r.length | 0)]); } }
   function sayilar(x) { for (const y of Y) { const u = y.t / .85, z = y.t < .12 ? (y.t / .12) : 1, Yy = y.y - y.v - 16 * sin(min(1, u * 1.6) * PI / 2) - (1 - z) * -6, k = y.k + (y.k > 1 && y.t < .09 ? 1 : 0), w = 5 * k + 1; if (u > .8 && (y.t * 40 | 0) % 2) continue; let X = round(y.x - y.m.length * w / 2); for (const h of y.m) { x.drawImage(harf(h, y.r, k), X, round(Yy)); X += w; } } }
   const parlak = (x, W, H) => { if (parT > 0) { x.globalAlpha = min(1, parT); x.fillStyle = parR; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } };
-  return { p, sekil, kivilcim, patla, dalga, simsek, cizgi, halka, disk, yazi, sars, parla, adim, ciz, sayilar, parlak, FX, R, sec, sil() { P = []; S = []; Y = []; sar = parT = 0; }, get sar() { return sar; }, az(a) { az = a; }, get say() { return P.length + S.length; } };
+  return { p, sekil, kivilcim, patla, dalga, simsek, cizgi, halka, disk, yazi, sars, parla, adim, ciz, sayilar, parlak, FX, RK, R, sec, sil() { P = []; S = []; Y = []; sar = parT = 0; }, get sar() { return sar; }, az(a) { az = a; }, get say() { return P.length + S.length; } };
 })();
