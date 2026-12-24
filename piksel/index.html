@@ -109,12 +109,17 @@ h1,h2,h3{font-weight:400;line-height:1;text-wrap:balance}h2{font-size:34px}
 @keyframes ad{0%,14%{transform:scale(3);opacity:0}24%{transform:none;opacity:1}86%{opacity:1}100%{opacity:0}}
 /* Birleşimin ardından çalışan gücün adı */
 .balon{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:28px;line-height:1;color:#fff;background:var(--murek);padding:5px 12px 6px 8px;box-shadow:0 0 0 3px var(--er);animation:gel .16s steps(3)}
+/* Kule bonusu seçimi */
+#sec{align-items:center;justify-content:center;gap:12px;background:rgba(26,21,48,.66);text-align:center}#sec h2{font-size:40px;text-shadow:0 4px 0 var(--murek)}#sec p{font-size:24px;text-shadow:0 2px 0 var(--murek),2px 0 0 var(--murek),-2px 0 0 var(--murek),0 -2px 0 var(--murek)}
+#hud.secim :is(#bossB,#alt,#bagC,#uyar){visibility:hidden}#hud.secim #ust{position:relative;z-index:2}
+#secL{display:flex;gap:18px;justify-content:center}.bk{width:192px;min-height:178px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;white-space:normal;font-size:20px;line-height:1.12;font-weight:400;animation:gel .18s steps(4) both}.bk b{font-size:25px;font-weight:400;line-height:1;color:var(--altin)}.bk em{position:absolute;right:8px;top:6px;font-style:normal;font-size:19px;color:var(--altin)}
+.bnl{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;align-items:center;font-size:20px;min-height:26px;max-width:640px}.bnl span{display:inline-flex;align-items:center;gap:4px}
 /* Sonuç */
 #sonuc{align-items:center;justify-content:center;text-align:center;gap:14px}#sonuc h2{font-size:64px;text-shadow:0 5px 0 var(--murek)}#yil{display:flex;gap:12px;justify-content:center;height:58px}#yil img{animation:gel .35s steps(6) both}
 #tost{position:absolute;left:50%;top:calc(76px + var(--sa));transform:translateX(-50%);background:var(--krem);color:var(--murek);font-weight:400;padding:8px 16px;box-shadow:0 0 0 4px var(--murek);pointer-events:none;text-align:center;max-width:70%}
 #tost.ust{top:calc(14px + var(--sa));z-index:2}
 #cevir{display:none}.don #cevir{display:block;position:absolute;left:50%;top:calc(8px + var(--sa));transform:translateX(-50%);font-size:18px;background:var(--murek);padding:4px 12px;pointer-events:none}
-.dg{white-space:nowrap}#ana h1{white-space:nowrap}
+.dg{white-space:nowrap}.dg.bk{white-space:normal}#ana h1{white-space:nowrap}
 .dar #ana h1{font-size:50px}.dar #kartlar{gap:8px}.dar .kart{width:118px}.dar .kart>img{width:46px}.dar .kart .s{padding:4px 5px 0}.dar .kart b{font-size:20px}
 .dar .gq span{font-size:18px}.dar .gq .dg,.dar .gq em{min-width:76px}.dar .gq{gap:6px;padding-left:9px}.dar .kart.mega .y{font-size:19px;padding:2px 6px}.dar .kart.mega.altin .y{font-size:27px;padding:2px 14px}
 .dar #hgrid{grid-template-columns:repeat(3,76px);gap:8px}.dar .hk{width:72px;height:100px}.dar .hk>img:first-child{width:66px;height:66px}.dar #hdet{gap:10px}.dar #hdet .res{width:112px}.dar #hdet h2{font-size:28px}.dar .oz{display:flex;flex-wrap:wrap;gap:0 12px}
@@ -133,7 +138,8 @@ h1,h2,h3{font-weight:400;line-height:1;text-wrap:balance}h2{font-size:34px}
   <section class="ekran perde" id="ayar" hidden><div class="sat"><button class="dg kare geri" aria-label="Back"></button><h2>Settings</h2></div><div class="bol"><div class="kutu" id="ayS"><button class="dg" id="bMuzik"></button><button class="dg" id="bSes"></button></div><div class="kutu" id="ayY"><h3>Backup code</h3><div id="ayK"><p>Your heroes are saved only in this browser. Take them anywhere with this code.</p><button class="dg sari" id="bKopya">Copy my code</button><label for="kod">Got a code? Paste it here:</label><div class="sat"><textarea id="kod" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="FS1-..."></textarea><button class="dg nane" id="bYukle">Load</button></div><span id="kodY" role="status"></span></div><div id="ayO" hidden><h2>Load this game?</h2><p></p><span>The game on this device will be replaced.</span><div class="sat"><button class="dg" id="bHayir">Cancel</button><button class="dg ana" id="bEvet">Load it</button></div></div></div></div></section>
   <section class="ekran" id="hud" hidden><div id="ust"><button class="dg kare" id="bDur" aria-label="Pause"></button><span id="dalgaY"><b></b><span id="mgY" hidden>Mega<i></i><i></i><i></i><i></i></span></span><div id="bossB" hidden><b></b><div class="cu"><i></i></div></div></div><div id="bagC" hidden></div><div id="uyar" hidden></div><div id="dersK" hidden></div><div id="alt"><div id="kartlar"></div><div class="kucuk"><button class="dg" id="bHiz" aria-label="Battle speed"></button><button class="dg" id="bOto">Auto</button></div></div></section>
   <div id="kesit"></div>
-  <section class="ekran perde" id="mola" hidden style="align-items:center;justify-content:center"><h2>Paused</h2><button class="dg ana" id="mDevam">Resume</button><button class="dg" id="mTekrar">Restart</button><button class="dg" id="mCik">Leave battle</button></section>
+  <section class="ekran" id="sec" hidden><h2></h2><p></p><div id="secL"></div><div class="bnl"></div></section>
+  <section class="ekran perde" id="mola" hidden style="align-items:center;justify-content:center"><h2>Paused</h2><div class="bnl" id="mBon"></div><button class="dg ana" id="mDevam">Resume</button><button class="dg" id="mTekrar">Restart</button><button class="dg" id="mCik">Leave battle</button></section>
   <section class="ekran perde" id="sonuc" hidden></section>
   <div id="tost" role="status" hidden></div>
 </div></div>

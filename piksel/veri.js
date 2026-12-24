@@ -56,6 +56,16 @@ const VERI = (() => {
     MG('buz', 'simsek', 'golge', 'Star Blade', 'kilic'), MG('buz', 'toprak', 'ruzgar', 'Frozen Comet', 'yildiz'), MG('buz', 'toprak', 'golge', 'Frozen Fist', 'yumruk'), MG('buz', 'ruzgar', 'golge', 'Frost Dragon', 'ejder'),
     MG('simsek', 'toprak', 'ruzgar', 'Thunder Fist', 'yumruk'), MG('simsek', 'toprak', 'golge', 'Gravity Crush', 'delik'), MG('simsek', 'ruzgar', 'golge', 'Phantom Cannon', 'top'), MG('toprak', 'ruzgar', 'golge', 'Black Hole', 'delik'),
   ]);
+  /* Kulede başlarken ve her bossun ardından üç bonustan biri seçilir. v: birinin değeri (üst üste eklenir), en: en çok kaç kez, acik'taki # v'nin yüzdesi.
+     anlik: hemen çalışır, birikmez. mega: Mega açıksa gelir. elle: Auto açıkken gelmez */
+  const BN = (ad, ikon, v, en, acik, ek) => ({ ad, ikon, v, en, acik: acik.replace('#', Math.round(v * 100) + '%'), ...ek });
+  const BONUS = {
+    guc: BN('Big Muscles', 'kilic', .35, 4, 'Heroes hit # harder.'), can: BN('Big Heart', 'kalp', .15, 5, 'Heroes have # more health.'), hiz: BN('Fast Feet', 'cizme', .25, 3, 'Heroes attack # faster.'), enerji: BN('Big Battery', 'pil', .15, 4, 'Powers charge # faster.'),
+    fuzyon: BN('Fusion Core', 'cekirdek', .6, 4, 'Fusions hit # harder.'), zaaf: BN('Sharp Eyes', 'hedef', .6, 3, 'Weak spot hits deal # more damage.'), krit: BN('Lucky Clover', 'yonca', .3, 2, '# more chance of a critical hit.'), iyi: BN('Snack Break', 'elma', .3, 2, 'Heal # more health between waves.'),
+    kalkan: BN('Rock Skin', 'kalkan', .25, 3, 'Every wave starts with a shield worth # health.'), patla: BN('Chain Blast', 'bomba', .25, 2, 'Beaten enemies explode and hurt the others for # of their health.'), emme: BN('Vampire Fangs', 'dis', .4, 3, 'Normal hits heal # of their damage.'), buz: BN('Cold Start', 'buz', 2, 2, 'Every wave starts with enemies frozen for 2 seconds.'),
+    sans: BN('Second Chance', 'tuy', .5, 2, 'The next hero to fall gets back up with # health.'), ilk: BN('Head Start', 'simsek', .25, 3, 'Every wave starts with # more power charge.'), mega: BN('Mega Magnet', 'mega', 1, 1, 'Every fusion fills one more Mega box.', { mega: true }), tam: BN('Golden Touch', 'yildiz', .7, 2, 'Perfect fusions hit # harder.', { elle: true }),
+    sifa: BN('Picnic', 'sepet', 1, 1, 'Heal every hero to full health now.', { anlik: true }), diril: BN('Wake Up!', 'saat', .6, 1, 'Bring back your fallen heroes with # health.', { anlik: true }),
+  };
   /* zaaf: bu elementten gelen her vuruş AYAR.zaaf katı acıtır */
   const DUSMAN = {
     jole: { ad: 'Gloop', zaaf: 'ruzgar', hp: 250, atk: 26, def: 5, hiz: 2.3 }, yengec: { ad: 'Snipclaw', zaaf: 'simsek', hp: 330, atk: 32, def: 25, hiz: 2.5 }, yarasa: { ad: 'Flitter', zaaf: 'toprak', hp: 190, atk: 30, def: 0, hiz: 1.8, uzak: true, ucar: true }, mantar: { ad: 'Capling', zaaf: 'ates', hp: 270, atk: 30, def: 8, hiz: 2.2 },
@@ -97,7 +107,7 @@ const VERI = (() => {
     /* Aynı bölümde üst üste yenilene yardım: her yenilgide takımın vuruşu ve canı biraz artar, kazanınca sıfırlanır */
     yardim: { adim: .08, en: .56 },
     /* Bitmeyen mod: her dalgada düşman "art" katı güçlenir, 5 dalgada bir boss gelir. odul: geçilen dalga sayısına göre altın; tas: her 5 yeni rekor dalgasına elmas */
-    kule: { ac: 10, g: 4, art: 1.08, iyi: .3, dalga: 100, tas: 10, odul: n => Math.round(35 * n + 5 * n * n) },
+    kule: { ac: 10, g: 4, art: 1.1, artV: 1.09, iyi: .3, dalga: 100, tas: 10, odul: n => Math.round(35 * n + 5 * n * n) },
     /* Günlük hediye (yedi günlük döngü) ve görevler. altin: oyuncunun geldiği bölümün ödülünün katı. Her gün üç gruptan birer görev gelir; ac: bu kadar bölüm geçilince açılır */
     gunluk: {
       hediye: [{ altin: 3 }, { elmas: 40 }, { altin: 5 }, { elmas: 60 }, { altin: 8 }, { elmas: 80 }, { elmas: 200 }], odul: { elmas: 20 }, bonus: { elmas: 40, altin: 3 },
@@ -111,6 +121,6 @@ const VERI = (() => {
   };
   /* birles: iki elementte füzyonu, üç elementte Mega'yı verir */
   const ciftId = (...e) => e.sort().join('+'), birles = (...e) => FUZYON[ciftId(...e)] || MEGA[ciftId(...e)] || null;
-  return { ELEMENT, NADIR, KADRO, FUZYON, MEGA, DUSMAN, DUNYA, BOLUM, AYAR, bul: id => KADRO.find(h => h.id === id), birles, ciftId };
+  return { ELEMENT, NADIR, KADRO, FUZYON, MEGA, BONUS, DUSMAN, DUNYA, BOLUM, AYAR, bul: id => KADRO.find(h => h.id === id), birles, ciftId };
 })();
 if (typeof module !== 'undefined') module.exports = VERI;
