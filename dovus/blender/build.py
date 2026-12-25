@@ -6,16 +6,20 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from drape import wrinkles  # noqa: E402
 from fighters import EYE, SKIN  # noqa: E402
 from geometry import MORPH  # noqa: E402
 from makehuman import HumanData  # noqa: E402
 from rig import armature, bake, export  # noqa: E402
 from roster import ALL  # noqa: E402
-from texture import fill_gaps, normal_map, occlusion, rasterize, turned  # noqa: E402
+from texture import fill_gaps, frames, normal_map, occlusion, rasterize, turned  # noqa: E402
 from wardrobe import Wardrobe, sample  # noqa: E402
 
 COLOR_SIZE, DETAIL_SIZE = 2048, 1024
 HAIR_SIZE = 1024
+# Deri fotoğrafının ince ayrıntısı bu kadar güçlenir; oyunda dövüşçü uzaktan görünür.
+SKIN_DETAIL = 1.35
+WARM = np.array([0.82, 1.08, 1.16])
 
 
 def join(objects):
@@ -161,6 +165,14 @@ def shrink(image, size):
     return image.reshape(size, k, size, k, -1).mean(axis=(1, 3)) if k > 1 else image
 
 
+def metres(corners, uv):
+    """Giysinin kendi dokusunda bir birimin kaç metre ettiği."""
+    a, b = corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
+    s, t = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
+    flat = np.abs(s[:, 0] * t[:, 1] - s[:, 1] * t[:, 0]).sum()
+    return np.sqrt(np.linalg.norm(np.cross(a, b), axis=1).sum() / max(flat, 1e-9))
+
+
 def paint(obj, fighter, folder):
     """Fotoğrafları yeni yerleşime taşır; gölge, kırışık ve boya ekler."""
     points, normals, triangles, regions, uv = arrays(obj.data)
@@ -178,6 +190,8 @@ def paint(obj, fighter, folder):
     rough = np.full((size, size), 0.8, dtype=np.float32)
     height = np.zeros((size, size), dtype=np.float32)
     bend = np.zeros((size, size, 2), dtype=np.float32)
+    dyes = np.zeros((size, size, 2), dtype=np.float32)
+    right, up = frames(points[triangles], target, normals[triangles])
     region_map = np.where(mask, regions[owner], -1)
     images = fighter.wardrobe
     for region in np.unique(regions):
@@ -187,10 +201,12 @@ def paint(obj, fighter, folder):
         t = texels[here].astype(float)
         p, st = t[:, 0:3], t[:, 6:8]
         cavity = np.clip(t[:, 9], -0.35, 0.35)
-        light = 0.45 + 0.55 * np.clip(t[:, 8], 0, 1)
+        light = (0.45 + 0.55 * np.clip(t[:, 8], 0, 1))[:, None]
         if region == SKIN:
-            c, r, h = fighter.paint_skin(p, t[:, 10:13], sample(images.image(fighter.skin_photo), st)[:, :3])
-            light = light * (1 + 0.45 * cavity)
+            photo, broad = (sample(i, st)[:, :3] for i in (images.image(fighter.skin_photo), images.blurry(fighter.skin_photo)))
+            c, r, h = fighter.paint_skin(p, t[:, 10:13], broad + (photo - broad) * SKIN_DETAIL)
+            # Işık tenin içinden geçer: gölgeler gri değil, sıcak olur.
+            light = light ** WARM * (1 + 0.45 * cavity)[:, None]
         elif region == EYE:
             c = sample(images.image(fighter.eye_photo), st)[:, :3]
             r, h = np.full(len(p), 0.08), np.zeros(len(p))
@@ -199,19 +215,32 @@ def paint(obj, fighter, folder):
         else:
             layer = fighter.layers[region]
             photo = np.full((len(p), 3), 0.85) if layer.photo == "flat" else sample(images.image(layer.photo), st)[:, :3]
-            c, r, h = fighter.paint_cloth(layer, p, st, photo)
-            light = 1 + (light * (1 + 0.30 * cavity) - 1) * layer.shaded
+            depth = np.zeros(len(p))
+            if layer.draped:
+                # Renk haritasının dört pikseli bir normal pikselidir; kırışık onun ayrıntısında okunur.
+                rows, columns = np.nonzero(here)
+                _, first, where = np.unique(rows // 2 * size + columns // 2, return_index=True, return_inverse=True)
+                n = t[:, 3:6] / np.linalg.norm(t[:, 3:6], axis=1, keepdims=True)
+                way, deep = wrinkles(layer.draped, p[first], n[first])
+                depth, way = deep[where] * layer.crease, way[where]
+                axes = right[owner[here]], up[owner[here]]
+                out = np.maximum((way * n).sum(1), 0.3)
+                bend[here] += np.stack([(way * axis).sum(1) for axis in axes], axis=1) / out[:, None] * layer.crease
+            mine = np.unique(owner[here])
+            c, r, h, dyes[here] = fighter.paint_cloth(layer, p, st * metres(points[triangles[mine]], source[mine]), st, photo, depth)
+            light = 1 + (light * (1 + 0.30 * cavity)[:, None] - 1) * layer.shaded
             if layer.normal:
                 slope = (sample(images.image(layer.normal), st)[:, :2] * 2 - 1) * layer.crush
-                bend[here] = turned(slope, source, target, owner[here])
-        color[here], rough[here], height[here] = c * light[:, None], r, h
+                bend[here] += turned(slope, source, target, owner[here])
+        color[here], rough[here], height[here] = c * light, r, h
     normal = normal_map(height, texels[..., 0:3], mask) * 2 - 1
     normal[..., :2] += bend * np.maximum(normal[..., 2:], 0.3)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
-    pack = np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=2)
+    # Oyun pürüzü yeşilden okur; kırmızı ve mavi, kıyafet renginin nerede değişeceğini söyler.
+    pack = np.stack([dyes[..., 0], rough, dyes[..., 1]], axis=2)
     made = {}
     for name, data, is_color, final in (("color", color, True, COLOR_SIZE), ("normal", normal * 0.5 + 0.5, False, DETAIL_SIZE),
-                                        ("rough", pack, False, DETAIL_SIZE // 2)):
+                                        ("rough", pack, False, DETAIL_SIZE)):
         data = shrink(fill_gaps(data.astype(np.float32), mask), final)
         made[name] = save_image(f"{fighter.name}_{name}", data, os.path.join(folder, f"{fighter.name}_{name}.png"), is_color)
     return made

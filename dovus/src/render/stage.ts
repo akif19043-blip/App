@@ -8,6 +8,7 @@ import type { Shot } from './cinema';
 import type { ClipName } from './clips';
 import { Effects } from './effects';
 import { FighterView } from './fighterView';
+import { Glow } from './glow';
 import { loadModel, releaseModel, type FighterModel } from './models';
 import { QUALITY_LEVELS } from './quality';
 import { Shake } from './shake';
@@ -58,11 +59,12 @@ export class Stage {
   private readonly models: [FighterModel | null, FighterModel | null] = [null, null];
   private readonly wanted: [CharacterId | null, CharacterId | null] = [null, null];
   private readonly effects = new Effects();
+  private readonly glow = new Glow();
   private readonly weather = new Weather();
   private readonly braziers = new Braziers();
   private readonly sun = new THREE.DirectionalLight();
   private readonly model = keep(3, loadModel);
-  private readonly arenaLook = keep(2, loadArena);
+  private readonly arenaLook = keep(2, (id: ArenaId) => loadArena(id, this.glow.ground));
   private arena: ArenaLook | null = null;
   private wantedArena: ArenaId | null = null;
   /** Kimin hangi duruşu gösterdiği. */
@@ -92,7 +94,7 @@ export class Stage {
     sun.shadow.radius = 5;
     const area = sun.shadow.camera;
     [area.left, area.right, area.top, area.bottom, area.near, area.far] = [-6.8, 6.8, 5, -5, 1, 22];
-    this.scene.add(sun, sun.target, this.effects.root, this.weather.root, this.braziers.root, this.boxes.root);
+    this.scene.add(sun, sun.target, this.glow.light, this.effects.root, this.weather.root, this.braziers.root, this.boxes.root);
 
     parent.prepend(this.renderer.domElement);
     this.setQuality(0);
@@ -100,8 +102,8 @@ export class Stage {
     new ResizeObserver(() => this.resize()).observe(parent);
   }
 
-  /** Dövüşçüyü yükleyip yerine koyar. Beklerken başkası seçilirse eskisi gösterilmez. */
-  async setFighter(side: 0 | 1, id: CharacterId): Promise<void> {
+  /** Dövüşçüyü yükleyip yerine koyar. Beklerken başkası seçilirse eskisi gösterilmez. `outfit`: kıyafet renginin sırası. */
+  async setFighter(side: 0 | 1, id: CharacterId, outfit = 0): Promise<void> {
     this.wanted[side] = id;
     let model: FighterModel;
     try {
@@ -110,7 +112,9 @@ export class Stage {
       if (this.wanted[side] === id) this.wanted[side] = null;
       throw error;
     }
-    if (this.wanted[side] !== id || this.models[side] === model) return;
+    if (this.wanted[side] !== id) return;
+    model.dye.set(outfit);
+    if (this.models[side] === model) return;
     // Aynı dövüşçü öbür taraftaysa önce oradan kalkar; iki yerde birden duramaz.
     for (const place of [0, 1] as const) if (place === side || this.models[place] === model) this.remove(place);
     const view = new FighterView(this.fight.fighters[side], model);
@@ -143,6 +147,7 @@ export class Stage {
     this.arena = look;
     this.scene.add(look.root);
     this.weather.set(id);
+    this.effects.litter.arena = id;
     this.braziers.root.visible = id === 'gece';
 
     const maker = new THREE.PMREMGenerator(this.renderer);
@@ -195,6 +200,8 @@ export class Stage {
     shadow.mapSize.setScalar(this.quality.shadowSize);
     shadow.map?.dispose();
     shadow.map = null;
+    this.glow.enabled = this.quality.glow;
+    this.effects.litter.amount = this.quality.litter;
     for (const view of this.views) if (view) this.enliven(view);
     this.resize();
   }
@@ -210,6 +217,7 @@ export class Stage {
     for (const event of events) if (event.type === 'hit') this.views[event.fighter]?.struck(event.height);
     this.views.forEach((view, i) => view?.step(fighters[i], frozen));
     this.effects.step(this.fight);
+    this.glow.step(this.fight);
     for (const event of events) {
       if (event.type !== 'hit') continue;
       this.shake.add(event.ko ? 1 : ATTACKS[event.attack].shake * (event.blocked ? IMPACT.blocked : 1));
@@ -221,6 +229,7 @@ export class Stage {
   draw(alpha: number, seconds: number, flow = seconds, shot: Shot | null = null, dusk = 0): void {
     for (const view of this.views) view?.draw(alpha, flow);
     this.effects.draw(this.fight, this.views, alpha, flow);
+    this.glow.draw(this.fight, this.views, flow);
     this.boxes.draw(this.fight);
     this.follow(seconds, this.lively ? shot : null);
     this.dusk += (dusk - this.dusk) * (1 - Math.exp(-SETTLE * seconds));

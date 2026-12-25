@@ -6,14 +6,18 @@ export interface QualityLevel {
   expressions: boolean;
   /** Sallanan kuşak, saç ve kol uçları. */
   cloth: boolean;
+  /** Özel hareketin çevreye vuran ışığı. */
+  glow: boolean;
+  /** Ağır düşüşte yerden ne kadar yaprak, kar, kum kalktığı: 1 hepsi, 0 yalnızca biraz toz. */
+  litter: number;
 }
 
 /** En güzelden en hafife. */
 export const QUALITY_LEVELS: readonly QualityLevel[] = [
-  { pixelRatio: 2, shadowSize: 1024, expressions: true, cloth: true },
-  { pixelRatio: 1.5, shadowSize: 1024, expressions: true, cloth: true },
-  { pixelRatio: 1.2, shadowSize: 512, expressions: true, cloth: false },
-  { pixelRatio: 1, shadowSize: 512, expressions: false, cloth: false },
+  { pixelRatio: 2, shadowSize: 1024, expressions: true, cloth: true, glow: true, litter: 1 },
+  { pixelRatio: 1.5, shadowSize: 1024, expressions: true, cloth: true, glow: true, litter: 0.7 },
+  { pixelRatio: 1.2, shadowSize: 512, expressions: true, cloth: false, glow: true, litter: 0.4 },
+  { pixelRatio: 1, shadowSize: 512, expressions: false, cloth: false, glow: false, litter: 0 },
 ];
 
 const SMOOTH_FPS = 52;

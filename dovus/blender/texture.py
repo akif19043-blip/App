@@ -57,6 +57,16 @@ def normal_map(height, position, mask):
     return normal * 0.5 + 0.5
 
 
+def frames(points, uv, normals):
+    """Üçgen başına, dokunun sağa ve yukarı artan yönü; three.js'in normal haritasını okuduğu eksenler."""
+    a, b = points[:, 1] - points[:, 0], points[:, 2] - points[:, 0]
+    s, t = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
+    face = normals.mean(1)
+    across, along = np.cross(b, face), np.cross(face, a)
+    axes = [across * s[:, k:k + 1] + along * t[:, k:k + 1] for k in (0, 1)]
+    return [axis / (np.linalg.norm(axis, axis=1, keepdims=True) + 1e-12) for axis in axes]
+
+
 def turned(slope, source, target, owner):
     """Eski yerleşimdeki eğimi, parçanın yeni yerleşimde döndüğü kadar döndürür."""
     def frame(uv):

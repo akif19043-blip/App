@@ -1,0 +1,85 @@
+import * as THREE from 'three';
+import type { CharacterId } from '../game/config';
+
+/** Kıyafetin ana rengi ve ikinci rengi. */
+export interface Outfit {
+  name: string;
+  main: string;
+  accent: string;
+}
+
+/** Her dövüşçünün renkleri. İlki modelin kendi rengidir; `blender/roster.py` ile aynı olmalı (test denetler). */
+export const OUTFITS: Record<CharacterId, readonly Outfit[]> = {
+  kor: [
+    { name: 'Turuncu', main: '#c04a1a', accent: '#cf963a' },
+    { name: 'Koyu kırmızı', main: '#7d1420', accent: '#8f949c' },
+    { name: 'Kül grisi', main: '#4a4c52', accent: '#c23a1c' },
+  ],
+  poyraz: [
+    { name: 'Turkuaz', main: '#1b7f7b', accent: '#a9c24c' },
+    { name: 'Gece moru', main: '#4a3a86', accent: '#c4b8dc' },
+    { name: 'Kum rengi', main: '#a08a62', accent: '#2f8f84' },
+  ],
+  derya: [
+    { name: 'Mavi', main: '#1f4a94', accent: '#63becb' },
+    { name: 'Mercan', main: '#96363f', accent: '#d8ac86' },
+    { name: 'Yosun yeşili', main: '#1f6b50', accent: '#b4cc78' },
+  ],
+  toprak: [
+    { name: 'Toprak', main: '#8a5a33', accent: '#5f6b45' },
+    { name: 'Kot mavisi', main: '#3a526e', accent: '#8a4030' },
+    { name: 'Kömür', main: '#4c4a48', accent: '#a87c2c' },
+  ],
+  simsek: [
+    { name: 'Sarı', main: '#d9a21e', accent: '#202024' },
+    { name: 'Kırmızı', main: '#b02a26', accent: '#1c2438' },
+    { name: 'Mor', main: '#6a3aa0', accent: '#1c2a2a' },
+  ],
+  ayaz: [
+    { name: 'Buz beyazı', main: '#bbd0de', accent: '#1e3854' },
+    { name: 'Gece siyahı', main: '#2c313c', accent: '#5c1a2a' },
+    { name: 'Çam yeşili', main: '#4c7a6c', accent: '#1f2a2c' },
+  ],
+};
+
+const LUMINANCE = new THREE.Vector3(0.2126, 0.7152, 0.0722);
+const brightness = ({ r, g, b }: THREE.Color) => LUMINANCE.dot(new THREE.Vector3(r, g, b));
+
+/** Modelin kumaşındaki parlaklıkla çarpılınca yeni rengi veren renk; kırışık ve solma izleri aynı kalır. */
+export function newDye(from: string, to: string): THREE.Color {
+  const color = new THREE.Color(to);
+  const grey = brightness(color);
+  // Modeldeki kumaş gibi azıcık soluk olsun.
+  return color.lerp(new THREE.Color(grey, grey, grey), 0.14).multiplyScalar(1 / brightness(new THREE.Color(from)));
+}
+
+/** Kumaşı oyunda boyar. Nerenin ne kadar değişeceği modelin dokusundadır (`blender/build.py`). */
+export class Dye {
+  readonly main = { value: new THREE.Color() };
+  readonly accent = { value: new THREE.Color() };
+  /** 0: modelin kendi rengi, 1: seçilen renk. */
+  readonly on = { value: 0 };
+
+  constructor(private readonly id: CharacterId) {}
+
+  set(outfit: number): void {
+    const [own] = OUTFITS[this.id];
+    const wanted = OUTFITS[this.id][outfit] ?? own;
+    this.on.value = wanted === own ? 0 : 1;
+    this.main.value.copy(newDye(own.main, wanted.main));
+    this.accent.value.copy(newDye(own.accent, wanted.accent));
+  }
+
+  /** Pürüz dokusunun kırmızısı ana rengin, mavisi ikinci rengin payıdır. */
+  apply(material: THREE.MeshStandardMaterial): void {
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { dyeMain: this.main, dyeAccent: this.accent, dyeOn: this.on });
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 dyeMain, dyeAccent;\nuniform float dyeOn;')
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          vec2 share = texelRoughness.rb * dyeOn;
+          float cloth = dot(diffuseColor.rgb, vec3(${LUMINANCE.toArray().join(', ')}));
+          diffuseColor.rgb = diffuseColor.rgb * max(0.0, 1.0 - share.x - share.y) + cloth * (dyeMain * share.x + dyeAccent * share.y);`);
+    };
+  }
+}

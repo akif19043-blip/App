@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Glow } from './glow';
 
 export const ARENA_IDS = ['orman', 'sahil', 'gol', 'avlu', 'gece', 'yanardag'] as const;
 export type ArenaId = (typeof ARENA_IDS)[number];
@@ -100,7 +101,27 @@ export function decodeLight(env: string, [width, height]: [number, number]): Uin
   return out;
 }
 
-export async function loadArena(id: ArenaId): Promise<ArenaLook> {
+/** Özel hareketin ışığını yerin fotoğrafına işler. Işık yaklaştıkça fotoğrafın kendi renkleri parlar. */
+function lit(material: THREE.MeshBasicMaterial, ground: Glow['ground']): THREE.MeshBasicMaterial {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { glowAt: ground.at, glowColor: ground.color });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 glowAt, glowColor;\nvarying vec3 vPlace;')
+      .replace('#include <map_fragment>', `
+        vec3 seen = texture2D(map, vMapUv).rgb;
+        vec3 away = glowAt - vPlace;
+        float near = dot(away, away);
+        // Mavi ışık kızıl toprakta da görünsün diye yerin rengi yarı yarıya griye çekilir.
+        vec3 surface = mix(seen, vec3(dot(seen, vec3(0.3, 0.6, 0.1)) + 0.03), 0.5);
+        diffuseColor.rgb = seen * diffuseColor.rgb + surface * glowColor * max(away.y, 0.0) / (near * sqrt(near));`);
+  };
+  return material;
+}
+
+export async function loadArena(id: ArenaId, ground: Glow['ground']): Promise<ArenaLook> {
   const base = `${import.meta.env.BASE_URL}arenas/${id}`;
   const [photo, info] = await Promise.all([
     new THREE.TextureLoader().loadAsync(`${base}.webp`),
@@ -115,7 +136,7 @@ export async function loadArena(id: ArenaId): Promise<ArenaLook> {
   const root = new THREE.Group();
   const view = new THREE.Mesh(
     projection(info),
-    new THREE.MeshBasicMaterial({ map: photo, side: THREE.DoubleSide, toneMapped: false }),
+    lit(new THREE.MeshBasicMaterial({ map: photo, side: THREE.DoubleSide, toneMapped: false }), ground),
   );
   view.frustumCulled = false;
   // Zemin fotoğraftır; üstüne yalnızca dövüşçülerin gölgesi düşer.

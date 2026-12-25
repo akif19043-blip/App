@@ -1,5 +1,6 @@
-import { CHARACTER_IDS, FIRST_PAIR, type Difficulty, type Pair } from '../game/config';
+import { CHARACTER_IDS, FIRST_PAIR, type CharacterId, type Difficulty, type Pair } from '../game/config';
 import { ARENA_IDS, type ArenaId } from '../render/arena';
+import { OUTFITS } from '../render/outfits';
 
 /** Karşındaki: bilgisayarın zorluğu veya aynı klavyedeki ikinci kişi. */
 export type Rival = Difficulty | 'human';
@@ -19,6 +20,8 @@ export interface Settings {
   /** Dokunmatik ekranda yürüme: yerinde duran oklar veya parmağın bastığı yerde açılan joystick. */
   move: 'arrows' | 'stick';
   pair: Pair;
+  /** Her dövüşçünün seçili kıyafet rengi (`OUTFITS` içindeki sırası). */
+  outfits: Record<CharacterId, number>;
   arena: ArenaId;
   level: Difficulty;
 }
@@ -32,6 +35,7 @@ export const DEFAULTS: Settings = {
   picture: 'auto',
   move: 'arrows',
   pair: FIRST_PAIR,
+  outfits: { kor: 0, poyraz: 0, derya: 0, toprak: 0, simsek: 0, ayaz: 0 },
   arena: 'orman',
   level: 'easy',
 };
@@ -54,6 +58,8 @@ export function readSettings(text: string | null, fallback: Settings = DEFAULTS)
   const flag = (value: unknown, otherwise: boolean) => (typeof value === 'boolean' ? value : otherwise);
   const level = (value: unknown, otherwise: number) => (typeof value === 'number' && value >= 0 && value <= 1 ? value : otherwise);
   const { pair } = saved;
+  const worn = (saved.outfits ?? {}) as Record<CharacterId, unknown>;
+  const outfit = (id: CharacterId) => pick(worn[id], [...OUTFITS[id].keys()], fallback.outfits[id]);
   const known = Array.isArray(pair) && pair.length === 2 && pair[0] !== pair[1] && pair.every((id) => CHARACTER_IDS.includes(id));
   return {
     volume: level(saved.volume, fallback.volume),
@@ -65,6 +71,7 @@ export function readSettings(text: string | null, fallback: Settings = DEFAULTS)
     picture: pick(saved.picture, ['auto', 'light'], fallback.picture),
     move: pick(saved.move, ['arrows', 'stick'], fallback.move),
     pair: known ? (pair as unknown as Pair) : fallback.pair,
+    outfits: Object.fromEntries(CHARACTER_IDS.map((id) => [id, outfit(id)])) as Settings['outfits'],
     arena: pick(saved.arena, ARENA_IDS, fallback.arena),
     level: pick(saved.level, LEVELS.map(([id]) => id), fallback.level),
   };

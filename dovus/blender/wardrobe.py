@@ -1,4 +1,5 @@
 """MakeHuman'ın CC0 deri, göz, saç ve kıyafetlerini okur ve karaktere giydirir."""
+import functools
 import gzip
 import json
 import os
@@ -92,6 +93,13 @@ class Wardrobe:
         entry = next(e for e in self.catalog[kind] if e["id"] == name)
         file = os.path.splitext(os.path.basename(entry["file"]))[0]
         return Garment(self, file, entry["material"])
+
+    @functools.cache
+    def blurry(self, file):
+        """Resmin ince ayrıntısı silinmiş, 16 kat küçük hâli."""
+        image = self.image(file)
+        h, w = image.shape[0] // 16, image.shape[1] // 16
+        return image[: h * 16, : w * 16].reshape(h, 16, w, 16, 4).mean(axis=(1, 3))
 
     def image(self, file):
         """Resmi (yükseklik, genişlik, 4) olarak verir; satır 0 en alttadır."""

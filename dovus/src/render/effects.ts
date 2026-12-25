@@ -4,6 +4,7 @@ import type { Fight, FightEvent, Projectile } from '../game/fight';
 import type { Fighter } from '../game/fighter';
 import { Arcs } from './arcs';
 import { Debris } from './debris';
+import { Litter } from './litter';
 import { Particles } from './particles';
 import { iceMaterial, ProjectileView } from './projectiles';
 
@@ -16,7 +17,6 @@ const STONE = [0x7a6b5b, 0x5c5044, 0x8a7b69, 0x4c433a];
 const BOLT = [0xffffff, 0xfff0a0, 0xffd23c];
 const ICE = [0xffffff, 0xcdeeff, 0x86cdf5];
 const GUARD = [0xffffff, 0x9cc8ff, 0x4f8dff];
-const DUST = [0xb8ab98, 0x93877a];
 
 /** Özel hareketlerin vuruş rengi. */
 const ELEMENT: Record<SpecialId, readonly number[]> = {
@@ -36,6 +36,8 @@ export interface Limbs {
 export class Effects {
   readonly root = new THREE.Group();
   readonly particles = new Particles();
+  /** Yere göre değişen toz, yaprak, kar. */
+  readonly litter = new Litter(this.particles);
   private readonly projectiles = new ProjectileView();
   private readonly rocks = new Debris(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), STONE);
   private readonly shards = new Debris(iceMaterial(), ICE, 1.7);
@@ -46,15 +48,19 @@ export class Effects {
   private steps = 0;
 
   constructor() {
-    this.root.add(this.projectiles.root, this.rocks.mesh, this.shards.mesh, this.particles.mesh, this.arcs.mesh);
+    this.root.add(this.projectiles.root, this.rocks.mesh, this.shards.mesh, this.litter.mesh, this.particles.mesh, this.arcs.mesh);
   }
 
   /** Dövüşün her adımından sonra çağrılır. */
   step(fight: Fight): void {
     for (const event of fight.events) {
       if (event.type === 'hit') this.hit(event);
-      if (event.type === 'land') this.dust(fight.fighters[event.fighter].x, 6, 0.9);
-      if (event.type === 'fall') this.dust(fight.fighters[event.fighter].x, 22, 2);
+      if (event.type === 'land') this.litter.puff(fight.fighters[event.fighter].x);
+      if (event.type === 'fall') {
+        const { x, facing } = fight.fighters[event.fighter];
+        // Sırtüstü düşer: gövdesinin ortası ayaklarının gerisindedir.
+        this.litter.slam(x - facing * 0.35);
+      }
     }
     if (fight.frozen) return;
     this.steps++;
@@ -77,6 +83,7 @@ export class Effects {
     const flow = fight.frozen ? seconds * 0.15 : seconds;
     this.rocks.draw(flow);
     this.shards.draw(flow);
+    this.litter.draw(flow);
     this.arcs.draw(seconds);
     this.particles.draw(seconds);
   }
@@ -113,7 +120,7 @@ export class Effects {
         return;
       case 'quake':
         this.rocks.throw({ x, y: 0.2, count: 9 * much, up: 4.4, forward: direction * 1.6, size: 0.09, life: 1.1 });
-        this.dust(x, 24 * much, 1.8, ROCK);
+        this.dust(x, 24 * much, 1.8);
         return;
       case 'bolt':
         for (let i = 0; i < 6 * much; i++) {
@@ -136,10 +143,10 @@ export class Effects {
     this.particles.emit({ ...glow, count: 9, speed: size * 9, life: 0.13, size: size * 0.05, stretch: 0.035, drag: 12 });
   }
 
-  private dust(x: number, count: number, speed: number, colors: readonly number[] = DUST): void {
+  private dust(x: number, count: number, speed: number): void {
     for (const angle of [0.2, Math.PI - 0.2]) {
       this.particles.emit({
-        x, y: 0.06, angle, count: count / 2, colors, speed, spread: 0.3, life: 0.6, size: 0.2, drag: 3, alpha: 0.16, solid: 1, scatter: 0.3,
+        x, y: 0.06, angle, count: count / 2, colors: ROCK, speed, spread: 0.3, life: 0.6, size: 0.2, drag: 3, alpha: 0.16, solid: 1, scatter: 0.3,
       });
     }
   }
@@ -170,7 +177,7 @@ export class Effects {
         return;
       case 'quake':
         this.rocks.throw({ x, y: 0.02, count: 2, up: 3, forward: direction * 0.4, size: frame % 3 === 0 ? 0.17 : 0.07, life: 0.75 });
-        this.dust(x, 4, 0.8, ROCK);
+        this.dust(x, 4, 0.8);
         return;
       case 'frost':
         this.particles.emit({

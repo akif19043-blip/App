@@ -33,6 +33,11 @@
 .menu-card:disabled { cursor: not-allowed; }
 .menu-card:disabled img { filter: grayscale(1) brightness(0.45); }
 .menu .menu-about { flex: none; min-height: 2.7em; font-size: 15px; font-weight: 500; text-shadow: 0 1px 3px #000; }
+.menu-chosen { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.menu-chosen .menu-about { flex: 1 1 0; min-width: 0; }
+.menu-colors { flex: none; display: flex; gap: 8px; }
+.menu .menu-color { width: 44px; min-height: 40px; padding: 0; border: 2px solid rgb(255 255 255 / 0.35); background: linear-gradient(135deg, var(--main) 58%, var(--accent) 60%); }
+.menu .menu-color[aria-pressed='true'] { border-color: #fff; box-shadow: 0 0 0 2px #fff; }
 
 .menu-steps { display: flex; gap: 10px; }
 .menu-steps button { flex: 1; }

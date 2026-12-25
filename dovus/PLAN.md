@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-9 yapıldı. Aşama 9 kullanıcının denemesini bekliyor. Sırada Aşama 10 (gerçekçi görünüş) ve Aşama 11 (bitiriş hareketleri) var; ikisi için de önce plan gösterilecek.
+**Şu anki durum:** Aşama 1-10 yapıldı. Aşama 10 kullanıcının denemesini bekliyor. Sırada Aşama 11 (bitiriş hareketleri) var; önce her dövüşçü için bir fikir gösterilecek ve onay beklenecek.
 
 ## Oyun
 
@@ -22,8 +22,8 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 6 | Menü, 6 dövüşçü, 6 yer, Android | Uygulama telefona kuruluyor | Bitti |
 | 7 | Zorluk, yeni tekmeler, yer seçimi, müzik | Yalnızca tekmeye basmak yetmiyor | Bitti |
 | 8 | Sinema ve darbe: K.O., özel, tanıtım, düşüp kalkma | Vuruşlar ve K.O. film gibi görünüyor | Bitti |
-| 9 | Canlı dövüşçüler ve joystick | Dövüşçüler canlı duruyor, her biri kendi stiliyle dövüşüyor | Yapıldı, denenecek |
-| 10 | Gerçekçi görünüş: cilt, kumaş, özel hareketin ışığı, düşüşte toz ve kar, ek kıyafet renkleri | Dövüşçüler daha gerçek görünüyor | Bekliyor |
+| 9 | Canlı dövüşçüler ve joystick | Dövüşçüler canlı duruyor, her biri kendi stiliyle dövüşüyor | Bitti |
+| 10 | Gerçekçi görünüş: cilt, kumaş, özel hareketin ışığı, düşüşte toz ve kar, ek kıyafet renkleri | Dövüşçüler daha gerçek görünüyor | Yapıldı, denenecek |
 | 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | Bekliyor |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
@@ -240,3 +240,28 @@ Yumruk hepsinde 18, tekme 32 karedir ve aynı karede değer; dövüş kuralları
 **Zayıf telefon:** görüntü yetişmezse önce çözünürlük düşer, sonra sallanma, en son yüz ve el hareketleri kapanır.
 
 Kullanıcı bu sürümde 120 FPS gördü; hedef 60 olduğu için yeni efektlere yer var.
+
+## Aşama 10: Gerçekçi görünüş
+
+- [x] Cilt: gözenek, renk değişimi, hafif ter parlaklığı
+- [x] Kumaş: dokuma, gerçek kırışık, solma ve paçada toz
+- [x] Kor'un saçındaki kara benekler ve Şimşek'in ceketindeki leke düzeldi
+- [x] Özel hareketin ışığı iki dövüşçüye ve yere vuruyor; her dövüşçünün kendi rengi
+- [x] Ağır düşüşte yere göre yaprak, kar, kum, toz veya kül kalkıyor
+- [x] Her dövüşçüye 2 ek kıyafet rengi; seçim ekranında görünüyor ve hatırlanıyor
+- [x] Zayıf telefonda kademe kademe kapanma
+- [x] Testler, yeni APK
+
+| Dövüşçü | Kendi rengi | Ek renkler | Özelin ışığı |
+|---|---|---|---|
+| Kor | Turuncu | Koyu kırmızı, Kül grisi | Turuncu |
+| Poyraz | Turkuaz | Gece moru, Kum rengi | Yeşilimsi turkuaz |
+| Derya | Mavi | Mercan, Yosun yeşili | Mavi |
+| Toprak | Toprak | Kot mavisi, Kömür | Kehribar |
+| Şimşek | Sarı | Kırmızı, Mor | Sarı |
+| Ayaz | Buz beyazı | Gece siyahı, Çam yeşili | Açık mavi |
+
+Kırışıklar gerçek kumaş hesabından gelir. Hesap yalnızca model üretilirken yapılır; oyunda fizik motoru yoktur ve
+ayrıntılar resmin içinde olduğu için telefona ek yük bindirmez. Kıyafet rengi de oyunda boyanır, ek dosya inmez.
+
+Vuruş süreleri, hasar ve bilgisayar rakip değişmedi.

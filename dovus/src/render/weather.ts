@@ -92,7 +92,7 @@ export class Weather {
 }
 
 /** Ortasından hafif kıvrık, ucu sivri yaprak. */
-function leaf(size: number): THREE.BufferGeometry {
+export function leaf(size: number): THREE.BufferGeometry {
   const half = size / 2;
   const outline = [[-1, 0], [-0.45, 0.5], [0.2, 0.55], [1, 0], [0.2, -0.55], [-0.45, -0.5]];
   const points = [0, 0, 0, ...outline.flatMap(([x, y]) => [x * half, y * half, Math.abs(y) * half * 0.6])];

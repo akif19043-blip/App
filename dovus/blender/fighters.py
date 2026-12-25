@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import bmesh
 import numpy as np
 
+from drape import drape
 from geometry import Noise, Piece, bump, nowhere, smoothstep
 from hands import CURL, OPEN, bend_fingers
 
@@ -44,6 +45,7 @@ class Fighter:
     height = 1.8
     targets = {}
     people = "caucasian"  # Yüz ifadelerinin hangi yüz tipine göre okunacağı.
+    dyes = ()  # Kıyafetin oyunda değişebilen iki rengi: ana renk ve ikinci renk (sınıftaki adları).
 
     def __init__(self, human, wardrobe):
         self.human = human
@@ -130,23 +132,40 @@ class Fighter:
 
     # --- Giydirme ---------------------------------------------------------
 
-    def layer(self, photo, dye=None, normal=None, folds=0.0, rough=0.85, crush=1.0, shaded=1.0):
+    def layer(self, photo, dye=None, normal=None, folds=0.0, rough=0.85, crush=1.0, shaded=1.0, weave=None):
         """Yeni bir kumaş katmanı tanımlar, bölge numarasını döndürür.
 
-        dye: (fotoğraf parlaklığı ve rengi, konum, UV) -> renk. crush: kırışık gücü.
+        dye: (fotoğraf parlaklığı ve rengi, konum, UV) -> renk. crush: hazır kırışıkların gücü.
         shaded: girinti gölgesinin gücü. Sallanan geniş kumaşta azdır; gölge kumaşla birlikte gezmesin.
+        weave: kumaşın dokuması (`WEAVES`); yoksa kumaş değildir.
         """
-        self.layers.append(SimpleNamespace(photo=photo, dye=dye, normal=normal, folds=folds, rough=rough, crush=crush, shaded=shaded))
+        self.layers.append(SimpleNamespace(photo=photo, dye=dye, normal=normal, folds=folds, rough=rough, crush=crush,
+                                           shaded=shaded, weave=weave, draped=None, crease=1.0))
         return len(self.layers) - 1
 
-    def wear(self, kind, name, dye, keep=None, photo="dye", rough=0.85, crush=1.0, loose=0.0, shaded=1.0):
+    def dyed(self, color, low=0.0, gain=1.0):
+        """Gri fotoğrafı, adı verilen renge boyar; dikiş ve kırışık izleri kalır."""
+        return lambda photo, p, uv: getattr(self, color) * np.clip(low + photo.mean(1) * gain, 0, 1.6)[:, None]
+
+    def drape(self, piece, crease=1.0, room=0.005, plain=0, **how):
+        """Kumaşı bedene döker (`drape.py`). crease: ince kırışıkların gücü. room: bedene en az bu kadar uzak (metre).
+        plain: bedenin girinti çıkıntısı kumaşa geçmesin diye önce kaç kez yumuşatılacağı.
+        """
+        body = Piece.from_human(self.human, self.points, self.weights, ["body"], self.bones, SKIN)
+        body.smooth(plain).inflate(lambda q: np.full(len(q), room))
+        layer = self.layers[piece.region]
+        layer.draped, layer.crease = drape(piece, body, **how), crease
+        body.bm.free()
+        return piece
+
+    def wear(self, kind, name, dye, keep=None, photo="dye", rough=0.85, crush=1.0, loose=0.0, shaded=1.0, weave=None):
         """Gardıroptan bir giysiyi bedene oturtur. keep: alınacak parçaların sırası (hepsi: None)."""
         garment = self.wardrobe.item(kind, name)
         groups = garment.components()
         parts = None if keep is None else (lambda q: [i for k in keep for i in groups[k]])
         source = garment.material
         photo = "flat" if photo == "flat" else source.get(photo) or source["diffuse"]
-        region = self.layer(photo, dye, source.get("normal"), rough=rough, crush=crush, shaded=shaded)
+        region = self.layer(photo, dye, source.get("normal"), rough=rough, crush=crush, shaded=shaded, weave=weave)
         points = garment.fit(self.points)
         weights = garment.skinning(self.weights)
         piece = Piece.from_garment(garment, points, weights, self.bones, region, parts)
@@ -172,6 +191,13 @@ class Fighter:
         piece.points = q
         return piece
 
+    def drape_trousers(self, piece, **how):
+        """Pantolonu döker. Ağ dikişi yerinde kalır; sarkarsa bacaklar açılınca perde gibi durur."""
+        crotch = self.j.LeftUpLeg[2] - 0.10
+        seam = lambda q: bump(q[:, 0], 0, 0.07) * bump(q[:, 2], crotch - 0.02, 0.10)
+        self.drape(piece, pinned=lambda q, edge: edge | (np.abs(q[:, 0]) < 0.035) & (q[:, 2] > crotch - 0.05), still=seam, **how)
+        return piece.soften_weights(lambda q: (np.abs(q[:, 0]) < 0.10) & (q[:, 2] < crotch + 0.12) & (q[:, 2] > crotch - 0.20))
+
     def in_sleeve(self, q):
         """Geniş kol ağzının içinden görünen üst kol; teni üretilsin diye."""
         seen = np.zeros(len(q), bool)
@@ -184,7 +210,10 @@ class Fighter:
         """Kıyafetin altında kalan ten yüzeyleri hiç üretilmez. `always`: örtülü sayılır, `keep`: örtülü de olsa üretilir."""
         body = Piece.from_human(self.human, self.points, self.weights, ["body"], self.bones, SKIN, morphs=self.morphs)
         neck = self.j.Neck[2] + 0.03
-        return body.drop_covered(clothes, always, lambda q: q[:, 2] > neck, keep)
+        # Dizden bele kadar herkes pantolonludur. Pantolon ceketin altında içeri itilince ten ondan dışarıda kalırdı.
+        knee, belt = self.j.LeftLeg[2], self.waist - 0.03
+        trousers = lambda q: (q[:, 2] > knee) & (q[:, 2] < belt) & (np.abs(q[:, 0]) < 0.28)
+        return body.drop_covered(clothes, lambda q: always(q) | trousers(q), lambda q: q[:, 2] > neck, keep)
 
     def eyes(self):
         """Parlak kornea ayrı bir kabuktur; parlaklık pürüzsüzlükten geldiği için atılır."""
@@ -311,9 +340,9 @@ class Fighter:
             piece.cut(a + (b - a) * amount, b - a, lambda c, s=sign, z=a[2]: c.x * s > (0.17 if c.z > z - 0.08 else low))
         return piece
 
-    def sash(self, z, tall, thick, garment, dye, knot_side=0.35):
+    def sash(self, z, tall, thick, garment, dye, knot_side=0.35, weave="linen"):
         """Belden dolanan kuşak: çevreyi giysiden ölçer, önde düğüm ve iki uç bırakır."""
-        p = Piece(self.bones, self.layer(photo="flat", dye=dye, folds=0.002))
+        p = Piece(self.bones, self.layer(photo="flat", dye=dye, folds=0.002, weave=weave))
         around = 40
         angles = np.linspace(0, 2 * np.pi, around, endpoint=False)
         ring_points = garment[(np.abs(garment[:, 2] - z) < tall * 0.35) & (np.abs(garment[:, 0]) < 0.3)]
@@ -357,7 +386,7 @@ class Fighter:
         out = np.array([-np.sin(np.radians(angle)), -np.cos(np.radians(angle)), 0])
         inside = np.array([0, self.j.Hips[1], z])
         spot, *_ = garment.surface().ray_cast(inside + out * 0.4, -out)
-        piece = Piece(self.bones, self.layer(photo="flat", dye=dye, folds=0.002))
+        piece = Piece(self.bones, self.layer(photo="flat", dye=dye, folds=0.002, weave="linen"))
         self.tails(piece, np.array(spot) - out * 0.008, out, ((-0.012, 0.30, -0.06), (0.020, 0.23, 0.10)))
         return piece
 
@@ -407,12 +436,22 @@ class Fighter:
         """Gerçek deri fotoğrafı; sakal ve bandaj üstüne eklenir. `opened`: el açıkken aynı noktaların yeri."""
         color = photo * np.array(self.skin_tint)
         light = photo.mean(1)
-        # Gözenek ve kıl gibi ince ayrıntılar yüksekliğe de geçer.
-        height = 0.0010 * (light - 0.6) + 0.00006 * self.noise(p, 520, 2)
-        rough = 0.50 + 0.05 * self.noise(p, 12, 3)
         eye_z, eye_y = self.eye["l"][2], self.eye["l"][1]
         head = p[:, 2] > self.j.Neck[2]
         ax = np.abs(p[:, 0])
+        # Ten tek renk değildir: iri lekeler, kan toplayan ve güneş gören yerler.
+        color = color * (1 + 0.05 * self.noise(p, 34, 3) + 0.025 * self.noise(p, 210, 2))[:, None]
+        blood = 0.35 * np.clip(self.noise(p + 3, 16, 2), 0, 1) + self.flushed(p, ax, eye_z, eye_y)
+        color = color * (1 - np.clip(blood, 0, 1)[:, None] * [-0.04, 0.13, 0.12])
+        # Gözenek ve kıl gibi ince ayrıntılar yüksekliğe de geçer.
+        pores = np.clip(self.noise(p, 430) * 1.6 - 0.35, 0, 1)
+        height = 0.0009 * (light - 0.6) - 0.00010 * pores + 0.00004 * self.noise(p, 640)
+        color = color * (1 - 0.06 * pores)[:, None]
+        # Ter: ışığı parlak yansıtan ıslak yerler ve üstündeki damlalar.
+        wet = smoothstep(-0.30, 0.45, self.noise(p, 15, 3) + self.sweaty(p, ax, eye_z, eye_y))
+        drops = smoothstep(0.62, 0.74, self.noise(p, 230)) * wet
+        rough = 0.54 - 0.19 * wet + 0.05 * self.noise(p, 90, 2) - 0.12 * drops + 0.06 * pores
+        height = height + 0.00012 * drops
         if self.beard:
             lips = bump(ax, 0, 0.026) * bump(p[:, 2], eye_z - 0.0735, 0.0085) * (p[:, 1] < eye_y + 0.01)
             low = self.j.Neck[2] + 0.030 + 0.42 * (p[:, 1] - eye_y)  # Çene altı çizgisi arkaya yükselir.
@@ -428,6 +467,23 @@ class Fighter:
             height = height + 0.0007 * amount * strand
             rough = rough + 0.25 * amount
         return self._paint_wraps(opened, color, rough, height)
+
+    def flushed(self, p, ax, eye_z, eye_y):
+        """Kanın yüzeye yakın olduğu yerler: burun, yanak, kulak, dirsek, diz, parmak."""
+        face = smoothstep(eye_y + 0.045, eye_y + 0.005, p[:, 1]) * bump(p[:, 2], eye_z - 0.038, 0.020)
+        warm = face * (0.8 * bump(ax, 0, 0.018) + 0.6 * bump(ax, 0.042, 0.018))
+        warm = warm + 0.7 * smoothstep(0.062, 0.072, ax) * bump(p[:, 2], eye_z - 0.012, 0.035) * smoothstep(self.j.Neck[2] + 0.02, self.j.Neck[2] + 0.05, p[:, 2])
+        for side, _ in SIDES:
+            for name, size in (("ForeArm", 0.055), ("Leg", 0.07), ("Hand", 0.02), ("ToeBase", 0.07)):
+                warm = warm + 0.55 * np.exp(-((p - getattr(self.j, side + name)) ** 2).sum(1) / size ** 2)
+        return warm
+
+    def sweaty(self, p, ax, eye_z, eye_y):
+        """Çok terleyen yerler artı, az terleyenler eksi."""
+        front = smoothstep(eye_y + 0.09, eye_y + 0.03, p[:, 1])
+        face = front * (bump(p[:, 2], eye_z + 0.045, 0.028) + bump(ax, 0, 0.014) * bump(p[:, 2], eye_z - 0.03, 0.03))
+        neck = bump(p[:, 2], self.j.Neck[2] - 0.02, 0.09)
+        return 0.55 * face + 0.35 * neck - 0.12
 
     @property
     def beard_color(self):
@@ -455,16 +511,53 @@ class Fighter:
             color, rough, height = self._bandage(p, (p[:, 2] * 45) % 1, here, color, rough, height)
         return color, rough, height
 
-    def paint_cloth(self, layer, p, uv, photo):
-        """Kumaş: fotoğrafın dokusu boyanır; iplik ve hafif solma eklenir."""
+    def paint_cloth(self, layer, p, flat, uv, photo, depth):
+        """Kumaş: dokuma, kırışık gölgesi, solma ve kir. `flat`: kumaş düzken noktanın yeri (metre).
+
+        Oyunda değişebilen iki rengin payını da verir.
+        """
         color = layer.dye(photo, p, uv) if layer.dye else photo
-        fade = 1 + 0.05 * self.noise(p, 7, 2) + 0.05 * self.noise(p, 750)
-        crease = self.noise(p * (0.4, 0.4, 2.2) + 0.03 * self.noise(p, 11)[:, None], 22, 3)
-        height = layer.folds * np.clip(1 - np.abs(crease) * 2.2, -0.6, 1) + 0.00010 * self.noise(p, 800)
+        shares = np.zeros((len(p), 2))
+        for k, name in enumerate(self.dyes if layer.dye else ()):
+            known = getattr(self, name)
+            setattr(self, name, known * 0)
+            shares[:, k] = 1 - layer.dye(photo, p, uv).sum(1) / np.maximum(color.sum(1), 1e-6)
+            setattr(self, name, known)
         rough = np.full(len(p), layer.rough) if np.isscalar(layer.rough) else layer.rough(photo)
-        return color * fade[:, None], rough, height
+        crease = self.noise(p * (0.4, 0.4, 2.2) + 0.03 * self.noise(p, 11)[:, None], 22, 3)
+        fold = layer.folds * np.clip(1 - np.abs(crease) * 2.2, -0.6, 1)
+        depth = depth + fold
+        thread, bumps = self.threads(layer.weave, flat)
+        # Kırışığın dibine ışık girmez; sürtünen tepesi solar.
+        deep = np.clip(-depth / 0.007, 0, 1)
+        worn = np.clip(depth / 0.007, 0, 1) if layer.weave else 0 * depth
+        light = (1 + 0.09 * self.noise(p, 6, 3) + thread) * (1 - 0.42 * deep + 0.14 * worn)
+        color = color * light[:, None]
+        if layer.weave:
+            grey = color.mean(1, keepdims=True)
+            color = color + (grey - color) * (0.10 + 0.14 * worn)[:, None]
+            dirt = smoothstep(0.50, 0.03, p[:, 2]) * np.clip(0.50 + 0.75 * self.noise(p, 13, 3), 0, 1) * 0.32
+            color = lerp(color, DIRT, dirt)
+            shares = shares * (1 - dirt)[:, None]
+            rough = rough + 0.05 * self.noise(p, 40, 2)
+        return color, rough, fold + bumps, np.clip(shares, 0, 1)
+
+    def threads(self, weave, flat):
+        """Dokumanın rengi ve yüksekliği (metre). İplikler gerçeğinden kalındır; oyunda dövüşçü uzaktan görünür."""
+        if not weave:
+            return 0.0, 0.0
+        along, across, amount, rise = WEAVES[weave]
+        place = lambda a, b, seed: np.column_stack([flat[:, 0] * a, flat[:, 1] * b, np.full(len(flat), seed)])
+        warp, weft = self.noise(place(across, along, 3.5)), self.noise(place(along, across, 9.5))
+        return amount * (warp + weft), rise * (warp + weft)
 
 
-def dyed(color, low=0.0, gain=1.0):
-    """Gri fotoğrafı verilen renge boyar; dikiş ve kırışık izleri kalır."""
-    return lambda photo, p, uv: color * np.clip(low + photo.mean(1) * gain, 0, 1.6)[:, None]
+DIRT = rgb("6E5C48")
+# Dokuma: metredeki ilmek sayısı (iplik boyunca, ipliğe dik), renk oynaması, kabarıklık (metre).
+WEAVES = {
+    "linen": (14, 260, 0.055, 0.00014),  # Kalınlığı değişen, seçilen iplikler.
+    "canvas": (45, 330, 0.045, 0.00014),
+    "jersey": (30, 420, 0.035, 0.00007),  # Tişört.
+    "wool": (90, 380, 0.030, 0.00008),
+    "silk": (10, 420, 0.030, 0.00003),
+}

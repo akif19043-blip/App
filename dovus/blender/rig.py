@@ -82,10 +82,15 @@ def export(fighter, folder, info):
     path = os.path.join(folder, f"{fighter.name}.glb")
     for track in bpy.data.objects["Armature"].animation_data.nla_tracks:
         track.mute = False
+    # Pürüz görüntüsünün mavisi metal değil, kıyafet renginin payıdır. Metal girişine bağlanmazsa
+    # dışa aktarıcı kırmızı ve maviyi siler; oyun metali kapatır (`models.ts`).
+    tree = bpy.data.materials[f"{fighter.name}_body"].node_tree
+    split = next(n for n in tree.nodes if n.type == "SEPARATE_COLOR")
+    tree.links.new(split.outputs["Blue"], tree.nodes["Principled BSDF"].inputs["Metallic"])
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", export_animation_mode="NLA_TRACKS",
         export_force_sampling=True, export_optimize_animation_size=True, export_image_format="WEBP",
-        export_image_quality=86, export_yup=True, export_skins=True, export_def_bones=False,
+        export_image_quality=82, export_yup=True, export_skins=True, export_def_bones=False,
         export_tangents=False, export_influence_nb=4, export_morph_animation=False)
     with open(os.path.join(folder, f"{fighter.name}.json"), "w") as f:
         # Kısa kalsın diye her hareket bir satır.

@@ -34,6 +34,7 @@ def shoot(work, out, name):
     for track in rig.animation_data.nla_tracks:
         track.mute = track.name != "idle"
     scene.frame_set(10)
+    rig.update_tag()  # Yoksa baş, dinlenme pozundaki yerinde okunur ve resim kayar.
     bpy.context.view_layer.update()
     bone = rig.pose.bones["mixamorig:Head"]
     # Yüzün ortası: baş kemiğinin biraz yukarısı ve önü.

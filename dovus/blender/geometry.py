@@ -160,6 +160,14 @@ class Piece:
         self.bm.normal_update()
         return self
 
+    def face_away(self, middle):
+        """Bütün yüzeyleri `middle` noktasından dışa baktırır; saç tutamlarının iç yüzü kara görünmesin."""
+        middle = Vector(middle)
+        inward = [f for f in self.bm.faces if f.normal.dot(f.calc_center_median() - middle) < 0]
+        bmesh.ops.reverse_faces(self.bm, faces=inward)
+        self.bm.normal_update()
+        return self
+
     def inflate(self, amount):
         """Yüzeyi dışa kaydırır; `amount` konumlardan metre döndürür."""
         p = self.points
@@ -208,6 +216,74 @@ class Piece:
         self.bm.verts.index_update()
         return self
 
+    def move_with(self, outer, reach=0.05):
+        """Örtülen yerler üstündeki `outer` parçasıyla birlikte hareket eder; eklem bükülünce dışarı çıkmaz."""
+        surface, theirs, mine = outer.surface(), outer.deform, self.deform
+        for v in self.bm.verts:
+            near, normal, index, _ = surface.find_nearest(v.co, reach)
+            if near is None or ((v.co - near) - normal * (v.co - near).dot(normal)).length > 0.004:
+                continue
+            corners = [(1 / ((c.co - near).length + 1e-4), c[theirs]) for c in outer.bm.faces[index].verts]
+            total, mix = sum(share for share, _ in corners), {}
+            for share, bones in corners:
+                for bone, weight in bones.items():
+                    mix[bone] = mix.get(bone, 0) + weight * share / total
+            v[mine].clear()
+            for bone, weight in sorted(mix.items(), key=lambda item: -item[1])[:4]:
+                v[mine][bone] = weight
+        return self
+
+    def soften_weights(self, where, times=4):
+        """Kemik paylarını komşularla karıştırır; `where` içindeki kumaş eklemde köşe yapmaz."""
+        verts = [v for v, w in zip(self.bm.verts, where(self.points)) if w]
+        for _ in range(times):
+            fresh = []
+            for v in verts:
+                near = [v, *(e.other_vert(v) for e in v.link_edges)]
+                mix = {}
+                for n in near:
+                    for bone, w in n[self.deform].items():
+                        mix[bone] = mix.get(bone, 0) + w / len(near)
+                fresh.append(mix)
+            for v, mix in zip(verts, fresh):
+                v[self.deform].clear()
+                for bone, w in mix.items():
+                    v[self.deform][bone] = w
+        return self
+
+    def drop_flap(self, reach=0.045, margin=0.035):
+        """Önü üst üste binen ceketin içte kalan katını siler; iki kat birbirinin içinden çıkmasın."""
+        points, normals = self.points, self.normals
+        body = np.abs(points[:, 0]) < 0.30
+        side = {s: [v for v, n, b in zip(self.bm.verts, normals, body) if b and n[0] * s > 0.93] for s in (1, -1)}
+        near = {s: self.distances(starts) for s, starts in side.items()}
+        # Köşe, kumaş üstünden hangi yan dikişe yakınsa o kattandır.
+        left = {v: near[1].get(v, 9) < near[-1].get(v, 9) for v in self.bm.verts}
+        front = {v: n[1] < -0.25 and b for v, n, b in zip(self.bm.verts, normals, body)}
+        sheets = {}
+        for which in (True, False):
+            faces = [[v.index for v in f.verts] for f in self.bm.faces if all(left[v] == which and front[v] for v in f.verts)]
+            sheets[which] = BVHTree.FromPolygons(points.tolist(), faces)
+        heights, double = {True: [], False: []}, {}
+        for v in self.bm.verts:
+            if not front[v]:
+                continue
+            for way in (1, -1):
+                hit = sheets[not left[v]].ray_cast(v.co, v.normal * way, reach)
+                if hit[0] is not None:
+                    double[v] = True
+                    heights[left[v]].append(way * hit[3])
+        inner = np.median(heights[True] or [0]) > np.median(heights[False] or [0])
+        hidden = [v for v in double if left[v] == inner]
+        open_edge = self.distances([v for v in self.bm.verts if left[v] == inner and v not in double])
+        gone = {v for v in hidden if open_edge.get(v, 9) > margin}
+        for v in hidden:
+            v.co -= v.normal * 0.010
+        bmesh.ops.delete(self.bm, geom=[f for f in self.bm.faces if all(v in gone for v in f.verts)], context="FACES")
+        self.bm.normal_update()
+        self.bm.verts.index_update()
+        return self
+
     def distances(self, starts):
         """Her köşenin `starts` köşelerine yüzey üstünden uzaklığı."""
         self.bm.verts.index_update()
@@ -250,7 +326,7 @@ class Piece:
         self.bm.normal_update()
         return self
 
-    def add_strip(self, rings, weights, closed=True, uv_origin=(0, 0), uv_scale=0.25):
+    def add_strip(self, rings, weights, closed=True):
         """Halkalardan yüzey örer. rings: (R, N, 3), weights: (R, N, B) veya (B,)."""
         rings = np.asarray(rings)
         r, n = rings.shape[:2]
@@ -264,6 +340,9 @@ class Piece:
                     v[self.deform][int(bone)] = float(weights[i, j, bone])
                 row.append(v)
             grid.append(row)
+        # Dokudaki yeri kumaşın üstündeki gerçek uzaklıktır (metre).
+        around = np.append(0, np.cumsum(np.linalg.norm(np.roll(rings, -1, 1) - rings, axis=2).mean(0)))
+        along = np.append(0, np.cumsum(np.linalg.norm(np.diff(rings, axis=0), axis=2).mean(1)))
         faces = []
         for i in range(r - 1):
             for j in range(n if closed else n - 1):
@@ -272,8 +351,7 @@ class Piece:
                 faces.append(f)
                 f.smooth = True
                 for loop, (a, b) in zip(f.loops, ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))):
-                    uv = (uv_origin[0] + b / n * uv_scale, uv_origin[1] + a / max(r - 1, 1) * uv_scale)
-                    loop[self.uv].uv = loop[self.source_uv].uv = uv
+                    loop[self.uv].uv = loop[self.source_uv].uv = (around[b], along[a])
         # Yüzler dışa bakmalı; halkaların sırası her parçada aynı değil.
         middle = rings.mean(axis=1)
         facing = 0.0

@@ -3,7 +3,7 @@ import { DEFAULTS, loadSettings, readSettings, saveSettings } from '../src/ui/se
 
 describe('ayarlar', () => {
   it('kaydedilen geri okunur', () => {
-    const chosen = { ...DEFAULTS, volume: 0.35, music: 0, camera: false, fps: true, boxes: true, picture: 'light', move: 'stick', pair: ['ayaz', 'derya'], arena: 'gol', level: 'hard' } as const;
+    const chosen = { ...DEFAULTS, volume: 0.35, music: 0, camera: false, fps: true, boxes: true, picture: 'light', move: 'stick', pair: ['ayaz', 'derya'], outfits: { ...DEFAULTS.outfits, ayaz: 2, kor: 1 }, arena: 'gol', level: 'hard' } as const;
     expect(readSettings(JSON.stringify(chosen))).toEqual(chosen);
   });
 
@@ -23,6 +23,9 @@ describe('ayarlar', () => {
     expect(read({ level: 'human' })).toEqual(expected);
     expect(read({ camera: 1 })).toEqual(expected);
     expect(read({ move: 'fare' })).toEqual(expected);
+    // Kıyafet renklerinden önceki sürüm ve bozuk kayıt.
+    for (const outfits of [undefined, null, 'mor', { kor: 9 }, { kor: '1' }, { biri: 1 }]) expect(read({ outfits })).toEqual(expected);
+    expect(read({ outfits: { derya: 2, kor: -1 } })).toEqual({ ...expected, outfits: { ...DEFAULTS.outfits, derya: 2 } });
     for (const pair of [['kor', 'kor'], ['kor'], ['kor', 'biri'], 'kor', null]) expect(read({ pair })).toEqual(expected);
   });
 

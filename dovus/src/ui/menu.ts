@@ -1,5 +1,6 @@
 import { CHARACTER_IDS, type CharacterId, type Difficulty, type Pair } from '../game/config';
 import { ARENA_IDS, type ArenaId } from '../render/arena';
+import { OUTFITS } from '../render/outfits';
 import { add, button } from './dom';
 import './menu.css';
 import { ARENA_NAMES, ROSTER } from './roster';
@@ -114,8 +115,12 @@ export class Menu {
 
   private fighters(panel: HTMLElement, side: 0 | 1): void {
     const grid = add(panel, 'div', 'menu-fighters');
-    const about = add(panel, 'p', 'menu-about');
+    const row = add(panel, 'div', 'menu-chosen');
+    const about = add(row, 'p', 'menu-about');
     about.setAttribute('role', 'status');
+    const colors = add(row, 'div', 'menu-colors');
+    colors.setAttribute('role', 'group');
+    colors.setAttribute('aria-label', 'Kıyafet rengi');
     const cards = new Map<CharacterId, HTMLButtonElement>();
     const mark = () => {
       const chosen = this.settings.pair[side];
@@ -129,6 +134,7 @@ export class Menu {
       about.replaceChildren();
       add(about, 'strong', '', `${special}: `);
       about.append(text);
+      this.outfits(colors, chosen);
     };
     for (const id of CHARACTER_IDS) {
       const { name, power, color } = ROSTER[id];
@@ -145,6 +151,25 @@ export class Menu {
       add(label, 'small', '', power);
       cards.set(id, card);
     }
+    mark();
+  }
+
+  /** Seçili dövüşçünün kıyafet renkleri. Seçilen, yandaki dövüşçünün üstünde hemen görünür. */
+  private outfits(box: HTMLElement, id: CharacterId): void {
+    const { settings } = this;
+    box.replaceChildren();
+    const buttons = OUTFITS[id].map(({ name, main, accent }, i) => {
+      const choice = button(box, 'menu-color', '', () => {
+        settings.outfits = { ...settings.outfits, [id]: i };
+        this.events.onChange();
+        mark();
+      });
+      choice.style.setProperty('--main', main);
+      choice.style.setProperty('--accent', accent);
+      choice.setAttribute('aria-label', name);
+      return choice;
+    });
+    const mark = () => buttons.forEach((element, i) => element.setAttribute('aria-pressed', String(i === settings.outfits[id])));
     mark();
   }
 

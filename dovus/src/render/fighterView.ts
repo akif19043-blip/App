@@ -64,7 +64,8 @@ export class FighterView {
     model.scene.traverse((object) => {
       if (!(object instanceof THREE.SkinnedMesh)) return;
       object.castShadow = true;
-      object.receiveShadow = true;
+      // Saç tutamları birbirine gölge düşürünce kara benekler olur.
+      object.receiveShadow = !(object.material as THREE.Material).name.endsWith('_hair');
       // Kutusu dinlenme pozuna göre hesaplanır; tekme atarken yanlışlıkla gizlenmesin.
       object.frustumCulled = false;
       const material = object.material as THREE.MeshStandardMaterial;

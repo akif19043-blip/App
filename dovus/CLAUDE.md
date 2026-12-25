@@ -32,6 +32,9 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Yakın plan, kararma ve ağır çekim `src/render/cinema.ts` içindedir ve yalnızca maçın o anki karesinden hesaplanır.
   Ağır çekim yalnızca raunt bittikten sonra olur; dövüş sürerken hız hiç değişmez.
   Telefonda "hareketi azalt" açıksa kamera hareketi hep kapalıdır.
+- Özel hareketin ışığı (`src/render/glow.ts`) ve yerden kalkanlar (`src/render/litter.ts`) dövüşü yalnızca okur. Işık sayısı hiç
+  değişmez; değişirse telefon oyun ortasında takılır.
+- Kıyafet renkleri `src/render/outfits.ts` içindedir. İlk renk `blender/roster.py` içindeki `dyes` ile aynı olmalı.
 - Yüz (`src/render/face.ts`), sallanan kumaş (`src/render/sway.ts`) ve yorgun duruş yalnızca görünüştür.
   Dövüşçülerin duruşu ve vuruşu farklı görünür, ama vuruş kareleri ve süreleri `blender/motion.py` içinde hepsinde aynıdır.
 - Sesler `public/sounds/` içindedir ve `sound/build.py` ile üretilir; WAV dosyalarını elle değiştirme.
@@ -39,8 +42,8 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   içinde aynı olmalıdır.
 - Dövüşçü modelleri, yüz resimleri, dövüş yerleri ve logo `blender/`, `arena/`, `logo/` betikleriyle üretilir.
   `public/` içindekileri elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
-- Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi), `src/ui/roster.ts`, `blender/roster.py`.
-  Yeni yer: `src/render/arena.ts` (`ARENA_IDS`), `src/ui/roster.ts`, `arena/build.py`. Testler eksik dosyayı söyler.
+- Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi), `src/ui/roster.ts`, `src/render/outfits.ts`, `blender/roster.py`.
+  Yeni yer: `src/render/arena.ts` (`ARENA_IDS`), `src/ui/roster.ts`, `src/render/litter.ts` (`GROUNDS`), `arena/build.py`. Testler eksik dosyayı söyler.
 - Menü (`src/ui/menu.ts`) dövüşü bilmez, yalnızca olay bildirir; ekranlar arası akış `src/main.ts` içindedir.
 - Android projesi `android/` içindedir. Oyun değişince `npm run android` ile içine kopyalanır (Node 24 ister).
   İmza anahtarı, parola ve APK depoya girmez.

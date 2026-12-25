@@ -96,7 +96,8 @@ function applySettings(): void {
 
 /** Seçilen yeri ve dövüşçüleri sahneye getirir. */
 async function show(): Promise<void> {
-  await Promise.all([stage.setArena(settings.arena), stage.setFighter(0, settings.pair[0]), stage.setFighter(1, settings.pair[1])]);
+  const { pair, outfits, arena } = settings;
+  await Promise.all([stage.setArena(arena), ...([0, 1] as const).map((side) => stage.setFighter(side, pair[side], outfits[pair[side]]))]);
 }
 
 function failed(error: unknown): void {

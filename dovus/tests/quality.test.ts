@@ -13,6 +13,14 @@ function play(quality: QualityControl, seconds: number, fpsAt: (level: number) =
 }
 
 describe('görüntü kademesi', () => {
+  it('kademeler indikçe hiçbir ayrıntı geri gelmez', () => {
+    for (let i = 1; i <= LAST; i++) {
+      const [better, lighter] = [QUALITY_LEVELS[i - 1], QUALITY_LEVELS[i]];
+      for (const key of Object.keys(better) as (keyof typeof better)[]) expect(Number(lighter[key])).toBeLessThanOrEqual(Number(better[key]));
+    }
+    expect(QUALITY_LEVELS[LAST]).toMatchObject({ expressions: false, cloth: false, glow: false, litter: 0 });
+  });
+
   it('akıcı telefonda en güzel kademede kalır', () => {
     expect(play(new QualityControl(), 60, () => 60)).toEqual([0]);
     expect(play(new QualityControl(), 60, () => 120)).toEqual([0]);
