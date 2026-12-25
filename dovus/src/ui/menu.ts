@@ -235,7 +235,7 @@ export class Menu {
     button(panel, '', 'Baştan başla', () => this.events.onRestart());
     button(panel, '', 'Ayarlar', () => this.show('settings'));
     button(panel, '', 'Ana menü', () => this.show('home'));
-    add(panel, 'p', 'menu-about', 'Kombo: yumruk, yumruk, tekme. Zıplarken veya eğilirken de tekme atılır. İnce çubuk sarı olunca Özel hazır.');
+    add(panel, 'p', 'menu-about', 'Kombo: yumruk, yumruk, tekme. Tut fırlatır; tutulunca sen de Tut’a bas, kurtul. Aynı yöne iki kez bas, atıl. İnce çubuk sarı olunca Özel hazır.');
   }
 
   private drawResult(panel: HTMLElement): void {

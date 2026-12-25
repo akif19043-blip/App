@@ -12,6 +12,8 @@ export interface InputFrame {
   kick: boolean;
   block: boolean;
   special: boolean;
+  /** Yakındaki rakibi tutar. */
+  grab: boolean;
 }
 
 export type Button = keyof InputFrame;
@@ -25,6 +27,7 @@ export const NO_INPUT: Readonly<InputFrame> = {
   kick: false,
   block: false,
   special: false,
+  grab: false,
 };
 
 export interface InputSource {

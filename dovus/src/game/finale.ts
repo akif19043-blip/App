@@ -38,10 +38,15 @@ export function stagger(fight: Fight): void {
   const by = fight.winner!;
   const { winner, loser } = sides(fight, by);
   const away = loser.x === winner.x ? winner.facing : loser.x > winner.x ? 1 : -1;
-  const slide = Math.max(CHANCE.near - Math.abs(loser.x - winner.x), (loser.pushVelocity * away) / (1 - FIGHTER.pushFriction));
-  enter(loser, 'dizzy');
-  loser.facing = away === 1 ? -1 : 1;
-  loser.pushVelocity = away * slide * (1 - FIGHTER.pushFriction);
+  if (loser.state === 'knockdown' && loser.stateFrame > 0) {
+    // Fırlatılan zaten yerdedir: kalkar, sonra sallanır.
+    enter(loser, 'rise');
+  } else {
+    const slide = Math.max(CHANCE.near - Math.abs(loser.x - winner.x), (loser.pushVelocity * away) / (1 - FIGHTER.pushFriction));
+    enter(loser, 'dizzy');
+    loser.facing = away === 1 ? -1 : 1;
+    loser.pushVelocity = away * slide * (1 - FIGHTER.pushFriction);
+  }
   winner.queued = [];
   fight.finale = { by, config: FINALES[winner.character], frame: -1, winnerX: winner.x, loserX: loser.x, away, cut: null };
 }
@@ -66,7 +71,7 @@ export function isReady(fight: Fight): boolean {
   if (!fight.finale || fight.frozen) return false;
   const { winner, loser } = sides(fight, fight.finale.by);
   const gap = Math.abs(loser.x - winner.x);
-  return winner.state === 'idle' && settled(loser) && !isNear(gap) && gap <= CHANCE.far;
+  return winner.state === 'idle' && loser.state === 'dizzy' && settled(loser) && !isNear(gap) && gap <= CHANCE.far;
 }
 
 export function startFinale(fight: Fight): void {

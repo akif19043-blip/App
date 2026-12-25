@@ -165,6 +165,9 @@ export class FighterView {
     if (f.state !== 'hit') this.chill = Math.max(0, this.chill - 0.08);
 
     const goal = f.facing === 1 ? 0 : 1;
+    // Atan, dönüşünün ortasında aynalanır. Animasyon o karede aynanın tersine yazılmıştır; geçiş görünmez.
+    const mirrored = f.state === 'throw' && goal !== this.turn;
+    if (mirrored) this.turn = this.previousTurn = goal;
     this.turn += THREE.MathUtils.clamp(goal - this.turn, -TURN_SPEED, TURN_SPEED);
 
     this.previousSpin = this.spin;
@@ -180,6 +183,7 @@ export class FighterView {
       this.pose.remember();
       this.handsFrom = [...this.hands];
     }
+    if (mirrored) this.player.cut();
 
     if (f.health < this.lastHealth) {
       this.flash = 1;

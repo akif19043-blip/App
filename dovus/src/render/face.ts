@@ -25,6 +25,9 @@ const LOOKS: Partial<Record<ClipName, Look>> = {
   airKick: FIERCE,
   hook: FIERCE,
   finisher: FIERCE,
+  grab: FIERCE,
+  throw: FIERCE,
+  shoulder: { gasp: 1 },
   // Özel harekette bağırır.
   special: { fierce: 0.8, gasp: 0.7 },
   entrance: { fierce: 0.5 },

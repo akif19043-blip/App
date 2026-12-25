@@ -48,6 +48,7 @@ const ATTACK: Record<AttackId, [SoundName, number]> = {
   lowKick: ['swing', 0.4],
   airKick: ['swingHeavy', 0.45],
   finisher: ['swingHeavy', 0.6],
+  grab: ['swing', 0.35],
   ember: ['ember', 0.8],
   gale: ['gale', 0.8],
   tide: ['tide', 0.8],
@@ -63,6 +64,7 @@ const HIT: Record<AttackId, [SoundName, number]> = {
   lowKick: ['hit', 0.85],
   airKick: ['heavy', 0.8],
   finisher: ['heavy', 1],
+  grab: ['heavy', 0.9],
   ember: ['blast', 1],
   gale: ['blast', 0.9],
   tide: ['splash', 0.9],
@@ -100,7 +102,15 @@ function humming({ frame, config }: Finale): [SoundName, number] | null {
   return null;
 }
 
-const MOVE = { jump: 0.3, land: 0.5, fall: 0.8 } as const;
+const MOVE: Record<'jump' | 'land' | 'fall' | 'dash' | 'seize' | 'throw' | 'part', [SoundName, number]> = {
+  jump: ['jump', 0.3],
+  land: ['land', 0.5],
+  fall: ['fall', 0.8],
+  dash: ['jump', 0.4],
+  seize: ['hit', 0.45],
+  throw: ['swingHeavy', 0.6],
+  part: ['block', 0.8],
+};
 
 function eventSounds(event: FightEvent): [SoundName, number][] {
   switch (event.type) {
@@ -113,7 +123,7 @@ function eventSounds(event: FightEvent): [SoundName, number][] {
     case 'finale':
       return MOMENT[event.moment];
     default:
-      return [[event.type, MOVE[event.type]]];
+      return [MOVE[event.type]];
   }
 }
 
@@ -121,7 +131,7 @@ function eventSounds(event: FightEvent): [SoundName, number][] {
 export function cuesFor(match: Match): Cue[] {
   const { fight, phase, phaseFrame, result } = match;
   const cues = fight.events.flatMap((event) => {
-    const x = event.type === 'hit' ? event.x : fight.fighters[event.fighter].x;
+    const x = 'x' in event ? event.x : fight.fighters[event.fighter].x;
     return eventSounds(event).map(([sound, volume]): Cue => ({ sound, volume, pan: (x / ARENA.halfWidth) * 0.6 }));
   });
   const { finale } = fight;

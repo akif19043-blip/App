@@ -12,6 +12,7 @@ export const PLAYER_1_KEYS: KeyMap = {
   kick: 'KeyK',
   block: 'KeyL',
   special: 'Semicolon', // Türkçe klavyede Ş
+  grab: 'KeyH',
 };
 
 export const PLAYER_2_KEYS: KeyMap = {
@@ -23,6 +24,7 @@ export const PLAYER_2_KEYS: KeyMap = {
   kick: 'KeyO',
   block: 'KeyP',
   special: 'BracketLeft', // Türkçe klavyede Ğ
+  grab: 'KeyU',
 };
 
 export class KeyboardInput implements InputSource {
@@ -63,6 +65,7 @@ export class KeyboardInput implements InputSource {
       kick: down('kick'),
       block: down('block'),
       special: down('special'),
+      grab: down('grab'),
     };
     this.tapped.clear();
     return frame;

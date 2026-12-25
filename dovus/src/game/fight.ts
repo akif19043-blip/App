@@ -3,6 +3,7 @@ import { bodybox, contact, hitbox, hurtbox, overlaps, type Box } from './boxes';
 import { createFighter, listen, stepFighter, takeHit, type Fighter } from './fighter';
 import { guide, isPerforming, stepFinale, type Finale, type FinaleMoment } from './finale';
 import type { InputFrame } from './input';
+import { canBeHeld, seize, stepThrow, type Hold } from './throw';
 
 /** Bu adımda olanlar. Çizim ve ses bunları izler, dövüş mantığı kullanmaz. */
 export type FightEvent =
@@ -24,7 +25,11 @@ export type FightEvent =
       /** Gövdenin neresine değdi? 0 ayak, 1 baş. */
       height: number;
     }
-  | { type: 'jump' | 'land' | 'fall'; fighter: 0 | 1 }
+  | { type: 'jump' | 'land' | 'fall' | 'dash'; fighter: 0 | 1 }
+  /** Rakibini tuttu, yerden kaldırdı. */
+  | { type: 'seize' | 'throw'; fighter: 0 | 1 }
+  /** Tutulan kurtuldu; `x` ellerinin ayrıldığı yer. */
+  | { type: 'part'; fighter: 0 | 1; x: number }
   /** Bitirişin bir anı. */
   | { type: 'finale'; fighter: 0 | 1; moment: FinaleMoment };
 
@@ -50,6 +55,8 @@ export interface Fight {
   over: boolean;
   /** Kazananın sırası. Dövüş sürerken veya berabere bitince boştur. */
   winner: 0 | 1 | null;
+  /** Süren fırlatma. */
+  hold: Hold | null;
   /** Raundu bitiren vuruştan sonraki bitiriş. */
   finale: Finale | null;
 }
@@ -63,6 +70,7 @@ export function createFight([left, right]: Pair = FIRST_PAIR): Fight {
     events: [],
     over: false,
     winner: null,
+    hold: null,
     finale: null,
   };
 }
@@ -142,7 +150,8 @@ function findStrikes(fight: Fight): Strike[] {
     const body = hurtbox(fight.fighters[target]);
     if (!body) continue;
     const fist = attacker.attackHasHit ? null : hitbox(attacker);
-    if (attacker.attack && fist && overlaps(fist, body)) {
+    const holds = attacker.attack !== null && ATTACKS[attacker.attack].grabs;
+    if (attacker.attack && fist && overlaps(fist, body) && (!holds || canBeHeld(fight.fighters[target]))) {
       attacker.attackHasHit = true;
       const { attack, facing: direction } = attacker;
       strikes.push({ target, attack, direction, point: touch(fist, body) });
@@ -187,17 +196,23 @@ export function stepFight(fight: Fight, inputs: readonly [InputFrame, InputFrame
     if (f.state === 'attack' && f.attack && f.stateFrame === 0) {
       events.push({ type: 'attack', fighter: i, attack: f.attack });
     }
+    if ((f.state === 'dash' || f.state === 'backdash') && f.stateFrame === 0) events.push({ type: 'dash', fighter: i });
     if (f.state === 'jump' && f.stateFrame === 0) events.push({ type: 'jump', fighter: i });
     if (wasInAir && f.y === 0) events.push({ type: 'land', fighter: i });
     if (f.state === 'knockdown' && f.stateFrame === FIGHTER.fallFrames) events.push({ type: 'fall', fighter: i });
   }
   separate(fighters[0], fighters[1]);
   fight.projectiles = fight.projectiles.filter(fly);
+  stepThrow(fight);
   stepFinale(fight);
   if (fight.over) return;
 
   launch(fight, 0);
   launch(fight, 1);
-  for (const strike of findStrikes(fight)) apply(fight, strike);
+  const strikes = findStrikes(fight);
+  for (const strike of strikes) if (!ATTACKS[strike.attack].grabs) apply(fight, strike);
+  // Aynı karede vurulan tutamaz.
+  const grab = strikes.find(({ target, attack }) => ATTACKS[attack].grabs && fighters[1 - target].attack === attack);
+  if (grab && canBeHeld(fighters[grab.target])) seize(fight, grab.target === 0 ? 1 : 0);
   if (fighters.some((f) => f.health === 0)) endFight(fight);
 }

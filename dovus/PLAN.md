@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-10 bitti. Aşama 11'de 6 dövüşçünün de bitirişi yapıldı; kullanıcının telefonda denemesi bekleniyor. Yeni aşama kararlaştırılmadı.
+**Şu anki durum:** Aşama 1-11 bitti. Aşama 12'nin ilk yarısı yapıldı: tutma, fırlatma ve atılma. Kor'un fırlatması kullanıcının onayını bekliyor; onaydan sonra öbür 5'i yapılacak.
 
 ## Oyun
 
@@ -24,7 +24,8 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 8 | Sinema ve darbe: K.O., özel, tanıtım, düşüp kalkma | Vuruşlar ve K.O. film gibi görünüyor | Bitti |
 | 9 | Canlı dövüşçüler ve joystick | Dövüşçüler canlı duruyor, her biri kendi stiliyle dövüşüyor | Bitti |
 | 10 | Gerçekçi görünüş: cilt, kumaş, özel hareketin ışığı, düşüşte toz ve kar, ek kıyafet renkleri | Dövüşçüler daha gerçek görünüyor | Bitti |
-| 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | 6'sı da yapıldı, denenecek |
+| 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | Bitti |
+| 12 | Tutma, fırlatma ve atılma | Blokta bekleyen rakip fırlatılabiliyor; kombo tuşlarına ezbere basmak ortada yetmiyor | Kor'un fırlatması onay bekliyor |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -44,10 +45,10 @@ Açmak için `dovus/` klasöründe: `npm install`, sonra `npm run dev`. Testler:
 
 Kullanıcı oyunu kurmadan, claude.ai üzerindeki özel bir sayfadan da açabiliyor. Oyun aynı oyundur.
 
-| Tuşlar | Hareket | Yumruk | Tekme | Blok | Özel |
-|---|---|---|---|---|---|
-| Oyuncu 1 | A / D, W zıpla, S eğil | J | K | L | Ş |
-| Oyuncu 2 | Ok tuşları | I | O | P | Ğ |
+| Tuşlar | Hareket | Yumruk | Tekme | Blok | Özel | Tut |
+|---|---|---|---|---|---|---|
+| Oyuncu 1 | A / D, W zıpla, S eğil | J | K | L | Ş | H |
+| Oyuncu 2 | Ok tuşları | I | O | P | Ğ | U |
 
 Esc duraklatır. Oyuncu 2 tuşları yalnızca "2 kişi oyna" seçilince çalışır.
 Hitbox kutuları ayarlardaki "Çarpışma kutuları" ile görünür.
@@ -171,7 +172,7 @@ Orta zorlukta kazanma oranı, oyuncu başına 150 maç:
 | Yalnızca alçak tekme | yoktu | %11 |
 | Hep yumruk-yumruk-tekme | %99 | %100 |
 
-Son satır bilinen eksiktir: kombo tuşlarına hiç durmadan basan oyuncu ortayı hâlâ yeniyor.
+Son satır o zaman bilinen eksikti: kombo tuşlarına hiç durmadan basan oyuncu ortayı yeniyordu. Aşama 12'de düzeltildi.
 
 Denge: bilgisayar kendisiyle oynatıldı; her dövüşçü maçlarının %44 ile %55 arasını kazanıyor.
 
@@ -278,7 +279,8 @@ Kansız ve özgün. Kullanıcı 6 fikri de onayladı. Önce Kor'unki, sonra öb�
 - [x] Düzeltildi: tuşlara hızlı basınca "Son söz senin!" yazısı görünmeden bitiriş başlıyor ve hemen geçiliyordu
 - [x] Öbür 5 bitiriş, yeni sesleri (dönen rüzgâr, gök gürültüsü, parmak şıklatma, buzda kayma, çiçek) ve testleri
 - [x] Kullanıcının isteğiyle bitiriş yalnızca maçın sonunda değil, kazanılan her rauntta yapılabiliyor
-- [ ] Kullanıcı 6 bitirişi telefonda denedi ve beğendi; FPS'e baktı
+- [x] Kullanıcı bitirişleri denedi ve sonraki aşamayı onayladı
+- [ ] Poyraz'ın bitirişinde telefonda FPS ölçümü (kullanıcı sayıyı henüz söylemedi)
 
 | Dövüşçü | Bitiriş | Ne olur? | Durum |
 |---|---|---|---|
@@ -299,3 +301,46 @@ Kansız ve özgün. Kullanıcı 6 fikri de onayladı. Önce Kor'unki, sonra öb�
 
 Hasar, vuruş süreleri ve bilgisayar rakip değişmedi. Bilgisayarda yapılan ölçümde bir bitiriş karesinin çizimi, sıradan dövüş karesinden en çok 1,4 kat uzun sürdü (Topaç).
 Telefon yetişemezse görüntü kendiliğinden sadeleşir. Telefondaki FPS'e kullanıcı bakacak. Dövüşçü dosyaları, animasyon kareleri seyreltilerek toplam 1 MB küçüldü.
+
+## Aşama 12: Tutma, fırlatma ve atılma
+
+- [x] Fırlatma, yeni Tut düğmesi ve klavye tuşları
+- [x] İleri ve geri atılma; oklarla, joystick'le ve klavyeyle
+- [x] Kor'un fırlatması: Omuzdan Aşırma
+- [x] Bilgisayar rakip fırlatıyor, atılıyor ve fırlatılmaktan kurtulmaya çalışıyor; kolayda çok az
+- [x] Denge: kombo tuşlarına hiç durmadan basan oyuncu ortada maçların en çok yarısını kazanıyor (testi var)
+- [x] Testler, yeni APK
+- [ ] Kullanıcı Kor'un fırlatmasını denedi ve beğendi
+- [ ] Öbür 5 dövüşçünün kendi fırlatması (o zamana kadar hepsi Kor'unkini kullanıyor)
+
+| Hareket | Nasıl yapılır | Ne olur? |
+|---|---|---|
+| Fırlatma | Yakındayken Tut | 12 hasar; blok durdurmaz. Boşa giderse kısa süre açıkta kalınır |
+| Kurtulma | Tutulunca çeyrek saniye içinde Tut | İkisi de geri itilir, hasar olmaz |
+| Atılma | Aynı yöne iki kez hızlı basmak | İleri 1,25 metre, geri 1,1 metre. Sırasında vurulabilir |
+
+**Fırlatmayı ne durdurur?** Zıplamak, geri atılmak veya daha önce başlamış bir vuruş. Vurulan, düşen veya
+kalkan rakip tutulamaz. Fırlatarak da K.O. yapılır: rakip kalkar, sallanır ve bitiriş yapılabilir.
+
+**Ortadaki rakip** artık komboyu da öğrenir. Aynı komboyu iki kez görünce sonuna kadar bloklar, sonra karşılık verir.
+Hep tutmaya çalışanı da öğrenir. Oyuncu hareketlerini karıştırınca şaşırır.
+
+Orta zorlukta kazanma oranı. "Önce" sütunu oyuncu başına 60, "Sonra" sütunu 60-300 maçtır:
+
+| Oyuncu | Önce | Sonra |
+|---|---|---|
+| Durup hep yumruk-yumruk-tekme basan (30 ayrı zamanlama) | ölçülen ikisi %88 ve %98 | %0 - %22 |
+| Üstüne yürüyerek hep yumruk-yumruk-tekme basan (8 ayrı zamanlama) | ölçülen biri %100 | %15 - %48 |
+| Her vuruşu tam zamanında basan | %78 | %11 |
+| Yalnızca tutan | yoktu | %0 |
+| Komboyu, bloğu, tutmayı ve alçak tekmeyi karıştıran | yoktu | %95 |
+
+Kolay ve zor için alışma ayarı değişmedi; aynı oyuncularla ölçülen en büyük fark 11 puan. Bilinen eksik: kombo tuşlarına
+hiç durmadan basan oyuncu **zorda** hâlâ çok kazanıyor (%45 - %95). Değiştirmek kullanıcının kararıdır.
+
+Denge: bilgisayar kendisiyle oynatıldı (1200 maç); her dövüşçü maçlarının %48 ile %52 arasını kazanıyor.
+
+Eski vuruşların hasarı ve süresi, bitirişler ve dövüş yerleri değişmedi. Yeni ağır efekt eklenmedi.
+
+**Sonraya kalanlar:** dövüştükçe toz ve ter izi; uzakta kuşlar, sis ve bulut; sırayla 5 rakibin yenildiği turnuva;
+Google Play için imzalı sürüm.

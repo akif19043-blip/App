@@ -6,6 +6,7 @@ const PAD: Button[] = ['up', 'down', 'left', 'right'];
 const ATTACKS: [Button, string][] = [
   ['block', 'Blok'],
   ['special', 'Özel'],
+  ['grab', 'Tut'],
   ['punch', 'Yumruk'],
   ['kick', 'Tekme'],
 ];

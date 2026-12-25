@@ -1,4 +1,4 @@
-import { ATTACKS, CHARACTERS, FIGHTER, type AttackId, type SpecialId } from '../game/config';
+import { ATTACKS, CHARACTERS, DASH, FIGHTER, type AttackId, type SpecialId, type ThrowKind } from '../game/config';
 import { attackPhase, type Fighter } from '../game/fighter';
 
 export type ClipName =
@@ -6,6 +6,8 @@ export type ClipName =
   | 'tired'
   | 'walk'
   | 'back'
+  | 'dash'
+  | 'backdash'
   | 'crouch'
   | 'block'
   | 'blockHit'
@@ -16,6 +18,10 @@ export type ClipName =
   | 'airKick'
   | 'hook'
   | 'finisher'
+  | 'grab'
+  /** Kendi atışı ve başkasının atışında başına gelen. */
+  | 'throw'
+  | ThrowKind
   | 'special'
   | 'hitHead'
   | 'hitBody'
@@ -64,8 +70,10 @@ export interface ClipInfo {
   open?: [number[], number[]];
   /** Sağ yumrukta kare kare kaç parmağın kalkık olduğu. Yoksa hiç kalkmaz. */
   fingers?: number[];
-  /** Bitirişin anları; `config.ts` içindeki FINALES ile aynıdır. */
+  /** Bitirişin ve fırlatmanın anları; `config.ts` içindeki FINALES ve THROWS ile aynıdır. */
   moments?: Record<string, number>;
+  /** Atanın öbür yana döndüğü kare: hareket bu kareden sonra aynanın tersine yazılmıştır. */
+  mirror?: number;
 }
 
 export type ClipTable = Record<ClipName, ClipInfo>;
@@ -76,6 +84,8 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
   tired: 14,
   walk: 6,
   back: 6,
+  dash: 3,
+  backdash: 3,
   crouch: 7,
   block: 4,
   blockHit: 2,
@@ -86,6 +96,9 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
   airKick: 4,
   hook: 2,
   finisher: 3,
+  grab: 2,
+  throw: 3,
+  shoulder: 3,
   special: 4,
   hitHead: 2,
   hitBody: 2,
@@ -106,6 +119,8 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
 };
 /** Bitirişte zaten sallanan veya devrilmiş olan, vurulmuş gibi sarsılmaz; düşüşe yumuşak geçer. */
 const TOPPLE = 11;
+/** Yerden kalkıp sallanan, başına darbe yemiş gibi savrulmaz: hareketin bu karesinden yumuşak girer. */
+const WOBBLE = { from: 9, blend: 12 };
 const UNSTEADY: readonly ClipName[] = ['dizzy', 'float', 'reel', 'adrift', 'slip'];
 
 /** Özel hareketin adı karaktere göre değişir, animasyonunun adı hep `special`. */
@@ -131,6 +146,8 @@ export function clipFor(f: Fighter, hit: HitClip = 'hitHead'): ClipName {
       return f.stun > 0 ? 'blockHit' : 'block';
     case 'idle':
       return isTired(f) ? 'tired' : 'idle';
+    case 'held':
+      return f.thrown ?? 'idle';
     default:
       return f.state;
   }
@@ -208,14 +225,20 @@ export class ClipPlayer {
     const restarted = f.state === 'attack' && f.stateFrame === 0;
     const changed = next !== this.clip || restarted || struckAgain;
     this.age = changed ? 0 : this.age + 1;
-    if (changed) this.blend = next === 'knockdown' && UNSTEADY.includes(this.clip) ? TOPPLE : BLEND_FRAMES[next];
+    const risen = next === 'dizzy' && this.clip === 'rise';
+    if (changed) this.blend = risen ? WOBBLE.blend : next === 'knockdown' && UNSTEADY.includes(this.clip) ? TOPPLE : BLEND_FRAMES[next];
     this.clip = next;
     // Yarısından başlayan düşüşün hareketi de yarısından başlar.
-    const start = (this.table[next].snap ?? 0) + (next === 'knockdown' ? f.stateFrame : 0);
+    const start = risen ? WOBBLE.from : (this.table[next].snap ?? 0) + (next === 'knockdown' ? f.stateFrame : 0);
     const time = this.advance(f, changed ? start : this.time);
     this.previousTime = changed ? time : this.time;
     this.time = time;
     return changed;
+  }
+
+  /** Dövüşçü bu adımda aynalandı: önceki kareyle arası yumuşatılmaz. */
+  cut(): void {
+    this.previousTime = this.time;
   }
 
   /** Dövüş donmuşken çağrılır: hareket ilerlemez, yalnızca başlamış geçiş tamamlanır. */
@@ -233,10 +256,19 @@ export class ClipPlayer {
       case 'airKick':
       case 'hook':
       case 'finisher':
+      case 'grab':
       case 'special':
         return attackClipTime(f, info);
       case 'jump':
         return jumpClipTime(f, info);
+      // Atan ile tutulan aynı kareyi oynar.
+      case 'throw':
+      case 'shoulder':
+        return f.stateFrame;
+      case 'dash':
+        return (f.stateFrame / DASH.forward.frames) * info.frames;
+      case 'backdash':
+        return (f.stateFrame / DASH.back.frames) * info.frames;
       case 'rise':
         return (f.stateFrame / FIGHTER.riseFrames) * info.frames;
       case 'hitHead':

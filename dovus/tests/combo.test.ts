@@ -185,7 +185,8 @@ describe('vuruşta donma', () => {
       expect(fight.frozen).toBe(true);
       expect(fight.events).toEqual([]);
       for (const side of [0, 1]) {
-        const { previousInput: _, ...now } = fight.fighters[side];
+        // Donmuşken de tuşlar dinlenir.
+        const { previousInput: _, tap: __, ...now } = fight.fighters[side];
         expect(before[side]).toMatchObject(now);
       }
     }

@@ -85,11 +85,11 @@ describe.each(levels)('%s rakip', (level) => {
 });
 
 describe('rakibin kullandığı hareketler', () => {
-  /** Yirmi maçta soldaki orta seviyeye değen ve onun blokladığı vuruşlar. */
+  /** Kırk maçta soldaki orta seviyeye değen ve onun blokladığı vuruşlar. */
   function landed(level: Difficulty) {
     const hits: Partial<Record<AttackId, number>> = {};
     const blocks: Partial<Record<AttackId, number>> = {};
-    for (let seed = 0; seed < 20; seed++) {
+    for (let seed = 0; seed < 40; seed++) {
       const match = createMatch();
       const a = new AiInput(match.fight, 0, 'medium', seeded(seed));
       const b = new AiInput(match.fight, 1, level, seeded(seed + 100));
@@ -114,6 +114,44 @@ describe('rakibin kullandığı hareketler', () => {
 
   it('zor seviye komboyu çok daha sık tamamlar', () => {
     expect(hard.hits.finisher).toBeGreaterThan(medium.hits.finisher! * 2);
+  });
+});
+
+describe('rakibin tutması, atılması ve kurtulması', () => {
+  /** Kırk maçta, maç başına: attığı, atıldığı, kurtulduğu ve bunun kendisine yapılan tutmalara oranı. */
+  function moves(level: Difficulty) {
+    const seen = { throw: 0, dash: 0, held: 0, part: 0 };
+    for (let n = 0; n < 40; n++) {
+      const match = createMatch();
+      const a = new AiInput(match.fight, 0, 'medium', seeded(n + 40));
+      const b = new AiInput(match.fight, 1, level, seeded(n + 900));
+      while (match.phase !== 'matchEnd') {
+        stepMatch(match, [a.read(), b.read()]);
+        for (const { type, ...event } of match.fight.events as { type: string; fighter?: number }[]) {
+          if ((type === 'throw' || type === 'dash') && event.fighter === 1) seen[type]++;
+          if (type === 'seize' && event.fighter === 0) seen.held++;
+          if (type === 'part' && event.fighter === 0) seen.part++;
+        }
+      }
+    }
+    return { throws: seen.throw / 40, dashes: seen.dash / 40, escapes: seen.part / seen.held };
+  }
+  const [easy, medium, hard] = levels.map(moves);
+
+  it('orta ve zor her maçta birkaç kez yapar, kolay çok az', () => {
+    for (const { throws, dashes } of [medium, hard]) {
+      expect(throws).toBeGreaterThan(1.5);
+      expect(dashes).toBeGreaterThan(1.5);
+    }
+    expect(easy.throws).toBeLessThan(medium.throws * 0.7);
+    expect(easy.dashes).toBeLessThan(medium.dashes * 0.7);
+  });
+
+  it('tutulunca seviyesine göre kurtulur; hiçbiri hep kurtulamaz', () => {
+    expect(easy.escapes).toBeLessThan(0.25);
+    expect(medium.escapes).toBeGreaterThan(easy.escapes);
+    expect(hard.escapes).toBeGreaterThan(medium.escapes);
+    expect(hard.escapes).toBeLessThan(0.75);
   });
 });
 
@@ -157,6 +195,27 @@ const OTHERS: [string, Style][] = [
   ['zıplayıp hep uçan tekme atan', (_frame, gap, forward, me) => (me.state !== 'jump' ? (gap > 1.6 ? [forward, 'up'] : ['up']) : me.vy < 0.03 && me.stateFrame % 6 < 3 ? ['kick'] : [])],
 ];
 
+/** Dövüşe bakmadan her `every` karede sıradaki kombo tuşuna basan oyuncu. */
+const comboMash =
+  (range: number, every: number, walking = false): Style =>
+  (frame, gap, forward) => {
+    if (gap > range) return [forward];
+    const button = (['punch', 'punch', 'kick'] as const)[Math.floor(frame / every) % 3];
+    return [...(walking ? [forward] : []), ...(frame % every < 3 ? [button] : [])];
+  };
+const COMBOS: [string, Style][] = [
+  ['dibinde duran', comboMash(1.1, 6)],
+  ['hızlı basan', comboMash(1.3, 5)],
+  ['uzaktan basan', comboMash(1.4, 6)],
+  ['hep üstüne yürüyen', comboMash(9, 6, true)],
+  ['yavaş basıp üstüne yürüyen', comboMash(9, 9, true)],
+  ['her vuruşu zamanında basan', (frame, gap, forward, me) => (gap > 1.2 && me.state !== 'attack' ? [forward] : frame % 6 < 3 ? [me.attack === 'hook' ? 'kick' : 'punch'] : [])],
+];
+const GRABBERS: [string, Style][] = [
+  ['hep tutan', stopAndMash(1, 'grab')],
+  ['blokla yaklaşıp tutan', (frame, gap, forward) => (gap > 1.05 ? [forward] : frame % 40 < 3 ? ['grab'] : ['block'])],
+];
+
 /** Bu oyuncu yüz maçın kaçını kazanır? Bütün dövüşçülerle, iki tarafta da farklı kişiyle oynar. */
 function winRate(level: Difficulty, style: Style, matches = 60): number {
   let wins = 0;
@@ -185,6 +244,26 @@ describe('hep aynı hareketi yapan oyuncu', () => {
   it.each(OTHERS)('%s ortada ve zorda maçların yarısını geçemez', (_name, style) => {
     expect(winRate('medium', style)).toBeLessThanOrEqual(50);
     expect(winRate('hard', style)).toBeLessThanOrEqual(50);
+  });
+
+  it.each(COMBOS)('kombo tuşlarına hiç durmadan basan (%s) ortada maçların yarısını geçemez', (_name, style) => {
+    expect(winRate('medium', style)).toBeLessThanOrEqual(50);
+  });
+
+  it.each(GRABBERS)('%s ortada ve zorda maçların yarısını geçemez', (_name, style) => {
+    expect(winRate('medium', style)).toBeLessThanOrEqual(50);
+    expect(winRate('hard', style)).toBeLessThanOrEqual(50);
+  });
+
+  it('komboyu blokla ve tutmayla karıştıran ortada maçların çoğunu kazanır', () => {
+    const mixed: Style = (frame, gap, forward, me) => {
+      const part = Math.floor(frame / 90) % 4;
+      if (part === 1) return ['block'];
+      if (part === 2) return gap > 1 ? [forward] : frame % 12 < 3 ? ['grab'] : [];
+      if (part === 3) return stopAndMash(1.3, 'down', 'kick')(frame, gap, forward, me);
+      return comboMash(1.2, 6)(frame, gap, forward, me);
+    };
+    expect(winRate('medium', mixed)).toBeGreaterThan(60);
   });
 
   it('hareketlerini karıştıran, yalnızca tekmeye basandan daha çok kazanır', () => {

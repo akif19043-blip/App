@@ -32,13 +32,14 @@
 .touch-left.stick .touch-pad { display: none; }
 .touch-left.stick .touch-stick { display: block; }
 
-.touch-attacks { position: absolute; right: 14px; bottom: 14px; width: 186px; height: 190px; transform-origin: right bottom; }
+.touch-attacks { position: absolute; right: 14px; bottom: 14px; width: 186px; height: 228px; transform-origin: right bottom; }
 .touch-button { position: absolute; display: grid; place-content: center; text-align: center; border-radius: 50%; border: 2px solid transparent; color: #fff; font: 700 16px/1.1 system-ui, sans-serif; background: rgb(217 74 34 / 0.88); }
 .touch-button[data-button='punch'] { width: 88px; height: 88px; left: 0; bottom: 0; }
 .touch-button[data-button='kick'] { width: 88px; height: 88px; right: 0; bottom: 34px; }
-.touch-button[data-button='block'] { width: 72px; height: 72px; left: 10px; top: 22px; background: rgb(58 52 48 / 0.9); border-color: #a99d94; }
+.touch-button[data-button='grab'] { width: 58px; height: 58px; left: 62px; top: 0; font-size: 15px; background: rgb(58 52 48 / 0.9); border-color: #a99d94; }
+.touch-button[data-button='block'] { width: 72px; height: 72px; left: 4px; top: 64px; background: rgb(58 52 48 / 0.9); border-color: #a99d94; }
 /* Özel tuşunun çevresi doldukça sarı olur; dolunca parlar. */
-.touch-button[data-button='special'] { width: 64px; height: 64px; right: 18px; top: 0; border: 0; color: #d8cfc7; font-size: 15px; background: radial-gradient(closest-side, #26211e calc(100% - 6px), transparent calc(100% - 5px)), conic-gradient(#ffc94d var(--charge, 0%), #6b625b 0); }
+.touch-button[data-button='special'] { width: 64px; height: 64px; right: 4px; top: 34px; border: 0; color: #d8cfc7; font-size: 15px; background: radial-gradient(closest-side, #26211e calc(100% - 6px), transparent calc(100% - 5px)), conic-gradient(#ffc94d var(--charge, 0%), #6b625b 0); }
 .touch-button[data-button='special'].ready { color: #3a2300; background: #ffc94d; box-shadow: 0 0 18px #ffc94daa; }
 .touch-button.on { transform: scale(0.93); filter: brightness(1.4); }
 
@@ -49,7 +50,7 @@
 @media (min-aspect-ratio: 1/1) {
   .touch-pad { background: rgb(22 18 16 / 0.42); }
   .touch-button:not([data-button='special']) { background: rgb(217 74 34 / 0.72); }
-  .touch-button[data-button='block'] { background: rgb(48 42 38 / 0.62); }
+  .touch-button:is([data-button='block'], [data-button='grab']) { background: rgb(48 42 38 / 0.62); }
   :root.touch .hud-call:not(.ko) { font-size: clamp(34px, 7.8cqw, 76px); }
 }
 @media (min-aspect-ratio: 1/1) and (max-width: 640px) {
@@ -62,13 +63,13 @@
 
 /* Telefon dikken oyun üstte, düğmeler altta. */
 @media (max-aspect-ratio: 1/1) {
-  :root.touch { --band: min(84vw, 100dvh - 270px); --below: calc(100dvh - var(--band) - 62px); }
+  :root.touch { --band: min(84vw, 100dvh - 304px); --below: calc(100dvh - var(--band) - 62px); }
   :root.touch #game { height: var(--band); }
   .touch-zone { width: 47%; height: var(--below); }
   .touch-right { width: 53%; }
   .touch-pad { left: max(8px, 25vw - 90px); bottom: max(14px, (var(--below) - 160px) / 2); }
   .touch-stick { left: 50%; top: 50%; }
-  .touch-attacks { right: max(6px, 25vw - 93px); bottom: max(8px, (var(--below) - 190px) / 2); }
+  .touch-attacks { right: max(6px, 25vw - 93px); bottom: max(8px, (var(--below) - 228px) / 2); }
 }
 @media (max-aspect-ratio: 1/1) and (max-width: 359px) {
   .touch-pad, .touch-attacks { transform: scale(0.8); }

@@ -18,13 +18,15 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   Three.js veya DOM kullanmaz; böylece testler tarayıcısız çalışır.
 - Süreler saniye değil kare (1/60 sn) olarak yazılır.
 - Karakterler state machine kullanır: idle, walk, jump, crouch, attack, block, hit,
-  knockdown, rise, win; bitirişte dizzy (sallanır), finale (bitirişi yapan) ve kaybedenin
+  knockdown, rise, win, dash, backdash, throw (atan), held (tutulan); bitirişte dizzy (sallanır), finale (bitirişi yapan) ve kaybedenin
   float, spin, reel, adrift, buried, jolt, slip durumları. Bunlarda yeri `src/game/finale.ts` hesaplar.
 - Her saldırının startup, active, recovery, hasar ve geri itme değerleri tek bir ayar
   dosyasında durur. Bu sayıları başka yere yazma.
 - Bilgisayar rakip (`src/game/ai.ts`) yalnızca tuşlara basar ve oyuncuyu `reaction` kare gecikmeyle
   görür. Zorluk ayarları da aynı ayar dosyasındadır; `habit`
   tekrarlanan harekete ne kadar alıştığıdır. Ayar değişince `npm test` dengeyi denetler.
+- Fırlatmanın kuralları `src/game/throw.ts`, kareleri `config.ts` (`THROW`, `THROWS`), hareketi `blender/motion.py` (`THROWS`, `HELD`)
+  içindedir; iki dosyadaki kareler aynı olmalı. Görünüş dövüşçüye göre değişir, süre ve hasar hepsinde aynıdır.
 - Hitbox ve hurtbox basit kutulardır. Fizik motoru kullanma.
 - Klavye, dokunmatik ve yapay zekâ aynı girdi sistemini kullanır. Dövüş mantığı
   girdinin nereden geldiğini bilmez.

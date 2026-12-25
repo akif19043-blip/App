@@ -1,9 +1,12 @@
-import { ARENA, ATTACKS, BLOCK, CHARACTERS, FIGHTER, SPECIAL, type AttackId, type CharacterId } from './config';
-import { NO_INPUT, type InputFrame } from './input';
+import { ARENA, ATTACKS, BLOCK, BODY, CHARACTERS, DASH, FIGHTER, SPECIAL, THROW, type AttackId, type CharacterId, type ThrowKind } from './config';
+import { NO_INPUT, type Button, type InputFrame } from './input';
 
 export type FighterState =
   | 'idle'
   | 'walk'
+  /** Öne ve geriye atılma. */
+  | 'dash'
+  | 'backdash'
   | 'jump'
   | 'crouch'
   | 'attack'
@@ -11,6 +14,9 @@ export type FighterState =
   | 'hit'
   | 'knockdown'
   | 'rise'
+  /** Tuttuğu rakibi fırlatır; öbürü tutulmuştur. Yerlerini `throw.ts` belirler. */
+  | 'throw'
+  | 'held'
   | 'win'
   /** Maçı kaybetti ama henüz düşmedi; sallanır. */
   | 'dizzy'
@@ -54,6 +60,12 @@ export interface Fighter {
   hitsTaken: number;
   /** Vurulma veya blok yüzünden hareketsiz kalınan kareler. */
   stun: number;
+  /** Son basılan yön, üstünden geçen kare ve arka arkaya ikinci kez mi basıldığı. */
+  tap: { direction: -1 | 0 | 1; age: number; twice: boolean };
+  /** Hangi atışla fırlatılıyor? Yalnızca tutulmuşken doludur. */
+  thrown: ThrowKind | null;
+  /** Tutulmuşken Tut'a bastı mı? */
+  escapes: boolean;
   previousInput: InputFrame;
 }
 
@@ -75,6 +87,9 @@ export function createFighter(character: CharacterId, x: number, facing: 1 | -1)
     specialWait: SPECIAL.cooldown,
     hitsTaken: 0,
     stun: 0,
+    tap: { direction: 0, age: 0, twice: false },
+    thrown: null,
+    escapes: false,
     previousInput: { ...NO_INPUT },
   };
 }
@@ -93,6 +108,8 @@ export function enter(f: Fighter, state: FighterState): void {
   f.attack = null;
   f.attackHasHit = false;
   f.queued = [];
+  f.thrown = null;
+  f.escapes = false;
 }
 
 /** Aynı durumda kalınıyorsa kare sayacını sıfırlamaz. */
@@ -103,18 +120,48 @@ function stay(f: Fighter, state: FighterState): void {
 function startAttack(f: Fighter, id: AttackId): void {
   enter(f, 'attack');
   f.attack = id;
+  if (id === CHARACTERS[f.character].special) f.specialWait = SPECIAL.cooldown;
+}
+
+const directionOf = (input: InputFrame): -1 | 0 | 1 => (Number(input.right) - Number(input.left)) as -1 | 0 | 1;
+const pressed = (f: Fighter, input: InputFrame, button: Button) => input[button] && !f.previousInput[button];
+
+/** Ayaktayken yeni basılan vuruş tuşunun saldırısı. */
+function chosenAttack(f: Fighter, input: InputFrame): AttackId | null {
+  if (pressed(f, input, 'special') && f.specialWait === 0) return CHARACTERS[f.character].special;
+  if (pressed(f, input, 'grab')) return 'grab';
+  if (pressed(f, input, 'punch')) return 'punch';
+  return pressed(f, input, 'kick') ? 'kick' : null;
+}
+
+/** Aynı yöne arka arkaya iki kez basıldığını fark eder. Araya başka tuş girerse sayılmaz. */
+function noticeTap(f: Fighter, input: InputFrame): void {
+  const { left, right, ...others } = input;
+  if (Object.values(others).some(Boolean)) f.tap.direction = 0;
+  f.tap.age++;
+  const direction = directionOf(input);
+  if (direction === 0 || direction === directionOf(f.previousInput)) return;
+  f.tap = { direction, age: 0, twice: f.tap.direction === direction && f.tap.age <= DASH.window };
 }
 
 /** Saldırı sürerken kombonun sıradaki tuşuna basıldıysa aklında tutar. Çok hızlı basanın tuşları da sıraya girer. */
 function queueNext(f: Fighter, input: InputFrame): void {
+  if (f.state !== 'attack') return;
   const last = f.queued.at(-1) ?? f.attack;
   const next = last && ATTACKS[last].next;
-  if (next && input[next.button] && !f.previousInput[next.button]) f.queued.push(next.attack);
+  if (next && pressed(f, input, next.button)) f.queued.push(next.attack);
+}
+
+/** Basılan tuşları, dövüşçü o an bir şey yapamasa da not eder. */
+function hear(f: Fighter, input: InputFrame): void {
+  queueNext(f, input);
+  noticeTap(f, input);
+  if (f.state === 'held' && pressed(f, input, 'grab')) f.escapes = true;
 }
 
 /** Donmuş dövüşte yalnızca tuşları dinler; o anda basılıp bırakılan tuş kaybolmasın. */
 export function listen(f: Fighter, input: InputFrame): void {
-  queueNext(f, input);
+  hear(f, input);
   f.previousInput = { ...input };
 }
 
@@ -130,17 +177,12 @@ function decide(f: Fighter, { input, opponent, hasWon }: StepContext): void {
   if (hasWon) return stay(f, 'win');
 
   if (opponent.x !== f.x) f.facing = opponent.x > f.x ? 1 : -1;
-  const direction = Number(input.right) - Number(input.left);
+  const direction = directionOf(input);
 
   if (input.block) return stay(f, 'block');
-  const kick = input.kick && !f.previousInput.kick;
-  if (input.down) return kick ? startAttack(f, 'lowKick') : stay(f, 'crouch');
-  if (input.special && !f.previousInput.special && f.specialWait === 0) {
-    f.specialWait = SPECIAL.cooldown;
-    return startAttack(f, CHARACTERS[f.character].special);
-  }
-  if (input.punch && !f.previousInput.punch) return startAttack(f, 'punch');
-  if (kick) return startAttack(f, 'kick');
+  if (input.down) return pressed(f, input, 'kick') ? startAttack(f, 'lowKick') : stay(f, 'crouch');
+  const attack = chosenAttack(f, input);
+  if (attack) return startAttack(f, attack);
   if (input.up) {
     enter(f, 'jump');
     f.vx = direction * FIGHTER.jumpDrift;
@@ -148,11 +190,44 @@ function decide(f: Fighter, { input, opponent, hasWon }: StepContext): void {
     return;
   }
   if (direction !== 0) {
+    if (f.tap.twice && f.tap.age <= DASH.memory && direction === f.tap.direction) {
+      f.tap.direction = 0;
+      f.tap.twice = false;
+      return startDash(f, direction, opponent);
+    }
     stay(f, 'walk');
     f.vx = direction * (direction === f.facing ? FIGHTER.walkForward : FIGHTER.walkBack);
     return;
   }
   stay(f, 'idle');
+}
+
+function startDash(f: Fighter, direction: 1 | -1, opponent: Fighter): void {
+  enter(f, direction === f.facing ? 'dash' : 'backdash');
+  glide(f, opponent);
+}
+
+/** Atılmanın bu karedeki hızı: baştan hızlı, sonra yavaşlar. Yerdeki rakibi itmez, önünde durur. */
+function glide(f: Fighter, opponent: Fighter): void {
+  const forward = f.state === 'dash';
+  const { frames, distance } = forward ? DASH.forward : DASH.back;
+  const step = (distance * 2 * (frames - f.stateFrame - 0.5)) / frames ** 2;
+  const room = opponent.y > 0 ? Infinity : Math.max(0, Math.abs(opponent.x - f.x) - 2 * BODY.halfWidth);
+  f.vx = f.facing * (forward ? Math.min(step, room) : -step);
+}
+
+function dash(f: Fighter, context: StepContext): void {
+  const { input, opponent } = context;
+  const attack = chosenAttack(f, input);
+  if (attack) f.queued = [attack];
+  const { frames } = f.state === 'dash' ? DASH.forward : DASH.back;
+  if (f.stateFrame >= frames || (f.stateFrame >= DASH.commit && (f.queued.length > 0 || input.block))) {
+    const [next] = f.queued;
+    if (!next || context.hasWon) return decide(f, context);
+    f.vx = 0;
+    return startAttack(f, next);
+  }
+  glide(f, opponent);
 }
 
 /** State machine: her durumun bir karede ne yaptığı. */
@@ -161,6 +236,8 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
   walk: decide,
   crouch: decide,
   win: decide,
+  dash,
+  backdash: dash,
   block(f, context) {
     if (f.stun === 0) decide(f, context);
   },
@@ -196,8 +273,16 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
     if (f.health > 0 && f.y === 0 && f.stateFrame >= FIGHTER.downFrames) enter(f, 'rise');
   },
   rise(f, context) {
-    if (f.stateFrame >= FIGHTER.riseFrames) decide(f, context);
+    if (f.stateFrame < FIGHTER.riseFrames) return;
+    if (f.health > 0) return decide(f, context);
+    // Fırlatılarak kaybeden, bitiriş için sallanarak kalkar.
+    enter(f, 'dizzy');
+    f.facing = context.opponent.x > f.x ? 1 : -1;
   },
+  throw(f, context) {
+    if (f.stateFrame >= THROW.end) decide(f, context);
+  },
+  held() {},
   dizzy() {},
   spin() {},
   reel() {},
@@ -236,7 +321,7 @@ export function stepFighter(f: Fighter, context: StepContext): void {
   f.stateFrame++;
   if (f.stun > 0) f.stun--;
   if (f.specialWait > 0) f.specialWait--;
-  queueNext(f, context.input);
+  hear(f, context.input);
   STATES[f.state](f, context);
   move(f);
   f.previousInput = { ...context.input };

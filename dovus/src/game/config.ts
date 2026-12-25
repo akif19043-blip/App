@@ -5,7 +5,7 @@
  */
 
 export type SpecialId = 'ember' | 'gale' | 'tide' | 'quake' | 'bolt' | 'frost';
-export type AttackId = 'punch' | 'kick' | 'lowKick' | 'airKick' | 'hook' | 'finisher' | SpecialId;
+export type AttackId = 'punch' | 'kick' | 'lowKick' | 'airKick' | 'hook' | 'finisher' | 'grab' | SpecialId;
 export const CHARACTER_IDS = ['kor', 'poyraz', 'derya', 'toprak', 'simsek', 'ayaz'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 /** Soldaki ve sağdaki dövüşçü. */
@@ -43,6 +43,8 @@ export interface AttackConfig {
   air?: boolean;
   /** Bloklanmazsa rakibi yere düşürür; `hitStun` yerine düşme ve kalkma süresi geçer. */
   fells?: boolean;
+  /** Vurmaz, tutar: blok durdurmaz. Hasarı fırlatılan rakip yere çarpınca verir (`THROW`). */
+  grabs?: boolean;
 }
 
 export const ATTACKS: Record<AttackId, AttackConfig> = {
@@ -134,6 +136,21 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     freeze: 10,
     shake: 0.8,
     fells: true,
+  },
+  // Tutma: bloklayanı da yakalar. Kısadır; zıplayana değmez, boşa giderse uzun süre açık bırakır.
+  grab: {
+    startup: 8,
+    active: 3,
+    recovery: 24,
+    damage: 12,
+    pushback: 0,
+    hitStun: 0,
+    blockStun: 0,
+    box: { from: 0.2, to: 0.75, bottom: 0.9, top: 1.5 },
+    lunge: 0.2,
+    freeze: 9,
+    shake: 0.8,
+    grabs: true,
   },
   // Kor'un özel hareketi: yanan yumrukla uzaktan atılır.
   ember: {
@@ -232,6 +249,57 @@ export const CHARACTERS: Record<CharacterId, { special: SpecialId }> = {
   toprak: { special: 'quake' },
   simsek: { special: 'bolt' },
   ayaz: { special: 'frost' },
+};
+
+/** Tutulan rakibin fırlatılması. Bütün dövüşçülerde süreler ve hasar aynıdır; görünüşleri `THROWS` içindedir. */
+export const THROW = {
+  /** Tutulan, bu kadar kare içinde Tut'a basarsa kurtulur. */
+  escape: 15,
+  /** Tuttuğu rakibi bu sürede kendine çeker; aradaki uzaklık bu olur (metre). */
+  pull: 8,
+  hold: 0.62,
+  /** Rakip yere bu karede çarpar, atan bu karede serbest kalır. */
+  land: 40,
+  end: 60,
+  /** Tutuştan kurtulan iki taraf da bu kadar geri itilir (metre) ve bu kadar kare toparlanır. */
+  apart: { push: 0.55, stun: 14 },
+};
+
+export type ThrowKind = 'shoulder';
+
+export interface ThrowConfig {
+  kind: ThrowKind;
+  /** Rakibin ayağı bu karede yerden kesilir. */
+  lift: number;
+  /** Atanın öbür yana döndüğü kare. Dönmediği atışta yazılmaz. */
+  turn?: number;
+  /** Rakibin düştüğü yer, atanın önünden (metre). Eksi değer arkasıdır. */
+  to: number;
+}
+
+/** Kor: arkasını dönüp rakibi omzunun üstünden yere atar. Kareler `blender/motion.py` içindeki THROWS ile aynıdır. */
+const SHOULDER: ThrowConfig = { kind: 'shoulder', lift: 16, turn: 16, to: -1.5 };
+
+// Öbür beşinin kendi atışı daha yapılmadı; şimdilik Kor'unkini yaparlar.
+export const THROWS: Record<CharacterId, ThrowConfig> = {
+  kor: SHOULDER,
+  poyraz: SHOULDER,
+  derya: SHOULDER,
+  toprak: SHOULDER,
+  simsek: SHOULDER,
+  ayaz: SHOULDER,
+};
+
+/** Atılma: aynı yöne iki kez hızlı basınca. */
+export const DASH = {
+  /** İki basış arasında geçebilecek en uzun süre. */
+  window: 18,
+  /** İkinci basış, dövüşçü bir şey yaparken geldiyse bu kadar kare hatırlanır. */
+  memory: 6,
+  forward: { frames: 16, distance: 1.25 },
+  back: { frames: 18, distance: 1.1 },
+  /** Bu kareden sonra atılma vuruşla veya blokla kesilebilir. */
+  commit: 8,
 };
 
 /** Oyun ilk açıldığında karşılaşan iki dövüşçü. */
@@ -468,6 +536,12 @@ export interface AiConfig {
   dive: number;
   /** Aynı hareketi tekrar edenin ne yapacağını önceden bilme: */
   habit: number;
+  /** Dibindeyken tutma; bloklayanı iki kat sık tutar: */
+  grab: number;
+  /** Tutulunca zamanında kurtulma: */
+  escape: number;
+  /** Yaklaşırken veya geri çekilirken yürümek yerine atılma: */
+  dash: number;
 }
 
 export const AI: Record<Difficulty, AiConfig> = {
@@ -485,6 +559,9 @@ export const AI: Record<Difficulty, AiConfig> = {
     low: 0.15,
     dive: 0.05,
     habit: 0,
+    grab: 0.03,
+    escape: 0.1,
+    dash: 0.03,
   },
   medium: {
     reaction: 23,
@@ -499,7 +576,10 @@ export const AI: Record<Difficulty, AiConfig> = {
     special: 0.2,
     low: 0.2,
     dive: 0.08,
-    habit: 0.85,
+    habit: 0.9,
+    grab: 0.12,
+    escape: 0.35,
+    dash: 0.12,
   },
   hard: {
     reaction: 18,
@@ -515,5 +595,8 @@ export const AI: Record<Difficulty, AiConfig> = {
     low: 0.2,
     dive: 0.1,
     habit: 0,
+    grab: 0.15,
+    escape: 0.6,
+    dash: 0.2,
   },
 };

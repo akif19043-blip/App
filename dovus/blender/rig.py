@@ -6,7 +6,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-from motion import FPS, Solver, clips, sample
+from motion import FPS, Solver, clips, mirrored, sample
 from slim import slim
 
 
@@ -44,6 +44,8 @@ def bake(fighter, rig):
         rig.animation_data.action = action
         solver.missed = 0
         frames = sample(keys)
+        turned = meta.get("mirror", len(frames))
+        frames[turned:] = [mirrored(p) for p in frames[turned:]]
         last = {}
         hands = np.round([p["open"] for p in frames], 2)
         if hands.any():

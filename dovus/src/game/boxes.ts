@@ -25,9 +25,9 @@ export function hurtbox(f: Fighter): Box | null {
   return f.state === 'knockdown' || f.state === 'rise' ? null : bodybox(f);
 }
 
-/** Karakterin yer kapladığı kutu; başkası içinden geçemez. Canı biten yer kaplamaz. */
+/** Karakterin yer kapladığı kutu; başkası içinden geçemez. Canı biten ve fırlatma sırasında iç içe duran iki kişi yer kaplamaz. */
 export function bodybox(f: Fighter): Box | null {
-  if (f.health === 0) return null;
+  if (f.health === 0 || f.state === 'throw' || f.state === 'held') return null;
   const airborne = f.y > 0;
   const low = f.state === 'crouch' || (f.attack !== null && ATTACKS[f.attack].low);
   const lying = f.state === 'knockdown' || f.state === 'rise';

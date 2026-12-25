@@ -20,6 +20,8 @@ const ELEMENT: Record<SpecialId, readonly number[]> = {
 const colorsOf = (attack: AttackId) => (ELEMENT as Partial<Record<AttackId, readonly number[]>>)[attack] ?? SPARK;
 
 type Hit = Extract<FightEvent, { type: 'hit' }>;
+/** Tutuşan ellerin yüksekliği (metre). */
+const HANDS = 1.3;
 
 /** Dövüşçünün çizilen sağ yumruğu, sağ ayağı ve başının tepesi. */
 export interface Limbs {
@@ -54,7 +56,8 @@ export class Effects {
   step(fight: Fight): void {
     for (const event of fight.events) {
       if (event.type === 'hit') this.hit(event);
-      if (event.type === 'land') this.litter.puff(fight.fighters[event.fighter].x);
+      if (event.type === 'land' || event.type === 'dash') this.litter.puff(fight.fighters[event.fighter].x);
+      if (event.type === 'part') this.flash(event.x, HANDS, GUARD, 0.5);
       if (event.type === 'fall') {
         const { x, facing } = fight.fighters[event.fighter];
         // Sırtüstü düşer: gövdesinin ortası ayaklarının gerisindedir.
@@ -90,6 +93,8 @@ export class Effects {
   }
 
   private hit({ x, y, attack, blocked, ko, direction }: Hit): void {
+    // Fırlatılan yere çarpar; oradan kıvılcım değil toz kalkar.
+    if (attack === 'grab') return;
     const power = ko ? 1 : ATTACKS[attack].shake;
     const angle = direction === 1 ? 0.25 : Math.PI - 0.25;
     if (blocked) {

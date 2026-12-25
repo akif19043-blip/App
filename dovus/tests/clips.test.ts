@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ATTACKS, CHARACTER_IDS, CHARACTERS, FIGHTER, FINALES } from '../src/game/config';
+import { ATTACKS, CHARACTER_IDS, CHARACTERS, FIGHTER, FINALES, THROW, THROWS } from '../src/game/config';
 import { MOMENTS } from '../src/game/finale';
 import { createFighter } from '../src/game/fighter';
 import { attackClipTime, BLEND_FRAMES, clipFor, ClipPlayer, hitClip, wrapClipTime, type ClipName, type ClipTable } from '../src/render/clips';
@@ -28,6 +28,14 @@ describe.each(models)('%s modeli', (model) => {
     const frames = finale as unknown as Record<string, number>;
     expect(table(model).finale.moments).toEqual(Object.fromEntries(MOMENTS[finale.kind].map((name) => [name, frames[name]])));
     expect(table(model).finale.frames).toBeGreaterThanOrEqual(finale.cheer);
+  });
+
+  it('fırlatmanın kareleri ayarlardakiyle aynıdır; atan ile tutulan birlikte biter', () => {
+    const clips = table(model);
+    const { kind, lift, turn } = THROWS[model];
+    expect(clips.throw).toMatchObject({ frames: THROW.end, moments: { lift, land: THROW.land } });
+    expect(clips.throw.mirror).toBe(turn);
+    expect(clips[kind].frames).toBe(THROW.land);
   });
 
   it('bitirişlerde kaybedenin hareketi, durumu bitmeden tükenmez', () => {
@@ -65,7 +73,7 @@ describe.each(models)('%s modeli', (model) => {
     expect(player.clip).toBe('idle');
   });
 
-  it.each(['airKick', 'hook', 'finisher', CHARACTERS[model].special] as const)('%s vururken uzanmış olur', (id) => {
+  it.each(['airKick', 'hook', 'finisher', 'grab', CHARACTERS[model].special] as const)('%s vururken uzanmış olur', (id) => {
     const f = { ...createFighter(model, 0, 1), state: 'attack' as const, attack: id };
     const info = table(model)[clipFor(f)];
     const at = (stateFrame: number) => attackClipTime({ ...f, stateFrame }, info);
