@@ -5,7 +5,7 @@ import { NO_INPUT, type InputFrame } from './input';
 
 /**
  * `entrance` dövüşçülerin sırayla tanıtıldığı bölümdür; yalnızca `introduce` ile başlar.
- * `chance` maçı kazananın Özel'e basması için verilen süre, `finale` yaptığı bitiriştir.
+ * `chance` raundu kazananın Özel'e basması için verilen süre, `finale` yaptığı bitiriştir.
  */
 export type MatchPhase = 'entrance' | 'intro' | 'fight' | 'chance' | 'finale' | 'roundEnd' | 'matchEnd';
 
@@ -30,7 +30,7 @@ export interface Match {
   result: RoundResult | null;
   /** Bu rauntta önce dövüşçüler tanıtıldı mı? */
   presented: boolean;
-  /** Maçı kazanırsa bitiriş yapabilecek taraflar. Bilgisayar yapmaz. */
+  /** Raundu vuruşla kazanınca bitiriş yapabilecek taraflar. Bilgisayar yapmaz. */
   finishers: readonly [boolean, boolean];
   /** Kazanan süresi içinde Özel'e bastı; ikisi de hazır olunca bitiriş başlar. */
   called: boolean;
@@ -99,19 +99,13 @@ export function matchWinner(match: Match): 0 | 1 | null {
   return match.wins[1] >= MATCH.winsNeeded ? 1 : null;
 }
 
-/** Maçı kazanan bitiriş yapabilir mi? */
-function mayFinish(match: Match): boolean {
-  const winner = matchWinner(match);
-  return winner !== null && match.finishers[winner];
-}
-
 function finishRound(match: Match, reason: 'ko' | 'time', inputs: readonly [InputFrame, InputFrame]): void {
   const { winner } = match.fight;
   match.result = { winner, reason };
   if (winner !== null) match.wins[winner]++;
-  if (reason !== 'ko' || !mayFinish(match)) return enter(match, 'roundEnd');
+  if (reason !== 'ko' || winner === null || !match.finishers[winner]) return enter(match, 'roundEnd');
   stagger(match.fight);
-  match.holding = inputs[winner!].special;
+  match.holding = inputs[winner].special;
   enter(match, 'chance');
 }
 

@@ -270,13 +270,14 @@ Vuruş süreleri, hasar ve bilgisayar rakip değişmedi.
 
 Kansız ve özgün. Kullanıcı 6 fikri de onayladı. Önce Kor'unki, sonra öbür 5'i yapıldı.
 
-- [x] Maçı kazandıran vuruştan sonra 3 saniye süre: rakip sallanır, "Son söz senin!" yazar, Özel düğmesi parlar
+- [x] Raundu kazandıran vuruştan sonra 3 saniye süre: rakip sallanır, "Son söz senin!" yazar, Özel düğmesi parlar
 - [x] Kor'un bitirişi: Sıcak Hava
 - [x] Bitirişi geçme: ekrana dokununca veya bir tuşa basınca
 - [x] Alev ve el çırpma sesleri
 - [x] Testler, yeni APK
 - [x] Düzeltildi: tuşlara hızlı basınca "Son söz senin!" yazısı görünmeden bitiriş başlıyor ve hemen geçiliyordu
 - [x] Öbür 5 bitiriş, yeni sesleri (dönen rüzgâr, gök gürültüsü, parmak şıklatma, buzda kayma, çiçek) ve testleri
+- [x] Kullanıcının isteğiyle bitiriş yalnızca maçın sonunda değil, kazanılan her rauntta yapılabiliyor
 - [ ] Kullanıcı 6 bitirişi telefonda denedi ve beğendi; FPS'e baktı
 
 | Dövüşçü | Bitiriş | Ne olur? | Durum |
@@ -290,7 +291,7 @@ Kansız ve özgün. Kullanıcı 6 fikri de onayladı. Önce Kor'unki, sonra öb�
 
 **Nasıl çalışır:**
 
-1. Süre yalnızca maçı kazandıran K.O.'dan sonra verilir. Süre bitince kazanılan maçta ve ikisi birden düşünce verilmez.
+1. Süre, raundu kazandıran her K.O.'dan sonra verilir; hangi vuruşla kazanıldığı fark etmez. Maç bitmediyse rakip sonraki rauntta ayağa kalkar. Süre bitince kazanılan rauntta ve ikisi birden düşünce verilmez.
 2. Özel'e basılırsa bitiriş oynar. Basılmazsa rakip olağan biçimde düşer. Özel çubuğunun dolu olması gerekmez.
 3. Tuş K.O. anında basılıysa sayılmaz; bırakıp yeniden basmak gerekir. Yazı çıkınca basılan hatırlanır, bitiriş yazı okunacak kadar durduktan sonra başlar.
 4. Bilgisayar kazanırsa bitiriş yapmaz. İki kişilik oyunda kazanan oyuncu yapabilir.

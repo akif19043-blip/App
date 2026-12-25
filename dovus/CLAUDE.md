@@ -37,7 +37,7 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   değişmez; değişirse telefon oyun ortasında takılır.
 - Bitirişin kuralları `src/game/finale.ts` ve `match.ts` (`chance`, `finale`) içinde, kareleri `config.ts` (`FINALES`) içindedir;
   hareketi `blender/motion.py` (`FINALES`), görüntüsü `src/render/acts/` (her bitirişe bir dosya; seçeni `src/render/finales.ts`). İki dosyadaki kareler aynı olmalı.
-  Bitiriş yalnızca maç kazanıldıktan sonra olur ve sonucu değiştirmez. Kansızdır.
+  Bitiriş, oyuncunun K.O. ile kazandığı her raunttan sonra yapılabilir ve sonucu değiştirmez. Kansızdır.
 - Kıyafet renkleri `src/render/outfits.ts` içindedir. İlk renk `blender/roster.py` içindeki `dyes` ile aynı olmalı.
 - Yüz (`src/render/face.ts`), sallanan kumaş (`src/render/sway.ts`) ve yorgun duruş yalnızca görünüştür.
   Dövüşçülerin duruşu ve vuruşu farklı görünür, ama vuruş kareleri ve süreleri `blender/motion.py` içinde hepsinde aynıdır.

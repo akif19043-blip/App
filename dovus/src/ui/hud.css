@@ -54,7 +54,7 @@
 .hud-skip .by-touch, :root.touch .hud-skip .by-key { display: none; }
 :root.touch .hud-skip .by-touch { display: inline; }
 
-/* Maçı kazandıran vuruştan sonra: bitiriş için 3 saniye. */
+/* Raundu kazandıran vuruştan sonra: bitiriş için 3 saniye. */
 .hud-chance { display: none; position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); width: min(44%, 320px); transform: translateX(-50%); text-align: center; }
 #game.chance .hud-chance { display: block; }
 .hud-chance p { margin: 0 0 5px; font-size: clamp(17px, 3cqw, 26px); color: var(--gold); text-shadow: 0 1px 4px #000; }

@@ -10,7 +10,7 @@ import { canSkipFinale, createMatch, matchWinner, resetMatch, skipFinale, stepMa
 import { closeUp, dusk, pace } from '../src/render/cinema';
 import { heat } from '../src/render/acts/hotAir';
 import { shine, sooty } from '../src/render/finales';
-import { announcement, chanceLeft, charge } from '../src/ui/announce';
+import { announcement, chanceLeft, charge, curtain } from '../src/ui/announce';
 import { press } from './helpers';
 
 /** O türün ayarları. */
@@ -35,7 +35,7 @@ interface Setup {
   /** Kazananın yeri ve aradaki uzaklık. */
   at?: number;
   gap?: number;
-  /** Son rauntta mı? */
+  /** Maçı bitiren raunt mu? */
   last?: boolean;
   button?: Button;
 }
@@ -70,7 +70,7 @@ function call(match: Match): void {
 }
 
 describe('son söz', () => {
-  it('maçı kazandıran vuruştan sonra rakip düşmez, 3 saniye sallanır', () => {
+  it('raundu kazandıran vuruştan sonra rakip düşmez, 3 saniye sallanır', () => {
     const match = win();
     expect(match.phase).toBe('chance');
     expect(match.wins).toEqual([MATCH.winsNeeded, 0]);
@@ -104,13 +104,23 @@ describe('son söz', () => {
   });
 
   it.each<[string, Setup]>([
-    ['maç daha bitmediyse', { last: false }],
     ['bilgisayar kazandıysa', { pair: ['derya', 'kor'], winner: 1 }],
     ['bilgisayar başka dövüşçüyle kazandıysa', { pair: ['kor', 'ayaz'], winner: 1 }],
   ])('%s verilmez; rakip hemen düşer', (_, setup) => {
     const match = win(setup);
     expect(match.phase).toBe('roundEnd');
     expect(match.fight.fighters[1 - (setup.winner ?? 0)].state).toBe('knockdown');
+  });
+
+  it.each<Button>(['punch', 'kick', 'special'])('ilk rauntta %s ile kazanınca da verilir; basılmazsa sonraki raunt başlar', (button) => {
+    const match = win({ last: false, button });
+    expect(match).toMatchObject({ phase: 'chance', wins: [1, 0] });
+    run(match, IMPACT.koFreeze);
+    expect(announcement(match)).toBe('Son söz senin!');
+    run(match, CHANCE.frames);
+    expect(match).toMatchObject({ phase: 'roundEnd', result: { winner: 0, reason: 'ko' } });
+    run(match, MATCH.roundEndFrames);
+    expect(match).toMatchObject({ phase: 'intro', round: 2, wins: [1, 0] });
   });
 
   it('süre bitince verilmez', () => {
@@ -372,6 +382,30 @@ describe.each(CHARACTER_IDS)('%s bitirişi', (id) => {
     expect(matchWinner(match)).toBe(by);
     run(match, 300);
     expect(match.fight.fighters[1 - by].state).toBe(end.loser.state);
+  });
+
+  it('maç bitmediyse sonraki raunt tertemiz başlar', () => {
+    for (const skipped of [false, true]) {
+      const match = win({ pair: [id, RIVAL[id]], last: false });
+      call(match);
+      run(match, skipped ? FINALE_LOCK : FINALES[id].end);
+      if (skipped) skipFinale(match);
+      expect(match).toMatchObject({ phase: 'roundEnd', wins: [1, 0], result: { winner: 0, reason: 'finale' } });
+      let dark = 0;
+      for (let i = 0; i < MATCH.roundEndFrames && match.phase === 'roundEnd'; i++) {
+        dark = curtain(match);
+        run(match, 1);
+      }
+      const fresh = createMatch([id, RIVAL[id]]);
+      expect(match).toMatchObject({ phase: 'intro', round: 2, wins: [1, 0], result: null, called: false, holding: false });
+      expect(match.fight).toEqual(fresh.fight);
+      // Dövüşçüler yerlerine dönerken ekran karanlıktır.
+      expect(dark).toBeGreaterThan(0.9);
+      expect(curtain(match)).toBe(1);
+      expect([pace(match), dusk(match, 0), closeUp(match, 0)]).toEqual([1, 0, null]);
+      run(match, MATCH.introFrames);
+      expect(match.phase).toBe('fight');
+    }
   });
 
   it('hemen geçilmez; sonra her anda geçilir, rakip olduğu yerde kalır', () => {

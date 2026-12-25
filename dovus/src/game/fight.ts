@@ -50,7 +50,7 @@ export interface Fight {
   over: boolean;
   /** Kazananın sırası. Dövüş sürerken veya berabere bitince boştur. */
   winner: 0 | 1 | null;
-  /** Maçı bitiren vuruştan sonraki bitiriş. */
+  /** Raundu bitiren vuruştan sonraki bitiriş. */
   finale: Finale | null;
 }
 

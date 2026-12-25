@@ -310,7 +310,7 @@ export const MATCH = {
   finaleEndFrames: 110,
 };
 
-/** Maçı kazandıran son vuruştan sonra kaybeden hemen düşmez; kazanan bu sürede Özel'e basarsa bitirişini yapar. */
+/** Raundu kazandıran son vuruştan sonra kaybeden hemen düşmez; kazanan bu sürede Özel'e basarsa bitirişini yapar. */
 export const CHANCE = {
   /** Donma geçtikten sonra 3 saniye. */
   frames: 180,
