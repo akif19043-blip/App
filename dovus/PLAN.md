@@ -362,7 +362,7 @@ Eski vuruşların hasarı ve süresi, bitirişler ve dövüş yerleri değişmed
 - [x] Ana menüde "Öğren": 7 adım
 - [x] Ana menüde "Turnuva": 5 rakip, tekrar deneme, kayıt, kupa ekranı
 - [x] Testler, yeni APK
-- [ ] Kullanıcı telefonda denedi ve beğendi
+- [ ] Kullanıcı telefonda denedi ve beğendi (denedi: Öğren'in yazıları anlaşılıyor, FPS 60'ın altına düşmüyor; turnuvanın zorluğu için cevabı bekleniyor)
 
 **Uçan tekmenin sebebi:** zıplar zıplamaz basılan tekme, daha yükselirken 7-10 karede değiyor; rakip ise oyuncuyu 23 kare geç
 görüyor. Ortadaki rakip öbür ezberlere alışıyordu ama uçan tekme bu alışmanın dışında kalmıştı. Eski test yalnızca geç basmayı
