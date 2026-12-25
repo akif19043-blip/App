@@ -44,7 +44,7 @@
 #game.still .hud-card { bottom: auto; top: 5%; left: max(14%, 72px); }
 #game.still .hud-card.right { left: auto; right: max(14%, 72px); }
 #game.still .hud-card b { font-size: clamp(40px, 8.5cqw, 88px); }
-.hud-card b { display: block; font: italic 800 clamp(52px, 13cqw, 120px)/0.95 Baslik, system-ui, sans-serif; text-shadow: 0 0.05em 0 color-mix(in srgb, var(--power) 60%, #000), 0 0.08em 0.25em #000; }
+.hud-card b { display: block; padding-bottom: 0.14em; font: italic 800 clamp(52px, 13cqw, 120px)/0.95 Baslik, system-ui, sans-serif; text-shadow: 0 0.05em 0 color-mix(in srgb, var(--power) 60%, #000), 0 0.08em 0.25em #000; }
 .hud-card span { font-size: clamp(18px, 3.4cqw, 30px); font-weight: 700; color: color-mix(in srgb, var(--power) 55%, #fff); }
 .hud-card.pop { animation: hud-enter 0.35s ease-out; }
 .hud-card.right.pop { animation-name: hud-enter-right; }
