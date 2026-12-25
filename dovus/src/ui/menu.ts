@@ -192,6 +192,7 @@ export class Menu {
 
     this.slider(list, 'Vuruş sesleri', settings.volume, (value) => (settings.volume = value));
     this.slider(list, 'Müzik', settings.music, (value) => (settings.music = value));
+    this.options(list, 'Hareket', [['arrows', 'Oklar'], ['stick', 'Joystick']] as const, settings.move, (move) => (settings.move = move)).classList.add('needs-touch');
     const onOff = [[true, 'Açık'], [false, 'Kapalı']] as const;
     if (calm.matches) {
       const row = this.options(list, 'Kamera hareketi (telefonun kapattı)', onOff, false, () => {});

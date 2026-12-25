@@ -88,6 +88,7 @@ function applySettings(): void {
   const moves = settings.camera && !calm.matches;
   stage.cameraMoves = moves;
   container.classList.toggle('still', !moves);
+  touch.stick = settings.move === 'stick';
   stage.boxes.root.visible = settings.boxes;
   if (!settings.fps) hud.showFps(null);
   stage.setQuality(settings.picture === 'light' ? QUALITY_LEVELS.length - 1 : quality.level);

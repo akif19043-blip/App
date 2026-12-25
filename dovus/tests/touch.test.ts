@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { combine, NO_INPUT, type Button, type InputFrame } from '../src/game/input';
-import { nearestButton, padButtons, TouchInput, type ButtonCircle } from '../src/input/touch';
+import { nearestButton, padButtons, Stick, TouchInput, type ButtonCircle } from '../src/input/touch';
 import { fightAt, press } from './helpers';
 import { stepFight } from '../src/game/fight';
 
@@ -93,6 +93,27 @@ describe('yön tuşu', () => {
   it('tam ortası boştur, düğmenin dışına kayan parmak yönü korur', () => {
     expect(padButtons(5, 5, 80)).toEqual([]);
     expect(padButtons(200, 10, 80)).toEqual(['right']);
+  });
+});
+
+describe('joystick', () => {
+  it('ortası parmağın ilk dokunduğu yerdir', () => {
+    const stick = new Stick(300, 500, 64);
+    expect(stick.follow(300, 500)).toEqual([]);
+    expect(stick.follow(310, 495)).toEqual([]);
+    expect(stick.follow(340, 500)).toEqual(['right']);
+    expect(stick.follow(260, 505)).toEqual(['left']);
+    expect(stick.follow(300, 460)).toEqual(['up']);
+    expect(stick.follow(300, 540)).toEqual(['down']);
+    expect(stick.follow(335, 465).sort()).toEqual(['right', 'up']);
+    expect([stick.x, stick.y]).toEqual([300, 500]);
+  });
+
+  it('kenardan taşan parmağın peşinden gelir, ters yöne kısa bir hareket yeter', () => {
+    const stick = new Stick(100, 100, 64);
+    expect(stick.follow(400, 100)).toEqual(['right']);
+    expect(stick.x).toBeCloseTo(336);
+    expect(stick.follow(310, 100)).toEqual(['left']);
   });
 });
 

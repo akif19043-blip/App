@@ -18,6 +18,14 @@
 .touch-arrow[data-button='left'].on { border-right-color: #ffc94d; }
 .touch-arrow[data-button='right'].on { border-left-color: #ffc94d; }
 
+/* Joystick: boştayken yerini gösterir, basınca parmağın altına gelir. */
+.touch-pad, .touch-stick { transition: opacity 0.15s; }
+.touch-stick { position: absolute; left: 100px; top: calc(100% - 98px); width: 128px; height: 128px; margin: -64px 0 0 -64px; display: none; border-radius: 50%; background: rgb(22 18 16 / 0.42); border: 2px solid #8b8078; opacity: 0.6; }
+.touch-stick::after { content: ''; position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: rgb(243 235 226 / 0.82); transform: translate(var(--x, 0), var(--y, 0)); }
+.touch-stick.on { opacity: 1; border-color: #ffc94d; }
+.touch-left.stick .touch-pad { display: none; }
+.touch-left.stick .touch-stick { display: block; }
+
 .touch-attacks { position: absolute; right: 14px; bottom: 14px; width: 186px; height: 190px; transform-origin: right bottom; }
 .touch-button { position: absolute; display: grid; place-content: center; text-align: center; border-radius: 50%; border: 2px solid transparent; color: #fff; font: 700 16px/1.1 system-ui, sans-serif; background: rgb(217 74 34 / 0.88); }
 .touch-button[data-button='punch'] { width: 88px; height: 88px; left: 0; bottom: 0; }
@@ -53,6 +61,7 @@
   .touch-zone { width: 47%; height: var(--below); }
   .touch-right { width: 53%; }
   .touch-pad { left: max(8px, 25vw - 90px); bottom: max(14px, (var(--below) - 160px) / 2); }
+  .touch-stick { left: 50%; top: 50%; }
   .touch-attacks { right: max(6px, 25vw - 93px); bottom: max(8px, (var(--below) - 190px) / 2); }
 }
 @media (max-aspect-ratio: 1/1) and (max-width: 359px) {

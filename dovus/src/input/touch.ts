@@ -19,6 +19,11 @@ export class TouchInput implements InputSource {
     if (this.fingers.has(finger)) this.fingers.set(finger, buttons);
   }
 
+  /** Parmak hâlâ ekranda mı? */
+  isDown(finger: number): boolean {
+    return this.fingers.has(finger);
+  }
+
   release(finger: number): void {
     this.fingers.delete(finger);
   }
@@ -45,15 +50,40 @@ export class TouchInput implements InputSource {
 /**
  * Parmağın yön tuşunun ortasına göre yeri (sağ ve aşağı artı). Çaprazda iki yön
  * birden basılır. Yürürken parmak biraz kayınca zıplamasın diye yukarı ve aşağı
- * yataydan en az 35 derece ister.
+ * yataydan en az 35 derece ister. `rest`: ortada hiçbir yöne basmayan payı.
  */
-export function padButtons(x: number, y: number, radius: number): Button[] {
+export function padButtons(x: number, y: number, radius: number, rest = 0.2): Button[] {
   const length = Math.hypot(x, y);
-  if (length < radius * 0.2) return [];
+  if (length < radius * rest) return [];
   const buttons: Button[] = [];
   if (Math.abs(x) > length * 0.38) buttons.push(x < 0 ? 'left' : 'right');
   if (Math.abs(y) > length * 0.574) buttons.push(y < 0 ? 'up' : 'down');
   return buttons;
+}
+
+/** Ortası parmağın ilk dokunduğu yer olduğundan joystick'in boş payı oklardan geniştir. */
+const STICK_REST = 0.28;
+
+/**
+ * Parmağın dokunduğu yerde açılan joystick. Parmak kenarından taşarsa ortası
+ * peşinden gelir; böylece ters yöne dönmek hep kısa sürer.
+ */
+export class Stick {
+  constructor(
+    public x: number,
+    public y: number,
+    readonly radius: number,
+  ) {}
+
+  /** Parmak buraya geldi. Basılan yönleri verir. */
+  follow(x: number, y: number): Button[] {
+    const over = Math.hypot(x - this.x, y - this.y) / this.radius;
+    if (over > 1) {
+      this.x = x - (x - this.x) / over;
+      this.y = y - (y - this.y) / over;
+    }
+    return padButtons(x - this.x, y - this.y, this.radius, STICK_REST);
+  }
 }
 
 export interface ButtonCircle {

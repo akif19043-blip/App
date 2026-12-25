@@ -16,6 +16,8 @@ export interface Settings {
   boxes: boolean;
   /** `auto` iken telefon yavaşlarsa görüntü kendiliğinden sadeleşir. */
   picture: 'auto' | 'light';
+  /** Dokunmatik ekranda yürüme: yerinde duran oklar veya parmağın bastığı yerde açılan joystick. */
+  move: 'arrows' | 'stick';
   pair: Pair;
   arena: ArenaId;
   level: Difficulty;
@@ -28,6 +30,7 @@ export const DEFAULTS: Settings = {
   fps: false,
   boxes: false,
   picture: 'auto',
+  move: 'arrows',
   pair: FIRST_PAIR,
   arena: 'orman',
   level: 'easy',
@@ -60,6 +63,7 @@ export function readSettings(text: string | null, fallback: Settings = DEFAULTS)
     fps: flag(saved.fps, fallback.fps),
     boxes: flag(saved.boxes, fallback.boxes),
     picture: pick(saved.picture, ['auto', 'light'], fallback.picture),
+    move: pick(saved.move, ['arrows', 'stick'], fallback.move),
     pair: known ? (pair as unknown as Pair) : fallback.pair,
     arena: pick(saved.arena, ARENA_IDS, fallback.arena),
     level: pick(saved.level, LEVELS.map(([id]) => id), fallback.level),

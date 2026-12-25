@@ -3,7 +3,7 @@ import { DEFAULTS, loadSettings, readSettings, saveSettings } from '../src/ui/se
 
 describe('ayarlar', () => {
   it('kaydedilen geri okunur', () => {
-    const chosen = { ...DEFAULTS, volume: 0.35, music: 0, camera: false, fps: true, boxes: true, picture: 'light', pair: ['ayaz', 'derya'], arena: 'gol', level: 'hard' } as const;
+    const chosen = { ...DEFAULTS, volume: 0.35, music: 0, camera: false, fps: true, boxes: true, picture: 'light', move: 'stick', pair: ['ayaz', 'derya'], arena: 'gol', level: 'hard' } as const;
     expect(readSettings(JSON.stringify(chosen))).toEqual(chosen);
   });
 
@@ -22,6 +22,7 @@ describe('ayarlar', () => {
     expect(read({ arena: 'ay' })).toEqual(expected);
     expect(read({ level: 'human' })).toEqual(expected);
     expect(read({ camera: 1 })).toEqual(expected);
+    expect(read({ move: 'fare' })).toEqual(expected);
     for (const pair of [['kor', 'kor'], ['kor'], ['kor', 'biri'], 'kor', null]) expect(read({ pair })).toEqual(expected);
   });
 
