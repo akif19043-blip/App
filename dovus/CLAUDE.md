@@ -25,6 +25,13 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Bilgisayar rakip (`src/game/ai.ts`) yalnızca tuşlara basar ve oyuncuyu `reaction` kare gecikmeyle
   görür. Zorluk ayarları da aynı ayar dosyasındadır; `habit`
   tekrarlanan harekete ne kadar alıştığıdır. Ayar değişince `npm test` dengeyi denetler.
+  Menüde kolay, normal, orta ve zor vardır; `expert` (Usta) ve `champion` (Şampiyon) yalnızca turnuvadadır.
+  Oyuncu türleri ve kazanma oranını ölçen işlev `tests/players.ts` içindedir. Kolay ve zor hiç alışmaz (`habit` 0).
+- Öğretici `src/game/lesson.ts`, turnuva `src/game/tournament.ts` içindedir; ikisi de ekranı bilmez. Yazıları `src/ui/coach.ts`,
+  kaydı `src/ui/progress.ts`, rakiplerin yerleri `src/ui/roster.ts` (`HOMES`) içindedir. Öğretici dövüşün kurallarını değiştirmez;
+  yalnızca kombo adımında değen vuruşun donmasını uzatır.
+- Yatay telefonda maç başlarken iki dövüşçü de düğmelerin arasında kalır: `src/render/framing.ts`. Düğme eklenir veya büyürse
+  `TouchControls.covered` onu da ölçmeli.
 - Fırlatmanın kuralları `src/game/throw.ts`, kareleri `config.ts` (`THROW`, `THROWS`), hareketi `blender/motion.py` (`THROWS`, `HELD`)
   içindedir; iki dosyadaki kareler aynı olmalı. Görünüş dövüşçüye göre değişir, süre ve hasar hepsinde aynıdır.
 - Hitbox ve hurtbox basit kutulardır. Fizik motoru kullanma.
@@ -49,6 +56,7 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Dövüşçü modelleri, yüz resimleri, dövüş yerleri ve logo `blender/`, `arena/`, `logo/` betikleriyle üretilir.
   `public/` içindekileri elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
 - Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi, bitirişi), `src/ui/roster.ts`, `src/render/outfits.ts`, `blender/roster.py`.
+  Turnuva altı dövüşçüye göredir; yedincisi gelirse `TOURNAMENT` da uzar, `HOMES` içine yeri yazılır.
   Yeni yer: `src/render/arena.ts` (`ARENA_IDS`), `src/ui/roster.ts`, `src/render/litter.ts` (`GROUNDS`), `arena/build.py`. Testler eksik dosyayı söyler.
 - Menü (`src/ui/menu.ts`) dövüşü bilmez, yalnızca olay bildirir; ekranlar arası akış `src/main.ts` içindedir.
 - Android projesi `android/` içindedir. Oyun değişince `npm run android` ile içine kopyalanır (Node 24 ister).

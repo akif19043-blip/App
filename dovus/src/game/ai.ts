@@ -1,4 +1,4 @@
-import { AI, ATTACKS, BODY, CHARACTERS, DASH, FIGHTER, THROW, type AiConfig, type AttackId, type Difficulty } from './config';
+import { AI, ATTACKS, BODY, CHARACTERS, DASH, FIGHTER, THROW, type AiConfig, type AttackId, type Level } from './config';
 import type { Fight } from './fight';
 import type { Fighter } from './fighter';
 import { NO_INPUT, type Button, type InputFrame, type InputSource } from './input';
@@ -31,6 +31,10 @@ const PRESSURE_RATE = 1 / 120;
 const DIVE = { from: 2.3, to: 3.4 };
 /** Zıplayan, bu hızla düşerken tekmeye basar. */
 const DIVE_KICK = -0.05;
+/** Zıplayan, yerden kesildikten bu kadar kare sonra iner. */
+const FLIGHT = Math.floor((2 * FIGHTER.jumpVelocity) / FIGHTER.gravity);
+/** Hep uçan tekme atan, daha yükselirken bile bu mesafeden yetişir (metre). */
+const SWOOP = 2.6;
 /** Üstüne zıplayan birinden bu mesafede korunur. */
 const OVERHEAD = 2;
 /** Aynı hareketi kaç kez görünce alışmaya başlar, kaçıncıda iyice alışır? */
@@ -104,16 +108,20 @@ export class AiInput implements InputSource {
   private opening = 0;
   /** Rakip vururken kaç karedir boşuna blokta bekliyor? */
   private dry = 0;
+  /** Oyunun donmadan geçen kareleri. */
+  private clock = 0;
+  /** Rakibin zıpladığını gördüyse: ne zaman (`clock`) ve nereye ineceği. */
+  private leap: { lands: number; x: number } | null = null;
   /** Uçan tekme için mi zıpladı? */
   private diving = false;
 
   constructor(
     private readonly fight: Fight,
     private readonly index: 0 | 1,
-    difficulty: Difficulty,
+    level: Level,
     private readonly random: () => number = Math.random,
   ) {
-    this.config = AI[difficulty];
+    this.config = AI[level];
   }
 
   read(): InputFrame {
@@ -131,6 +139,7 @@ export class AiInput implements InputSource {
     if (attackStarted && me.state !== 'held') this.interrupt(this.between(0, this.config.hesitation));
     // Yerde geçen süre sayılmaz; kalkınca aynı harekete devam edeni unutmaz.
     if (!grounded(seen)) this.remember(attackStarted ? seen.attack : null);
+    this.watchLeap(seen);
     this.lastSeen = seen;
     // Kendisine değen vuruşu görmesi gerekmez, hemen hisseder.
     const isHeld = me.state === 'held';
@@ -223,6 +232,7 @@ export class AiInput implements InputSource {
     if (this.expected && !airborne && this.counter(me, seen, gap, this.expected, forward)) return;
     this.opening = 0;
     if (grounded(seen)) return this.stalk(gap, forward);
+    if (airborne && this.awaitLanding(me, gap)) return;
 
     // Aynı tuşa basıp duran birine alışır: önce blok yapar, sonra boşluğa vurur.
     const alert = Math.max(0, Math.min(1, (this.pressure - 0.25) * 2.5));
@@ -387,6 +397,36 @@ export class AiInput implements InputSource {
     // Menziline girince veya o yaklaşırken korunur; uzakta duranın üstüne blokla yürür.
     const safe = this.combos === 0 && gap > range + MARGIN && seen.state !== 'walk';
     this.hold([safe ? forward : 'block'], this.between(3, 6));
+    return true;
+  }
+
+  /** Rakibin zıpladığını fark edince ineceği zamanı ve yeri kestirir. */
+  private watchLeap(seen: View): void {
+    if (!this.fight.frozen) this.clock++;
+    const aloft = seen.state === 'jump' || (seen.attack !== null && ATTACKS[seen.attack].air === true);
+    if (!aloft) this.leap = null;
+    else if (seen.state === 'jump' && this.lastSeen?.state !== 'jump') {
+      const seenAt = this.clock - this.config.reaction;
+      this.leap = { lands: seenAt + FLIGHT - seen.stateFrame, x: seen.x + seen.vx * (FLIGHT - seen.stateFrame) };
+    }
+  }
+
+  /** Hep uçan tekme atanı bilir: önce korunur, sonra ineceği yere gidip yere değerken vurur. */
+  private awaitLanding(me: Fighter, gap: number): boolean {
+    if (this.leap) {
+      const left = this.leap.lands - this.clock;
+      const away = Math.max(BODY.halfWidth * 2, Math.abs(this.leap.x - me.x));
+      const steps = Math.ceil(Math.max(0, away - reach('punch')) / FIGHTER.walkForward);
+      const { startup } = ATTACKS.punch;
+      if (left > startup + steps) return this.hold(['block'], Math.min(6, left - startup - steps)), true;
+      if (left > -ATTACKS.airKick.recovery + startup) {
+        if (steps > 0) return this.hold([this.leap.x > me.x ? 'right' : 'left'], Math.min(steps, 3)), true;
+        this.combo = this.chance(LEARNED_COMBO);
+        return this.hold(['punch'], 2), true;
+      }
+    }
+    if (gap > SWOOP) return false;
+    this.hold(['block'], this.between(3, 6));
     return true;
   }
 

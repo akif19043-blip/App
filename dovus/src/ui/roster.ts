@@ -22,6 +22,16 @@ export const ROSTER: Record<CharacterId, Persona> = {
   ayaz: { name: 'Ayaz', power: 'Buz', color: '#6fb9e8', special: 'Buz Kıymığı', about: 'Değerse uzun süre dondurur. Altından eğilinir.', finale: 'Buz Pisti' },
 };
 
+/** Turnuvada her rakip kendi yerinde dövüşür. */
+export const HOMES: Record<CharacterId, ArenaId> = {
+  kor: 'yanardag',
+  poyraz: 'avlu',
+  derya: 'sahil',
+  toprak: 'orman',
+  simsek: 'gece',
+  ayaz: 'gol',
+};
+
 export const ARENA_NAMES: Record<ArenaId, string> = {
   orman: 'Sonbahar Ormanı',
   sahil: 'Gün Batımı Sahili',

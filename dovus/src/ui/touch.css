@@ -19,10 +19,10 @@
 .touch-arrow[data-button='down'] { left: 64px; bottom: 8px; border-top: 21px solid #f3ebe2; }
 .touch-arrow[data-button='left'] { top: 64px; left: 8px; border-right: 21px solid #f3ebe2; }
 .touch-arrow[data-button='right'] { top: 64px; right: 8px; border-left: 21px solid #f3ebe2; }
-.touch-arrow[data-button='up'].on { border-bottom-color: #ffc94d; }
-.touch-arrow[data-button='down'].on { border-top-color: #ffc94d; }
-.touch-arrow[data-button='left'].on { border-right-color: #ffc94d; }
-.touch-arrow[data-button='right'].on { border-left-color: #ffc94d; }
+.touch-arrow[data-button='up']:is(.on, .hint) { border-bottom-color: #ffc94d; }
+.touch-arrow[data-button='down']:is(.on, .hint) { border-top-color: #ffc94d; }
+.touch-arrow[data-button='left']:is(.on, .hint) { border-right-color: #ffc94d; }
+.touch-arrow[data-button='right']:is(.on, .hint) { border-left-color: #ffc94d; }
 
 /* Joystick: boştayken yerini gösterir, basınca parmağın altına gelir. */
 .touch-pad, .touch-stick { transition: opacity 0.15s; }
@@ -56,9 +56,9 @@
 @media (min-aspect-ratio: 1/1) and (max-width: 640px) {
   :root.touch .hud-call:not(.ko) { top: 43%; font-size: 34px; }
 }
-/* Çok basık ekran: adres çubuğu açık küçük telefon. */
-@media (min-aspect-ratio: 1/1) and (max-height: 290px) {
-  .touch-pad, .touch-attacks { transform: scale(0.82); }
+/* Küçük telefon veya adres çubuğu yüzünden basık kalan ekran: dövüşçülere yer açılır. */
+@media (min-aspect-ratio: 1/1) and (max-width: 680px), (min-aspect-ratio: 1/1) and (max-height: 330px) {
+  .touch-pad, .touch-attacks { transform: scale(0.8); }
 }
 
 /* Telefon dikken oyun üstte, düğmeler altta. */

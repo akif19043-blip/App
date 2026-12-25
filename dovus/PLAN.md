@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-11 bitti. Aşama 12 yapıldı: tutma, atılma ve 6 dövüşçünün kendi fırlatması. Kullanıcının telefonda denemesi bekleniyor. Yeni aşama kararlaştırılmadı.
+**Şu anki durum:** Aşama 1-13 yapıldı. Aşama 13 (denge, öğretici, turnuva) denenecek.
 
 ## Oyun
 
@@ -25,7 +25,8 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 9 | Canlı dövüşçüler ve joystick | Dövüşçüler canlı duruyor, her biri kendi stiliyle dövüşüyor | Bitti |
 | 10 | Gerçekçi görünüş: cilt, kumaş, özel hareketin ışığı, düşüşte toz ve kar, ek kıyafet renkleri | Dövüşçüler daha gerçek görünüyor | Bitti |
 | 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | Bitti |
-| 12 | Tutma, fırlatma ve atılma | Blokta bekleyen rakip fırlatılabiliyor; kombo tuşlarına ezbere basmak ortada yetmiyor | Yapıldı, denenecek |
+| 12 | Tutma, fırlatma ve atılma | Blokta bekleyen rakip fırlatılabiliyor; kombo tuşlarına ezbere basmak ortada yetmiyor | Yapıldı |
+| 13 | Denge, öğretici, turnuva | Yeni oynayan da öğreniyor; 5 rakibi yenen kupa alıyor | Yapıldı, denenecek |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -353,5 +354,61 @@ Denge: 6 fırlatma da yapıldıktan sonra bilgisayar kendisiyle oynatıldı (300
 
 Eski vuruşların hasarı ve süresi, bitirişler ve dövüş yerleri değişmedi. Yeni ağır efekt eklenmedi.
 
-**Sonraya kalanlar:** dövüştükçe toz ve ter izi; uzakta kuşlar, sis ve bulut; sırayla 5 rakibin yenildiği turnuva;
-Google Play için imzalı sürüm.
+## Aşama 13: Denge, öğretici, turnuva
+
+- [x] Ortadaki rakip uçan tekmeyi de öğreniyor; ezbere uçan tekme maçların en çok yarısını kazanıyor (erken, orta ve geç basma testi)
+- [x] Kolay ile Orta arasına "Normal" zorluk; öbür zorluklar aynı
+- [x] Yatay telefonda maç başlarken dövüşçüler düğmelerin arkasında kalmıyor (testi var)
+- [x] Ana menüde "Öğren": 7 adım
+- [x] Ana menüde "Turnuva": 5 rakip, tekrar deneme, kayıt, kupa ekranı
+- [x] Testler, yeni APK
+- [ ] Kullanıcı telefonda denedi ve beğendi
+
+**Uçan tekmenin sebebi:** zıplar zıplamaz basılan tekme, daha yükselirken 7-10 karede değiyor; rakip ise oyuncuyu 23 kare geç
+görüyor. Ortadaki rakip öbür ezberlere alışıyordu ama uçan tekme bu alışmanın dışında kalmıştı. Eski test yalnızca geç basmayı
+deniyordu, o yüzden görmedi. Artık rakip buna da alışıyor: blokluyor ve oyuncu yere inerken vuruyor.
+
+| Ortada hep uçan tekme atan oyuncu | Önce | Sonra |
+|---|---|---|
+| Zıpladıktan sonra 1.-3. karede basan | %92-97 | en çok %17 |
+| 4. karede basan | %88 | en çok %17 |
+| Zıplarken Tekme'ye durmadan basan | %63 | en çok %17 |
+
+Testler erken, orta ve geç basmayı ayrı ayrı dener; hiçbiri %50'yi geçemez.
+
+Hareketlerini karıştıran oyuncu ortada %83 yerine %80 kazanıyor. Kolay ve zordaki rakip, denenen maçlarda tuşlara eskisiyle bire bir aynı basıyor.
+
+**Normal zorluk** (Normal için 600, öbürleri için 200-300 maç):
+
+| Oyuncu | Kolay | Normal | Orta |
+|---|---|---|---|
+| Yürüyüp vuruş tuşlarına rastgele basan | %93-100 | %36-54 | %9-20 |
+
+Bilinen eksik: Normal'de yalnızca Tekme'ye basan oyuncu hâlâ maçların neredeyse hepsini kazanıyor. Rakibi buna karşı güçlendirmek,
+rastgele basan yeni oyuncuyu %30'un altına düşürüyordu.
+
+**Maç başı:** küçük yatay ekranda düğmeler biraz küçülür, kamera maç başında geri çekilir; dövüşçüler yaklaşınca eskisi gibi yakınlaşır.
+Önce 568×320 ekranda ikisinin de %64'ü düğmelerin altındaydı; şimdi 6 ekran boyunda da %0.
+
+**Öğren:** yürüme, blok, kombo, özel, tutma, kurtulma, atılma. Basılacak düğme parlar; hareketi yapınca sıradaki adım gelir.
+"Bu adımı geç" ve "Çık" düğmeleri vardır. Can bitmez, süre akmaz. Kombo adımında vuruş değince dövüş sıradaki tuşu kısa süre bekler; maçta beklemez.
+
+**Turnuva:** dövüşçünü seç, öbür 5'i karışık sırayla gelir. Her rakip kendi yerinde dövüşür:
+Kor yanardağda, Poyraz avluda, Derya sahilde, Toprak ormanda, Şimşek yıldızlı çölde, Ayaz gölde.
+
+| Rakip | Zorluk | Hareketlerini karıştıran oyuncu (200 maç) |
+|---|---|---|
+| 1 | Kolay | %100 |
+| 2 | Normal | %97 |
+| 3 | Orta | %89 |
+| 4 | Usta | %41 |
+| 5 | Şampiyon | %6 |
+
+Bu oyuncu tuşlara ezbere basan bir programdır; insan rakibe bakıp karşılık verdiği için oranı farklı olur.
+
+Usta ve Şampiyon yalnızca turnuvadadır ve ezbere de alışır; menüdeki Zor değişmedi. Kaybeden aynı rakibi yeniden dener.
+İlerleme her maçtan sonra telefona kaydedilir, uygulama kapansa da kalır. 5 rakip de yenilince kupa ekranı açılır.
+
+Denge: bilgisayar kendisiyle oynatıldı; her dövüşçü dört zorlukta da maçlarının %45 ile %57 arasını kazanıyor.
+
+**Sonraya kalanlar:** dövüştükçe toz ve ter izi; uzakta kuşlar, sis ve bulut; Google Play için imzalı sürüm.

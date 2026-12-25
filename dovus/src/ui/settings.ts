@@ -1,10 +1,13 @@
-import { CHARACTER_IDS, FIRST_PAIR, type CharacterId, type Difficulty, type Pair } from '../game/config';
+import { CHARACTER_IDS, FIRST_PAIR, type CharacterId, type Difficulty, type Level, type Pair } from '../game/config';
 import { ARENA_IDS, type ArenaId } from '../render/arena';
 import { OUTFITS } from '../render/outfits';
 
 /** Karşındaki: bilgisayarın zorluğu veya aynı klavyedeki ikinci kişi. */
 export type Rival = Difficulty | 'human';
-export const LEVELS: readonly [Difficulty, string][] = [['easy', 'Kolay'], ['medium', 'Orta'], ['hard', 'Zor']];
+export const LEVELS: readonly [Difficulty, string][] = [['easy', 'Kolay'], ['normal', 'Normal'], ['medium', 'Orta'], ['hard', 'Zor']];
+
+/** Turnuvadaki rakiplerin zorluğu da dahil. */
+export const LEVEL_NAMES = { ...Object.fromEntries(LEVELS), expert: 'Usta', champion: 'Şampiyon' } as Record<Level, string>;
 
 /** Oyuncunun ayarları ve son seçimleri. Telefonda saklanır. */
 export interface Settings {

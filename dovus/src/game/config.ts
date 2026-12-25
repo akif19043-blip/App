@@ -510,7 +510,10 @@ export const FINALES: Record<CharacterId, FinaleConfig> = {
 /** Bitirişin ilk 2 saniyesi geçilmez: tuşlara hızlı hızlı basan yanlışlıkla atlamasın. */
 export const FINALE_LOCK = 120;
 
-export type Difficulty = 'easy' | 'medium' | 'hard';
+/** Menüden seçilen zorluklar. */
+export type Difficulty = 'easy' | 'normal' | 'medium' | 'hard';
+/** `expert` ve `champion` yalnızca turnuvanın son iki rakibidir. */
+export type Level = Difficulty | 'expert' | 'champion';
 
 export interface AiConfig {
   /** Rakip, oyuncunun yaptığını bu kadar kare geç görür. İnsanda bu yaklaşık 15 karedir. */
@@ -547,7 +550,27 @@ export interface AiConfig {
   dash: number;
 }
 
-export const AI: Record<Difficulty, AiConfig> = {
+/** Zor rakibin ayarları; şampiyon da bunları kullanır. */
+const HARD: AiConfig = {
+  reaction: 18,
+  hesitation: 5,
+  think: [16, 34],
+  misjudge: 0.08,
+  attack: 0.2,
+  guard: 0.76,
+  punish: 1,
+  advance: 0.75,
+  combo: 0.85,
+  special: 0.6,
+  low: 0.2,
+  dive: 0.1,
+  habit: 0,
+  grab: 0.15,
+  escape: 0.6,
+  dash: 0.2,
+};
+
+export const AI: Record<Level, AiConfig> = {
   easy: {
     reaction: 30,
     hesitation: 16,
@@ -565,6 +588,24 @@ export const AI: Record<Difficulty, AiConfig> = {
     grab: 0.03,
     escape: 0.1,
     dash: 0.03,
+  },
+  normal: {
+    reaction: 26,
+    hesitation: 12,
+    think: [18, 42],
+    misjudge: 0.25,
+    attack: 0.32,
+    guard: 0.45,
+    punish: 0.6,
+    advance: 0.62,
+    combo: 0.15,
+    special: 0.18,
+    low: 0.18,
+    dive: 0.06,
+    habit: 0.5,
+    grab: 0.07,
+    escape: 0.22,
+    dash: 0.07,
   },
   medium: {
     reaction: 23,
@@ -584,22 +625,46 @@ export const AI: Record<Difficulty, AiConfig> = {
     escape: 0.35,
     dash: 0.12,
   },
-  hard: {
-    reaction: 18,
-    hesitation: 5,
-    think: [16, 34],
-    misjudge: 0.08,
-    attack: 0.2,
-    guard: 0.76,
-    punish: 1,
-    advance: 0.75,
-    combo: 0.85,
-    special: 0.6,
+  hard: HARD,
+  // Orta ile zor arası.
+  expert: {
+    reaction: 20,
+    hesitation: 6,
+    think: [18, 38],
+    misjudge: 0.12,
+    attack: 0.22,
+    guard: 0.68,
+    punish: 0.9,
+    advance: 0.7,
+    combo: 0.5,
+    special: 0.4,
     low: 0.2,
-    dive: 0.1,
-    habit: 0,
-    grab: 0.15,
-    escape: 0.6,
-    dash: 0.2,
+    dive: 0.09,
+    habit: 0.9,
+    grab: 0.14,
+    escape: 0.48,
+    dash: 0.16,
   },
+  // Zor gibi dövüşür; ezbere oynayanı da öğrenir.
+  champion: { ...HARD, habit: 0.9 },
+};
+
+/** Turnuvada sırayla gelen rakiplerin zorluğu. */
+export const TOURNAMENT: readonly Level[] = ['easy', 'normal', 'medium', 'expert', 'champion'];
+
+/** Öğretici. Süreler kare, uzunluklar metredir. */
+export const LESSON = {
+  /** Yürüme adımında her iki yöne de bu kadar yürünür. */
+  stride: 0.5,
+  /** Adım yapılınca "Güzel!" yazısının süresi; sonra sıradaki adım başlar. */
+  praise: 70,
+  /** Rakip dibine gelince vurmadan önce bu kadar, tutmadan önce şu kadar bekler; oyuncu hazırlansın. */
+  punchEvery: 55,
+  grabEvery: 60,
+  /** Kombo adımında vuruş değince dövüş, sıradaki tuşa basılsın diye en çok bu kadar durur. */
+  patience: 45,
+  /** Tut düğmesi, rakip tutmaya başlamadan bu kadar önce parlar. */
+  grabWarning: 10,
+  /** Rakibin adıma göre ne kadar yaklaştığı. */
+  near: { strike: 1.1, grab: 0.85, guard: 1.4 },
 };

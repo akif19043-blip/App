@@ -29,6 +29,9 @@ export class TouchControls {
   private readonly special: HTMLElement;
   private shownCharge = -1;
   private readonly buttons: HTMLElement[];
+  /** Ekranın iki yanındaki düğme kümeleri. */
+  private readonly clusters: HTMLElement[];
+  private hinted = '';
 
   constructor(parent: HTMLElement) {
     // Dokunma alanları görünen düğmelerden geniştir; bakmadan basınca ıskalanmaz.
@@ -42,6 +45,7 @@ export class TouchControls {
     this.special = attacks[ATTACKS.findIndex(([button]) => button === 'special')];
 
     const stick = part(left, 'touch-stick');
+    this.clusters = [pad, stick, cluster];
     /** Joystick'i tutan parmak. İkinci bir parmak onu elinden almaz. */
     let holder = -1;
     const letGo = () => {
@@ -116,6 +120,25 @@ export class TouchControls {
     // Uzun basınca büyüteç ve menü açılmasın, çift dokununca sayfa yakınlaşmasın.
     zone.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
     zone.addEventListener('contextmenu', (event) => event.preventDefault());
+  }
+
+  /** Basılması istenen düğmeleri parlatır. */
+  hint(buttons: readonly Button[]): void {
+    const key = buttons.join();
+    if (key === this.hinted) return;
+    this.hinted = key;
+    for (const element of this.buttons) element.classList.toggle('hint', buttons.includes(element.dataset.button as Button));
+    this.left.classList.toggle('hint', buttons.some((button) => PAD.includes(button)));
+  }
+
+  /** Düğmelerin, ekranın iki yanından örttüğü genişliğin payı; büyük olanı. Düğmeler oyunun altındaysa 0. */
+  covered(): number {
+    if (innerHeight > innerWidth) return 0;
+    const reach = this.clusters.map((element) => {
+      const { left, right, width } = element.getBoundingClientRect();
+      return width === 0 ? 0 : left + right < innerWidth ? right : innerWidth - left;
+    });
+    return Math.max(...reach) / innerWidth;
   }
 
   /** Özel tuşunun dolduğu kısım, 0 ile 1 arası. */

@@ -1,0 +1,25 @@
+/* Öğretici: can barlarının yerinde ne yapılacağı yazar. */
+.coach { display: none; position: absolute; z-index: 1; top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); align-items: stretch; gap: 8px; color: #fff; font: 600 15px/1.25 system-ui, sans-serif; }
+#game.lesson[data-screen='fight'] .coach { display: flex; }
+#game.lesson :is(.hud-top, .hud-call), #game.lesson ~ #pause { display: none; }
+.coach-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 6px 14px; border-radius: 8px; border-left: 5px solid #ffc94d; background: rgb(12 9 7 / 0.78); font-size: clamp(14px, 2.6cqw, 19px); }
+.coach-text b { font: italic 800 clamp(18px, 3.4cqw, 26px)/1.1 Baslik, system-ui, sans-serif; color: #ffc94d; }
+.coach.done .coach-text { border-color: #58c46a; }
+.coach.done .coach-text span { color: #9df0ab; }
+.coach .by-touch, :root.touch .coach .by-key { display: none; }
+:root.touch .coach .by-touch { display: inline; }
+.coach button { flex: none; min-width: 58px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 8px; background: rgb(48 42 38 / 0.88); color: #fff; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.coach button:focus-visible { outline: 3px solid #ffc94d; outline-offset: 2px; }
+
+/* Basılacak düğme parlar. */
+.touch-button.hint { animation: touch-hint 0.45s ease-in-out infinite alternate; }
+@keyframes touch-hint { from { box-shadow: 0 0 0 3px #ffc94d; } to { box-shadow: 0 0 0 5px #fff3c4, 0 0 26px 8px #ffc94d; } }
+.touch-arrow.hint { animation: touch-point 0.45s ease-in-out infinite alternate; }
+@keyframes touch-point { from { opacity: 0.35; } to { filter: drop-shadow(0 0 7px #ffc94d); } }
+.touch-left.hint .touch-stick:not(.on) { animation: touch-hint 0.45s ease-in-out infinite alternate; }
+
+@media (max-aspect-ratio: 1/1) {
+  .coach { flex-wrap: wrap; }
+  .coach-text { flex: 1 1 100%; }
+  .coach button { flex: 1; min-height: 42px; }
+}

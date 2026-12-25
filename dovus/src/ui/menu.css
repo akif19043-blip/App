@@ -19,6 +19,10 @@
 .menu-logo { width: 100%; margin-bottom: calc(var(--gap) * 0.6); }
 .menu .menu-title { font-size: clamp(36px, 13vh, 64px); }
 
+/* Yan yana iki düğme. */
+.menu-pair { display: flex; gap: var(--gap); }
+.menu-pair button { flex: 1; padding: 0 12px; }
+
 /* Seçim: dövüşçü bir yanda, seçenekler öbür yanda durur. */
 .menu.rival { justify-content: flex-start; background: linear-gradient(90deg, rgb(12 9 7 / 0.86) 38%, transparent 66%); }
 .menu.you { justify-content: flex-end; background: linear-gradient(270deg, rgb(12 9 7 / 0.86) 38%, transparent 66%); }
@@ -42,6 +46,25 @@
 .menu-steps { display: flex; gap: 10px; }
 .menu-steps button { flex: 1; }
 .menu-steps button.main { flex: 2; }
+
+/* Turnuva: rakipler soldan sağa, geliş sırasıyla. Sıradakinin çerçevesi beyazdır. */
+.menu-ladder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.menu-ladder li { display: flex; flex-direction: column; align-items: center; padding-bottom: 5px; border-radius: 6px; overflow: hidden; background: rgb(48 42 38 / 0.86); border-bottom: 4px solid var(--power); text-align: center; }
+.menu-ladder img { display: block; width: 100%; height: clamp(74px, 30vh, 150px); object-fit: cover; object-position: 50% 30%; background: linear-gradient(#3b342f, color-mix(in srgb, var(--power) 55%, #17120f)); }
+.menu-ladder b { margin-top: 4px; font: italic 800 clamp(15px, 2.4vw, 21px)/1.15 Baslik, system-ui, sans-serif; }
+.menu-ladder small { font-size: clamp(11.5px, 1.6vw, 14px); font-weight: 600; line-height: 1.2; }
+.menu-ladder .next { box-shadow: 0 0 0 3px #fff; }
+.menu-ladder .beaten { background: rgb(30 44 32 / 0.86); }
+.menu-ladder .beaten img { filter: grayscale(1) brightness(0.55); }
+.menu-ladder .beaten small { color: #9df0ab; }
+.menu.ladder .menu-steps button { padding: 0 8px; }
+.menu .menu-warning { flex: none; font-size: 14px; color: #ffc94d; }
+.menu-cup svg { display: block; height: clamp(110px, 42vh, 260px); filter: drop-shadow(0 6px 14px #000a); }
+.menu-cup { flex: none; animation: menu-cup 0.5s ease-out; }
+@keyframes menu-cup { from { transform: translateY(24px) scale(0.85); opacity: 0; } }
+.menu.trophy .menu-panel { align-items: center; text-align: center; }
+.menu.trophy .menu-steps { align-self: stretch; }
+@media (prefers-reduced-motion: reduce) { .menu-cup { animation: none; } }
 
 /* Yer seçimi: başlık üstte, yerler altta tek satırda; arada dövüşçüler ve manzara açık kalır. */
 .menu.arena { background: linear-gradient(rgb(12 9 7 / 0.55), transparent 22% 56%, rgb(12 9 7 / 0.86) 76%); }
@@ -80,6 +103,9 @@
   .menu-list { gap: 4px; }
   .menu-card b { font-size: 17px; }
   .menu-card small { display: none; }
+  .menu .menu-warning { font-size: 13px; }
+  .ladder .menu-panel { width: min(60%, 620px); }
+  .menu-ladder { gap: 5px; }
 }
 
 /* Telefon dik: dövüşçü üstte, seçenekler altta. */

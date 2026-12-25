@@ -1,13 +1,21 @@
-import { CHARACTER_IDS, type CharacterId, type Difficulty, type Pair } from '../game/config';
+import { CHARACTER_IDS, TOURNAMENT, type CharacterId, type Difficulty, type Pair } from '../game/config';
+import { createTournament, isWon, nextRival } from '../game/tournament';
 import { ARENA_IDS, type ArenaId } from '../render/arena';
 import { OUTFITS } from '../render/outfits';
+import { CUP } from './cup';
 import { add, button } from './dom';
 import './menu.css';
-import { ARENA_NAMES, ROSTER } from './roster';
-import { calm, LEVELS, type Rival, type Settings } from './settings';
+import type { Progress } from './progress';
+import { ARENA_NAMES, HOMES, ROSTER } from './roster';
+import { calm, LEVEL_NAMES, LEVELS, type Rival, type Settings } from './settings';
 
-/** `you` ve `rival` dövüşçü seçimi, `fight` menüsüz oyundur. */
-export type Screen = 'home' | 'you' | 'rival' | 'arena' | 'settings' | 'pause' | 'result' | 'fight';
+/**
+ * `you` ve `rival` dövüşçü seçimi, `fight` menüsüz oyundur. Turnuvada `entrant` dövüşçü seçimi,
+ * `ladder` rakiplerin sırası, `trophy` kupadır. `learned` öğreticinin sonudur.
+ */
+export type Screen = 'home' | 'you' | 'rival' | 'arena' | 'entrant' | 'ladder' | 'trophy' | 'learned' | 'settings' | 'pause' | 'result' | 'fight';
+/** Maç bitince ne yapılabilir? Turnuvada kazanan sıradaki rakibe geçer, kaybeden yeniden dener. */
+export type Outcome = 'match' | 'next' | 'again';
 
 export interface MenuEvents {
   /** Ekran değişti. */
@@ -15,6 +23,11 @@ export interface MenuEvents {
   /** Ayar veya seçim değişti; `settings` nesnesi güncellendi. */
   onChange(): void;
   onStart(rival: Rival): void;
+  /** Turnuva başladı veya baştan başladı; `progress` güncellendi. */
+  onEnter(): void;
+  /** Turnuvada sıradaki rakiple dövüş. */
+  onTournament(): void;
+  onLesson(): void;
   onResume(): void;
   onRestart(): void;
 }
@@ -28,11 +41,12 @@ export class Menu {
   /** Ayarlardan geri dönülecek ekran. */
   private back: Screen = 'home';
   private twoPlayers = false;
-  private outcome = { title: '', note: '' };
+  private outcome = { title: '', note: '', kind: 'match' as Outcome };
 
   constructor(
     private readonly parent: HTMLElement,
     private readonly settings: Settings,
+    private readonly progress: Progress,
     private readonly events: MenuEvents,
   ) {
     this.root = add(parent, 'div', 'menu');
@@ -43,8 +57,8 @@ export class Menu {
     return this.twoPlayers ? 'human' : this.settings.level;
   }
 
-  showResult(title: string, note: string): void {
-    this.outcome = { title, note };
+  showResult(title: string, note: string, kind: Outcome): void {
+    this.outcome = { title, note, kind };
     this.show('result');
   }
 
@@ -59,7 +73,10 @@ export class Menu {
 
   /** Geri tuşu: bir önceki ekrana döner. Gidecek yer kalmadıysa false döner. */
   goBack(): boolean {
-    const previous: Partial<Record<Screen, Screen>> = { you: 'home', rival: 'you', arena: 'rival', settings: this.back, result: 'home' };
+    const previous: Partial<Record<Screen, Screen>> = {
+      you: 'home', rival: 'you', arena: 'rival', settings: this.back, result: 'home',
+      entrant: this.standing() ?? 'home', ladder: 'home', trophy: 'home', learned: 'home',
+    };
     if (this.screen === 'pause') this.events.onResume();
     else if (previous[this.screen]) this.show(previous[this.screen]!);
     else return false;
@@ -69,7 +86,9 @@ export class Menu {
   private draw(): void {
     const { root, screen } = this;
     root.replaceChildren();
-    root.className = `menu ${screen}`;
+    // Turnuvanın ekranları, benzedikleri ekranın düzenini kullanır.
+    const like: Partial<Record<Screen, string>> = { entrant: 'you', ladder: 'rival', trophy: 'you', learned: 'result' };
+    root.className = `menu ${screen} ${like[screen] ?? ''}`;
     root.hidden = screen === 'fight';
     if (screen === 'fight') return (document.activeElement as HTMLElement | null)?.blur();
     const panel = add(root, 'div', 'menu-panel');
@@ -78,6 +97,10 @@ export class Menu {
       you: this.drawYou,
       rival: this.drawRival,
       arena: this.drawArena,
+      entrant: this.drawEntrant,
+      ladder: this.drawLadder,
+      trophy: this.drawTrophy,
+      learned: this.drawLearned,
       settings: this.drawSettings,
       pause: this.drawPause,
       result: this.drawResult,
@@ -96,8 +119,71 @@ export class Menu {
       this.show('you');
     };
     button(panel, 'main', 'Oyna', start(false));
+    const row = add(panel, 'div', 'menu-pair');
+    button(row, '', 'Turnuva', () => this.show(this.standing() ?? 'entrant'));
+    button(row, '', 'Öğren', () => this.events.onLesson());
     button(panel, 'needs-keyboard', '2 kişi oyna', start(true));
     button(panel, '', 'Ayarlar', () => this.show('settings'));
+  }
+
+  /** Süren turnuvanın sırası, kazanılmışsa kupası. Turnuva yoksa boştur. */
+  private standing(): 'ladder' | 'trophy' | null {
+    const { tournament } = this.progress;
+    return tournament && (isWon(tournament) ? 'trophy' : 'ladder');
+  }
+
+  private drawEntrant(panel: HTMLElement): void {
+    const standing = this.standing();
+    add(panel, 'h2', '', 'Turnuvaya kiminle?');
+    this.fighters(panel, 0);
+    if (standing === 'ladder') add(panel, 'p', 'menu-warning', 'Başlarsan eski turnuvan silinir.');
+    this.steps(panel, standing ?? 'home', 'Turnuvaya başla', () => {
+      this.progress.tournament = createTournament(this.settings.pair[0]);
+      this.events.onEnter();
+      this.show('ladder');
+    });
+  }
+
+  private drawLadder(panel: HTMLElement): void {
+    const tournament = this.progress.tournament!;
+    const { rivals, beaten } = tournament;
+    const { id, level } = nextRival(tournament);
+    add(panel, 'h2', '', `Turnuva: ${beaten + 1}. rakip`);
+    const list = add(panel, 'ol', 'menu-ladder');
+    rivals.forEach((rival, i) => {
+      const { name, color } = ROSTER[rival];
+      const item = add(list, 'li', i < beaten ? 'beaten' : i === beaten ? 'next' : '');
+      item.style.setProperty('--power', color);
+      const face = add(item, 'img');
+      face.src = `${base}portraits/${rival}.webp`;
+      face.alt = '';
+      add(item, 'b', '', name);
+      add(item, 'small', '', i < beaten ? 'Yenildi' : LEVEL_NAMES[TOURNAMENT[i]]);
+      if (i === beaten) item.setAttribute('aria-current', 'step');
+    });
+    const about = add(panel, 'p', 'menu-about');
+    add(about, 'strong', '', `${ROSTER[id].name} (${LEVEL_NAMES[level]})`);
+    about.append(`, ${ARENA_NAMES[HOMES[id]]}. ${ROSTER[id].special}: ${ROSTER[id].about}`);
+    const row = add(panel, 'div', 'menu-steps');
+    button(row, '', 'Geri', () => this.show('home'));
+    button(row, '', 'Baştan', () => this.show('entrant'));
+    button(row, 'main', 'Dövüş!', () => this.events.onTournament());
+  }
+
+  private drawTrophy(panel: HTMLElement): void {
+    const { fighter } = this.progress.tournament!;
+    add(panel, 'div', 'menu-cup').innerHTML = CUP;
+    add(panel, 'h2', 'menu-title', 'Kupa senin!');
+    add(panel, 'p', '', `${ROSTER[fighter].name}, 5 rakibini de yendi.`);
+    this.steps(panel, 'home', 'Yeni turnuva', () => this.show('entrant'));
+  }
+
+  private drawLearned(panel: HTMLElement): void {
+    add(panel, 'h2', 'menu-title', 'Hazırsın!');
+    add(panel, 'p', '', 'Şimdi hepsini dövüşte dene. Hareketlerini karıştır: rakip, hep aynısını yapana alışır.');
+    button(panel, 'main', 'Oyna', () => this.show('you'));
+    button(panel, '', 'Baştan öğren', () => this.events.onLesson());
+    button(panel, '', 'Ana menü', () => this.show('home'));
   }
 
   private drawYou(panel: HTMLElement): void {
@@ -241,8 +327,10 @@ export class Menu {
   private drawResult(panel: HTMLElement): void {
     add(panel, 'h2', 'menu-title', this.outcome.title);
     add(panel, 'p', '', this.outcome.note);
-    button(panel, 'main', 'Tekrar oyna', () => this.events.onRestart());
-    button(panel, '', 'Dövüşçü değiştir', () => this.show('you'));
+    const { kind } = this.outcome;
+    if (kind === 'next') button(panel, 'main', 'Sıradaki rakip', () => this.show('ladder'));
+    else button(panel, 'main', kind === 'again' ? 'Tekrar dene' : 'Tekrar oyna', () => this.events.onRestart());
+    if (kind === 'match') button(panel, '', 'Dövüşçü değiştir', () => this.show('you'));
     button(panel, '', 'Ana menü', () => this.show('home'));
   }
 

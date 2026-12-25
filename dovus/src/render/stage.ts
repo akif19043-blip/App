@@ -10,6 +10,7 @@ import type { ClipName } from './clips';
 import { Effects } from './effects';
 import { FighterView } from './fighterView';
 import { sooty } from './finales';
+import { fightDistance } from './framing';
 import { Glow } from './glow';
 import { loadModel, releaseModel, type FighterModel } from './models';
 import { QUALITY_LEVELS } from './quality';
@@ -54,6 +55,8 @@ export class Stage {
   readonly boxes = new BoxView();
   readonly shake = new Shake();
   focus: Focus = 'home';
+  /** Dokunmatik düğmelerin her bir yandan örttüğü pay; maç başında dövüşçüler aralarında kalır. */
+  covered = 0;
   /** Kapalıyken yakın plan ve titreme olmaz; kamera yalnızca dövüşçüleri izler. */
   private lively = true;
   private readonly renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -260,7 +263,7 @@ export class Stage {
     let goal = {
       x: (a.x + b.x) / 2,
       lift: height * 0.45,
-      z: Math.max(5 + height * 1.2, (Math.abs(a.x - b.x) / 2 + 1.2) / (halfHeight * camera.aspect)),
+      z: Math.max(5 + height * 1.2, fightDistance(Math.abs(a.x - b.x) / 2, halfHeight * camera.aspect, this.covered)),
       aim: 1.25,
       side: 0,
     };
