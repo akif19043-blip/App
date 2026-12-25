@@ -401,7 +401,7 @@ def win_roar(g):
     )
     up = pose(
         down, hips=(0, 0, 0.945), chest_turn=(-66, -9, 0), head_turn=(-54, -14, 0),
-        rhand=(-0.12, -0.24, 2.00), relbow=(-0.8, -0.6, 0), rpalm=(-0.3, 1, 0), shrug=(4, 34),
+        rhand=(-0.27, -0.30, 1.76), relbow=(-0.9, -0.6, -0.6), rpalm=(-0.6, 0.8, 0), shrug=(4, 10),
         lhand=(0.22, 0.30, 1.02), lelbow=(0.6, 0.8, -0.2), lpalm=(-0.6, -0.6, 0.5),
     )
     return [(0, g), (14, down), (26, up), (56, shifted(up, chest_turn=(0, 2, 0), rhand=(0, 0, -0.03))), (86, up)], 26

@@ -92,13 +92,15 @@ class Kor(Person):
 
         def shirt(photo, p, uv):
             color = self.dark * np.clip(0.2 + photo.mean(1) * 0.9, 0, 1.2)[:, None]
-            arm = self.j.LeftArm
-            edge = np.abs((np.abs(p[:, 0]) - arm[0]) * 0.95 - (arm[2] - p[:, 2]) * 0.30 + 0.004)
+            arm, elbow = self.j.LeftArm, self.j.LeftForeArm
+            q = np.column_stack([np.abs(p[:, 0]), p[:, 1:]]) - arm
+            along = q @ (elbow - arm) / np.dot(elbow - arm, elbow - arm)
+            on_arm = np.linalg.norm(q - along[:, None] * (elbow - arm), axis=1) < 0.085  # Gövdenin yanı boyanmasın.
             neck = np.linalg.norm((p - self.j.Neck - [0, -0.035, -0.02]) * [1, 1, 1.4], axis=1)
-            trim = smoothstep(0.018, 0.015, edge) * (np.abs(p[:, 0]) > arm[0] - 0.045) + smoothstep(0.105, 0.102, neck)
+            trim = smoothstep(0.335, 0.345, along) * on_arm + smoothstep(0.105, 0.102, neck)
             return lerp(color, self.orange, np.clip(trim, 0, 1))
 
-        top = self.cut_sleeves(self.wear("outfits", "male_casualsuit06", shirt, keep=self.upper("male_casualsuit06"), photo="flat", loose=0.006), 0.10)
+        top = self.cut_sleeves(self.wear("outfits", "male_casualsuit06", shirt, keep=self.upper("male_casualsuit06"), photo="flat", loose=0.006), 0.44, fitted=True)
         top.cut((0, 0, waist + 0.01), (0, 0, -1)).rim(0.008)
         top.tuck(pants)
         sash = self.sash(waist + 0.02, 0.125, 0.012, np.vstack([top.points, pants.points]), dyed(self.gold, gain=1.05))

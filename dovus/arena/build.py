@@ -37,10 +37,10 @@ ARENAS = {
 }
 
 # Çekim klasöründeki `ad_gorunum.png` ve `ad_isik.exr` kullanılır. Dövüşçülere vuran ana ışık (ateş) burada yazar:
-# yönü, rengi ve gücü.
+# yönü, rengi ve gücü. `gain` çevreden gelen yumuşak ışığı artırır; karanlıkta dövüşçüler seçilsin.
 RENDERED = {
-    "gece": {"wall": 17, "sun": (-0.5, 0.6, 0.62), "sunColor": (1.0, 0.58, 0.30), "sunPower": 1.5, "shadow": 0.6},
-    "yanardag": {"wall": 12.4, "sun": (-0.4, 0.75, 0.5), "sunColor": (1.0, 0.56, 0.34), "sunPower": 1.6, "shadow": 0.6},
+    "gece": {"wall": 17, "sun": (-0.5, 0.6, 0.62), "sunColor": (1.0, 0.66, 0.42), "sunPower": 7.5, "shadow": 0.6, "gain": 11.0},
+    "yanardag": {"wall": 12.4, "sun": (-0.4, 0.75, 0.5), "sunColor": (1.0, 0.64, 0.44), "sunPower": 3.6, "shadow": 0.6, "gain": 2.5},
 }
 
 
@@ -146,6 +146,8 @@ def write(out, name, shown, hdr, azimuth, fixed):
     shown.save(os.path.join(out, f"{name}.webp"), quality=76, method=6)
     thumbnail(shown).save(os.path.join(out, f"{name}-kucuk.webp"), quality=74, method=6)
     env, info = light(hdr, shown, azimuth)
+    fixed = dict(fixed)
+    env = env * fixed.pop("gain", 1.0)
     info.update(fixed)
     with open(os.path.join(out, f"{name}.json"), "w") as f:
         json.dump({"side": SIDE, "up": UP, "down": DOWN, **info, "envSize": ENV, "env": rgbe(env)}, f, indent=2)

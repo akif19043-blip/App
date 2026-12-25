@@ -248,10 +248,14 @@ class Fighter:
             v[layer][legs[0]] = t * (1 - right)
             v[layer][legs[1]] = t * right
 
-    def cut_sleeves(self, piece, amount):
-        """Kolu omuzdan dirseğe `amount` oranında bırakır."""
+    def cut_sleeves(self, piece, amount, fitted=False):
+        """Kolu omuzdan dirseğe `amount` oranında bırakır. `fitted`: kola yapışan, dar kol."""
         for side, sign in SIDES:
             a, b = getattr(self.j, side + "Arm"), getattr(self.j, side + "ForeArm")
+            if fitted:
+                way = (b - a) / np.linalg.norm(b - a)
+                piece.cut(a + (b - a) * amount, way, lambda c, a=a, way=way: np.linalg.norm(np.cross(np.array(c) - a, way)) < 0.10)
+                continue
             low = abs(a[0]) + 0.10  # Koltuk altının altında gövdenin yanını kesmesin.
             piece.cut(a + (b - a) * amount, b - a, lambda c, s=sign, z=a[2]: c.x * s > (0.17 if c.z > z - 0.08 else low))
         return piece

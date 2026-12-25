@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-5 onaylandı. Aşama 6 kullanıcının isteğiyle genişletildi (6 dövüşçü, 6 dövüş yeri, gerçekçi görüntü) ve yapılıyor.
+**Şu anki durum:** Aşama 1-5 onaylandı. Aşama 6 kullanıcının isteğiyle genişletildi (6 dövüşçü, 6 dövüş yeri, gerçekçi görüntü) ve yapıldı; kullanıcının telefona kurup onaylaması bekleniyor.
 
 ## Oyun
 
@@ -19,7 +19,7 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 3 | Dokunmatik tuşlar, telefon testi | Telefonda akıcı çalışıyor | Bitti |
 | 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Bitti (öne alındı) |
 | 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Bitti |
-| 6 | Menü, 6 dövüşçü, 6 yer, Android | Uygulama telefona kuruluyor | Yapılıyor |
+| 6 | Menü, 6 dövüşçü, 6 yer, Android | Uygulama telefona kuruluyor | Yapıldı, oynama onayı bekliyor |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -121,7 +121,8 @@ açık olan kişide kapanır. Sesler `sound/build.py` ile üretilir.
 - [x] 6 dövüş yeri: 4 gerçek fotoğraf, 2 gerçek taş taramalarıyla kurulmuş sahne
 - [x] Dövüşçüler gerçekçi: gerçek cilt, saç ve kumaş dokuları, durdukları yerin ışığı ve gölgesi
 - [x] Capacitor ile Android projesi (`android/`)
-- [ ] Kurulum dosyası (APK) ve telefona kurma
+- [x] Kurulum dosyası (APK) derlendi; adım adım anlatım `KURULUM.md` dosyasında
+- [ ] Gerçek telefona kurma ve oynama (kullanıcı yapacak)
 
 | Dövüşçü | Güç | Özel hareket | Hasar | Nasıl kaçılır |
 |---|---|---|---|---|
@@ -134,5 +135,8 @@ açık olan kişide kapanır. Sesler `sound/build.py` ile üretilir.
 
 Yumruk, tekme ve kombo altısında da aynıdır. Bilgisayar kendisiyle oynatıldı: her dövüşçü maçlarının
 yaklaşık yarısını kazanıyor (%41 ile %55 arası).
+
+APK depoya konmaz; `KURULUM.md` içindeki adımlarla yeniden derlenir. Mağazaya koymak için ayrıca imzalı
+sürüm gerekir; bu aşamada yok.
 
 Yerler: Sonbahar Ormanı, Gün Batımı Sahili, Donmuş Göl, Terk Edilmiş Avlu, Yıldızlı Çöl, Yanardağ Eteği.

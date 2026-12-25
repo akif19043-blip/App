@@ -68,7 +68,7 @@ function water(): Shape {
   geometry.setAttribute('position', points);
   const colors: number[] = [];
   const triangles: number[] = [];
-  const [deep, foam] = [new THREE.Color(0x1c6f96), new THREE.Color(0xe6fbff)];
+  const [deep, foam] = [new THREE.Color(0x0b4f8f), new THREE.Color(0xb5ecff)];
   for (let s = 0; s <= slices; s++) {
     for (let i = 0; i < row; i++) {
       const color = deep.clone().lerp(foam, i >= 4 && i <= 8 ? 0.75 : (CURL[i][1] * 0.35));
@@ -83,7 +83,9 @@ function water(): Shape {
   const mesh = new THREE.Mesh(
     geometry,
     new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.86, side: THREE.DoubleSide,
+      vertexColors: true, roughness: 0.18, transparent: true, opacity: 0.84, side: THREE.DoubleSide,
+      // Karanlık yerde de su rengi kalsın.
+      emissive: 0x0b4a80, emissiveIntensity: 0.55,
     }),
   );
   mesh.frustumCulled = false;
