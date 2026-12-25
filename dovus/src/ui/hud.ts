@@ -77,6 +77,10 @@ export class Hud {
   private readonly cardPower: HTMLElement;
   private readonly timer: HTMLElement;
   private readonly key: HTMLElement;
+  private readonly wait: HTMLElement;
+  private shownWait: number | null = null;
+  /** İnternetten maçta bu telefonun tarafı. Tek cihazda oynanırken null; ekrandaki düğmeler birinci oyuncunundur. */
+  private mine: 0 | 1 | null = null;
   private shownCard: 0 | 1 | null = null;
   private comboFrames = 0;
   private shownCall: string | null = null;
@@ -105,6 +109,9 @@ export class Hud {
     this.card.setAttribute('role', 'status');
     this.cardName = add(this.card, 'b');
     this.cardPower = add(this.card, 'span');
+    this.wait = add(this.root, 'div', 'hud-wait');
+    this.wait.setAttribute('role', 'status');
+    this.wait.hidden = true;
     const skip = add(this.root, 'p', 'hud-skip');
     add(skip, 'span', 'by-touch', 'Geçmek için dokun');
     add(skip, 'span', 'by-key', 'Geçmek için bir tuşa bas');
@@ -133,28 +140,42 @@ export class Hud {
     const left = chanceLeft(match);
     const { classList } = this.parent;
     if (classList.toggle('chance', left !== null && match.phaseFrame >= IMPACT.koFreeze)) {
-      this.key.textContent = `${SPECIAL_KEYS[result!.winner!]} tuşuna bas`;
+      this.key.textContent = `${SPECIAL_KEYS[this.mine === null ? result!.winner! : 0]} tuşuna bas`;
       this.timer.style.transform = `scaleX(${left})`;
     }
-    // Ekrandaki düğme yalnızca birinci oyuncunundur.
-    classList.toggle('second', phase === 'chance' && result!.winner === 1);
+    const others = phase === 'chance' && result!.winner !== (this.mine ?? 0);
+    classList.toggle('second', others);
+    // İnternette öbür oyuncunun tuşu bu cihazda değildir.
+    classList.toggle('away', others && this.mine !== null);
     classList.toggle('finale', phase === 'finale');
-    classList.toggle('skippable', canSkipFinale(match));
+    classList.toggle('skippable', this.mine === null && canSkipFinale(match));
     classList.toggle('over', left === null && (phase === 'chance' || phase === 'finale' || phase === 'roundEnd' || phase === 'matchEnd'));
   }
 
-  /** Yeni maç: adlar ve renkler. `note` rakibin adının yanına yazılır. */
-  begin(match: Match, note: string): void {
+  /** Yeni maç: adlar ve renkler. `note` rakibin adının yanına yazılır. `mine`: internetten maçta bu telefonun tarafı. */
+  begin(match: Match, note: string, mine: 0 | 1 | null = null): void {
+    this.mine = mine;
     this.sides.forEach((side, i) => {
       const name = nameOf(match, i as 0 | 1);
-      side.show(i === 1 && note ? `${name} (${note})` : name, ROSTER[match.characters[i]].color);
+      const tag = mine === i ? 'Sen' : i === 1 - (mine ?? 0) ? note : '';
+      side.show(tag ? `${name} (${tag})` : name, ROSTER[match.characters[i]].color);
     });
     this.combo.hidden = true;
     this.comboFrames = 0;
   }
 
-  showFps(fps: number | null): void {
-    this.fps.textContent = fps === null ? '' : `${fps} FPS`;
+  /** `road`: internetten maçta gecikme ve yol. */
+  showFps(fps: number | null, road = ''): void {
+    this.fps.textContent = fps === null ? '' : `${fps} FPS${road && `, ${road}`}`;
+  }
+
+  /** Bağlantı koptu; `seconds` sonra maç biter. Bağlantı varsa null. */
+  showWait(seconds: number | null): void {
+    if (seconds === this.shownWait) return;
+    this.shownWait = seconds;
+    this.wait.hidden = seconds === null;
+    this.wait.replaceChildren('Bağlantı bekleniyor…');
+    add(this.wait, 'b', '', String(seconds ?? ''));
   }
 
   /** Dövüşün her adımından sonra çağrılır. */
@@ -192,7 +213,7 @@ export class Hud {
       this.time.classList.toggle('low', seconds <= LOW_SECONDS);
     }
 
-    const call = quiet ? null : announcement(match);
+    const call = quiet ? null : announcement(match, this.mine);
     if (call !== this.shownCall) {
       this.shownCall = call;
       this.call.textContent = call ?? '';

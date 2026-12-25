@@ -12,6 +12,7 @@
 | Başlık yazı tipi: Barlow Condensed | Jeremy Tribby: https://github.com/jpt/barlow | SIL Open Font License 1.1 |
 | Three.js | https://threejs.org | MIT |
 | Capacitor | https://capacitorjs.com | MIT |
+| Oda sunucusunun kurulum aracı: Wrangler (oyunun içinde yoktur) | https://github.com/cloudflare/workers-sdk | MIT, Apache 2.0 |
 
 Dövüşçülerin yüzleri, vücut ölçüleri, kıyafetlerinin renkleri ve parçaları, animasyonları bu proje için yapıldı.
 Yıldızlı Çöl ve Yanardağ Eteği `arena/render.py` ile, savrulma, ateş, alev, el çırpma, parmak şıklatma, rüzgâr, su, yıldırım, gök gürültüsü,

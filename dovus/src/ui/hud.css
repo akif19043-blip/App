@@ -73,3 +73,9 @@
 .hud-curtain { position: absolute; inset: 0; background: #0d0a08; opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) { .hud * { animation: none !important; transition: none !important; } }
+
+/* İnternetten maçta: öbür oyuncunun son sözü beklenirken tuş yazmaz; kopunca kalan saniye görünür. */
+#game.away .hud-chance p { visibility: hidden; }
+.hud-wait { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; padding: 12px 22px; border-radius: 8px; background: rgb(12 9 7 / 0.78); font-size: 18px; text-align: center; white-space: nowrap; }
+.hud-wait[hidden] { display: none; }
+.hud-wait b { font: italic 800 40px/1 Baslik, system-ui, sans-serif; color: #ffc94d; }

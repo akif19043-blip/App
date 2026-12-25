@@ -3,3 +3,5 @@ dist/
 __pycache__/
 # Deponun kökündeki .gitignore bunu dışlıyor; burada sürümler sabit kalsın.
 !package-lock.json
+.wrangler/
+sunucu/package-lock.json

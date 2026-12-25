@@ -35,7 +35,7 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Fırlatmanın kuralları `src/game/throw.ts`, kareleri `config.ts` (`THROW`, `THROWS`), hareketi `blender/motion.py` (`THROWS`, `HELD`)
   içindedir; iki dosyadaki kareler aynı olmalı. Görünüş dövüşçüye göre değişir, süre ve hasar hepsinde aynıdır.
 - Hitbox ve hurtbox basit kutulardır. Fizik motoru kullanma.
-- Klavye, dokunmatik ve yapay zekâ aynı girdi sistemini kullanır. Dövüş mantığı
+- Klavye, dokunmatik, yapay zekâ ve internetteki rakip aynı girdi sistemini kullanır. Dövüş mantığı
   girdinin nereden geldiğini bilmez.
 - Dövüş, olan biteni `fight.events` ile bildirir (vuruş, savrulma, düşme). Ses, kıvılcım ve titreme
   yalnızca bunu dinler; dövüşü değiştirmez. Donma ise dövüşün parçasıdır (`fight.frozen`).
@@ -59,6 +59,13 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   Turnuva altı dövüşçüye göredir; yedincisi gelirse `TOURNAMENT` da uzar, `HOMES` içine yeri yazılır.
   Yeni yer: `src/render/arena.ts` (`ARENA_IDS`), `src/ui/roster.ts`, `src/render/litter.ts` (`GROUNDS`), `arena/build.py`. Testler eksik dosyayı söyler.
 - Menü (`src/ui/menu.ts`) dövüşü bilmez, yalnızca olay bildirir; ekranlar arası akış `src/main.ts` içindedir.
+- İnternetten maç `src/net/` içindedir. İki telefon yalnızca tuşları yollar ve aynı maçı kendisi işletir (`rollback.ts`): karşının
+  tuşu gecikirse tahmin edilir, tutmazsa maç geri sarılıp düzeltilir. Bu yüzden `src/game/` aynı tuşlarla hep aynı sonucu vermeli:
+  orada saat, `Math.random` veya cihaza göre değişen bir şey kullanma. Olaylar `echo.ts` ile bir kez gösterilir.
+  Maç yalnızca iki telefonda da `src/game/` ve `src/net/` aynıysa başlar (`__RULES__`, `vite.config.js`); biri değişince iki telefona da yeni APK gerekir.
+- Oda sunucusu `sunucu/` içindedir (Cloudflare Worker), adresi `src/net/server.ts` dosyasındadır. Oyunu bilmez, iki telefonu buluşturur.
+  Denemek için: `sunucu/` içinde `npm install`, `npm run dev`, `npm test`; oyunu `npm run dev` ile `?oda=ws://127.0.0.1:8787` ekleyerek aç.
+  İnternetten maç claude.ai sayfasında çalışmaz, düğmesi orada görünmez. Ekranları `src/ui/friend.ts` içindedir.
 - Android projesi `android/` içindedir. Oyun değişince `npm run android` ile içine kopyalanır (Node 24 ister).
   İmza anahtarı, parola ve APK depoya girmez.
 - Telefon yetişemezse görüntü `src/render/quality.ts` ile kademe kademe sadeleşir; dövüş hızı değişmez.

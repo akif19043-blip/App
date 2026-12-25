@@ -16,8 +16,8 @@ const FIGHT_LINGER = 20;
 /** Bitirişin adı bu kadar kare görünür. */
 const FINALE_CALL = 80;
 
-/** Ekranın ortasında yazacak söz. Yazı yoksa null. */
-export function announcement(match: Match): string | null {
+/** Ekranın ortasında yazacak söz. Yazı yoksa null. `mine`: internetten maçta bu telefonun tarafı. */
+export function announcement(match: Match, mine: 0 | 1 | null = null): string | null {
   const { phase, phaseFrame, round, wins, result } = match;
   switch (phase) {
     case 'entrance':
@@ -32,6 +32,7 @@ export function announcement(match: Match): string | null {
     case 'chance': {
       // Hemen basılsa da yazı okunacak kadar durur.
       if (phaseFrame < IMPACT.koFreeze || (match.called && phaseFrame >= IMPACT.koFreeze + CHANCE.notice)) return null;
+      if (mine !== null) return result!.winner === mine ? 'Son söz senin!' : `Son söz onun: ${nameOf(match, result!.winner!)}`;
       // İki kişilik oyunda "senin" kime dendiği belli olsun.
       const both = match.finishers.every(Boolean);
       return both ? `Son söz senin, ${nameOf(match, result!.winner!)}!` : 'Son söz senin!';

@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-13 yapıldı. Aşama 13 (denge, öğretici, turnuva) denenecek.
+**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 yapılıyor: arkadaşınla internetten maç.
 
 ## Oyun
 
@@ -26,7 +26,8 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 10 | Gerçekçi görünüş: cilt, kumaş, özel hareketin ışığı, düşüşte toz ve kar, ek kıyafet renkleri | Dövüşçüler daha gerçek görünüyor | Bitti |
 | 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | Bitti |
 | 12 | Tutma, fırlatma ve atılma | Blokta bekleyen rakip fırlatılabiliyor; kombo tuşlarına ezbere basmak ortada yetmiyor | Yapıldı |
-| 13 | Denge, öğretici, turnuva | Yeni oynayan da öğreniyor; 5 rakibi yenen kupa alıyor | Yapıldı, denenecek |
+| 13 | Denge, öğretici, turnuva | Yeni oynayan da öğreniyor; 5 rakibi yenen kupa alıyor | Bitti |
+| 14 | Arkadaşınla internetten maç | İki telefon oda koduyla aynı maçı oynuyor | Yapılıyor |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -362,7 +363,7 @@ Eski vuruşların hasarı ve süresi, bitirişler ve dövüş yerleri değişmed
 - [x] Ana menüde "Öğren": 7 adım
 - [x] Ana menüde "Turnuva": 5 rakip, tekrar deneme, kayıt, kupa ekranı
 - [x] Testler, yeni APK
-- [ ] Kullanıcı telefonda denedi ve beğendi (denedi: Öğren'in yazıları anlaşılıyor, FPS 60'ın altına düşmüyor; turnuvanın zorluğu için cevabı bekleniyor)
+- [x] Kullanıcı telefonda denedi ve onayladı: Öğren'in yazıları anlaşılıyor, FPS 60'ın altına düşmüyor
 
 **Uçan tekmenin sebebi:** zıplar zıplamaz basılan tekme, daha yükselirken 7-10 karede değiyor; rakip ise oyuncuyu 23 kare geç
 görüyor. Ortadaki rakip öbür ezberlere alışıyordu ama uçan tekme bu alışmanın dışında kalmıştı. Eski test yalnızca geç basmayı
@@ -410,5 +411,17 @@ Usta ve Şampiyon yalnızca turnuvadadır ve ezbere de alışır; menüdeki Zor 
 İlerleme her maçtan sonra telefona kaydedilir, uygulama kapansa da kalır. 5 rakip de yenilince kupa ekranı açılır.
 
 Denge: bilgisayar kendisiyle oynatıldı; her dövüşçü dört zorlukta da maçlarının %45 ile %57 arasını kazanıyor.
+
+## Aşama 14: Arkadaşınla internetten maç
+
+- [x] Ana menüde "Arkadaşınla oyna": oda kur, 4 harfli kodla katıl
+- [x] Herkes kendi telefonunda dövüşçüsünü seçer; bitince "Tekrar oyna"
+- [x] Kendi tuşun hemen çalışır; rakibin tuşu geç gelirse oyun o kareleri düzeltir
+- [x] Telefonlar doğrudan bağlanır; olmazsa oda sunucusu araya girer
+- [x] Kopunca "Bağlantı bekleniyor"; rakip 10 saniyede dönmezse maç biter
+- [x] Testler: yavaş ve kopuk internette iki taraf hep aynı maçı görüyor
+- [ ] Oda sunucusu kullanıcının ücretsiz Cloudflare hesabında çalışıyor
+- [ ] Yeni APK
+- [ ] Kullanıcı iki telefonda denedi ve beğendi
 
 **Sonraya kalanlar:** dövüştükçe toz ve ter izi; uzakta kuşlar, sis ve bulut; Google Play için imzalı sürüm.
