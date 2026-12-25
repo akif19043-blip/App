@@ -1,14 +1,18 @@
-import { FIRST_PAIR, MATCH, type Pair } from './config';
+import { CHANCE, FINALE_LOCK, FIRST_PAIR, IMPACT, MATCH, type Pair } from './config';
 import { createFight, endFight, stepFight, type Fight } from './fight';
+import { dropNow, hasFinale, isReady, stagger, startFinale } from './finale';
 import { NO_INPUT, type InputFrame } from './input';
 
-/** `entrance` dövüşçülerin sırayla tanıtıldığı bölümdür; yalnızca `introduce` ile başlar. */
-export type MatchPhase = 'entrance' | 'intro' | 'fight' | 'roundEnd' | 'matchEnd';
+/**
+ * `entrance` dövüşçülerin sırayla tanıtıldığı bölümdür; yalnızca `introduce` ile başlar.
+ * `chance` maçı kazananın Özel'e basması için verilen süre, `finale` yaptığı bitiriştir.
+ */
+export type MatchPhase = 'entrance' | 'intro' | 'fight' | 'chance' | 'finale' | 'roundEnd' | 'matchEnd';
 
 export interface RoundResult {
   /** Berabere biten rauntta boştur. */
   winner: 0 | 1 | null;
-  reason: 'ko' | 'time';
+  reason: 'ko' | 'time' | 'finale';
 }
 
 export interface Match {
@@ -26,6 +30,12 @@ export interface Match {
   result: RoundResult | null;
   /** Bu rauntta önce dövüşçüler tanıtıldı mı? */
   presented: boolean;
+  /** Maçı kazanırsa bitiriş yapabilecek taraflar. Bilgisayar yapmaz. */
+  finishers: readonly [boolean, boolean];
+  /** Kazanan süresi içinde Özel'e bastı; ikisi de hazır olunca bitiriş başlar. */
+  called: boolean;
+  /** Özel'in önceki karede basılı olup olmadığı. Son vuruştan beri basılı tutulan tuş sayılmaz. */
+  holding: boolean;
 }
 
 export function createMatch(characters: Pair = FIRST_PAIR): Match {
@@ -39,6 +49,9 @@ export function createMatch(characters: Pair = FIRST_PAIR): Match {
     timeLeft: MATCH.roundFrames,
     result: null,
     presented: false,
+    finishers: [false, false],
+    called: false,
+    holding: false,
   };
 }
 
@@ -52,6 +65,7 @@ function startRound(match: Match): void {
   match.timeLeft = MATCH.roundFrames;
   match.result = null;
   match.presented = false;
+  match.called = match.holding = false;
   enter(match, 'intro');
 }
 
@@ -85,11 +99,53 @@ export function matchWinner(match: Match): 0 | 1 | null {
   return match.wins[1] >= MATCH.winsNeeded ? 1 : null;
 }
 
-function finishRound(match: Match, reason: RoundResult['reason']): void {
+/** Maçı kazanan bitiriş yapabilir mi? */
+function mayFinish(match: Match): boolean {
+  const winner = matchWinner(match);
+  return winner !== null && match.finishers[winner] && hasFinale(match.characters[winner]);
+}
+
+function finishRound(match: Match, reason: 'ko' | 'time', inputs: readonly [InputFrame, InputFrame]): void {
   const { winner } = match.fight;
   match.result = { winner, reason };
   if (winner !== null) match.wins[winner]++;
+  if (reason !== 'ko' || !mayFinish(match)) return enter(match, 'roundEnd');
+  stagger(match.fight);
+  match.holding = inputs[winner!].special;
+  enter(match, 'chance');
+}
+
+/** Kazananın son sözü beklenir. */
+function stepChance(match: Match, { special }: InputFrame): void {
+  const { fight } = match;
+  if (special && !match.holding) match.called = true;
+  match.holding = special;
+  if (match.called) {
+    if (!isReady(fight)) return;
+    startFinale(fight);
+    return enter(match, 'finale');
+  }
+  if (match.phaseFrame < IMPACT.koFreeze + CHANCE.frames) return;
+  dropNow(fight);
   enter(match, 'roundEnd');
+  // Vuruşun donması çoktan geçti; düşüş doğrudan ağır çekimle başlar.
+  match.phaseFrame = IMPACT.koFreeze;
+}
+
+function endFinale(match: Match): void {
+  match.result = { winner: match.fight.winner, reason: 'finale' };
+  enter(match, 'roundEnd');
+  match.phaseFrame = MATCH.roundEndFrames - MATCH.finaleEndFrames;
+}
+
+/** Bitirişin geçilebildiği an. */
+export const canSkipFinale = ({ phase, phaseFrame }: Match): boolean => phase === 'finale' && phaseFrame >= FINALE_LOCK;
+
+/** Bitirişi keser: rakip olduğu yerden düşer. */
+export function skipFinale(match: Match): void {
+  if (!canSkipFinale(match)) return;
+  dropNow(match.fight);
+  endFinale(match);
 }
 
 const IDLE = [NO_INPUT, NO_INPUT] as const;
@@ -109,10 +165,16 @@ export function stepMatch(match: Match, inputs: readonly [InputFrame, InputFrame
       break;
     case 'fight':
       match.timeLeft--;
-      if (fight.over) return finishRound(match, 'ko');
+      if (fight.over) return finishRound(match, 'ko', inputs);
       if (match.timeLeft > 0) return;
       endFight(fight);
-      finishRound(match, 'time');
+      finishRound(match, 'time', inputs);
+      break;
+    case 'chance':
+      stepChance(match, inputs[fight.winner!]);
+      break;
+    case 'finale':
+      if (fight.finale!.frame >= fight.finale!.config.end) endFinale(match);
       break;
     case 'roundEnd':
       if (match.phaseFrame < MATCH.roundEndFrames) return;

@@ -1,7 +1,8 @@
 import { ARENA, ATTACKS, BODY, FIGHTER, FIRST_PAIR, IMPACT, type AttackId, type Pair } from './config';
 import { bodybox, contact, hitbox, hurtbox, overlaps, type Box } from './boxes';
 import { createFighter, listen, stepFighter, takeHit, type Fighter } from './fighter';
-import { NO_INPUT, type InputFrame } from './input';
+import { guide, isPerforming, stepFinale, type Finale, type FinaleMoment } from './finale';
+import type { InputFrame } from './input';
 
 /** Bu adımda olanlar. Çizim ve ses bunları izler, dövüş mantığı kullanmaz. */
 export type FightEvent =
@@ -23,7 +24,9 @@ export type FightEvent =
       /** Gövdenin neresine değdi? 0 ayak, 1 baş. */
       height: number;
     }
-  | { type: 'jump' | 'land' | 'fall'; fighter: 0 | 1 };
+  | { type: 'jump' | 'land' | 'fall'; fighter: 0 | 1 }
+  /** Bitirişin bir anı. */
+  | { type: 'finale'; fighter: 0 | 1; moment: FinaleMoment };
 
 /** Fırlatılmış, ileri giden saldırı. */
 export interface Projectile {
@@ -47,6 +50,8 @@ export interface Fight {
   over: boolean;
   /** Kazananın sırası. Dövüş sürerken veya berabere bitince boştur. */
   winner: 0 | 1 | null;
+  /** Maçı bitiren vuruştan sonraki bitiriş. */
+  finale: Finale | null;
 }
 
 export function createFight([left, right]: Pair = FIRST_PAIR): Fight {
@@ -58,6 +63,7 @@ export function createFight([left, right]: Pair = FIRST_PAIR): Fight {
     events: [],
     over: false,
     winner: null,
+    finale: null,
   };
 }
 
@@ -176,8 +182,8 @@ export function stepFight(fight: Fight, inputs: readonly [InputFrame, InputFrame
   for (const i of [0, 1] as const) {
     const f = fighters[i];
     const wasInAir = f.y > 0;
-    const input = fight.over ? NO_INPUT : inputs[i];
-    stepFighter(f, { input, opponent: fighters[1 - i], hasWon: fight.winner === i });
+    const input = fight.over ? guide(fight, i) : inputs[i];
+    stepFighter(f, { input, opponent: fighters[1 - i], hasWon: fight.winner === i && !isPerforming(fight) });
     if (f.state === 'attack' && f.attack && f.stateFrame === 0) {
       events.push({ type: 'attack', fighter: i, attack: f.attack });
     }
@@ -187,6 +193,7 @@ export function stepFight(fight: Fight, inputs: readonly [InputFrame, InputFrame
   }
   separate(fighters[0], fighters[1]);
   fight.projectiles = fight.projectiles.filter(fly);
+  stepFinale(fight);
   if (fight.over) return;
 
   launch(fight, 0);

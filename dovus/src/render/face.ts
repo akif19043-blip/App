@@ -29,6 +29,9 @@ const LOOKS: Partial<Record<ClipName, Look>> = {
   special: { fierce: 0.8, gasp: 0.7 },
   entrance: { fierce: 0.5 },
   win: { smile: 1 },
+  finale: { fierce: 0.6 },
+  dizzy: { gasp: 0.55, blink: 0.45 },
+  float: { gasp: 1 },
 };
 
 /** Dövüşçünün o andaki yüzü. */

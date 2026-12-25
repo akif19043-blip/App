@@ -1,4 +1,4 @@
-import { MATCH } from '../game/config';
+import { CHANCE, IMPACT, MATCH, SPECIAL } from '../game/config';
 import { matchWinner, type Match } from '../game/match';
 import { SLOW_END } from '../render/cinema';
 import { ROSTER } from './roster';
@@ -13,6 +13,8 @@ const WINNER_CALL = 90;
 const KO_LINGER = 65;
 /** "Dövüş!" yazısı raunt başladıktan sonra bu kadar kare daha durur. */
 const FIGHT_LINGER = 20;
+/** Bitirişin adı bu kadar kare görünür. */
+const FINALE_CALL = 80;
 
 /** Ekranın ortasında yazacak söz. Yazı yoksa null. */
 export function announcement(match: Match): string | null {
@@ -27,8 +29,17 @@ export function announcement(match: Match): string | null {
     }
     case 'fight':
       return phaseFrame < FIGHT_LINGER ? 'Dövüş!' : null;
+    case 'chance': {
+      if (match.called || phaseFrame < IMPACT.koFreeze) return null;
+      // İki kişilik oyunda "senin" kime dendiği belli olsun.
+      const both = match.finishers.every(Boolean);
+      return both ? `Son söz senin, ${nameOf(match, result!.winner!)}!` : 'Son söz senin!';
+    }
+    case 'finale':
+      return phaseFrame < FINALE_CALL ? (ROSTER[match.characters[result!.winner!]].finale ?? null) : null;
     case 'roundEnd':
       if (!result) return null;
+      if (result.reason === 'finale') return `${nameOf(match, result.winner!)} kazandı`;
       if (result.reason === 'ko') {
         if (phaseFrame < SLOW_END) return null;
         if (phaseFrame < SLOW_END + KO_LINGER) return 'K.O.';
@@ -37,6 +48,18 @@ export function announcement(match: Match): string | null {
     case 'matchEnd':
       return null;
   }
+}
+
+/** Son söz için kalan sürenin payı, 1'den 0'a. Beklenmiyorsa null. */
+export function chanceLeft({ phase, phaseFrame, called }: Match): number | null {
+  if (phase !== 'chance' || called) return null;
+  return Math.min(1, 1 - (phaseFrame - IMPACT.koFreeze) / CHANCE.frames);
+}
+
+/** Özel tuşunun dolduğu kısım, 0 ile 1 arası. Son söz beklenirken kazananınki doludur. */
+export function charge(match: Match, side: 0 | 1): number {
+  if (match.phase === 'chance' && match.result?.winner === side) return 1;
+  return 1 - match.fight.fighters[side].specialWait / SPECIAL.cooldown;
 }
 
 /** Raunt değişirken ekranın kararması, 0 ile 1 arası. Karakterlerin yer değiştirmesini gizler. */

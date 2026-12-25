@@ -1,4 +1,4 @@
-import { ATTACKS, CHARACTERS, IMPACT } from '../game/config';
+import { ATTACKS, CHARACTERS, FIGHTER, IMPACT } from '../game/config';
 import type { Fighter } from '../game/fighter';
 import type { Match } from '../game/match';
 
@@ -20,13 +20,19 @@ const KO_OUT = 34;
 const SPECIAL_IN = 0.35;
 const SPECIAL_OUT = 0.6;
 
+/** Kazananın Özel'e basması beklenirken yaklaşma ve kararmanın gücü, buna ulaşma süresi. */
+const CHANCE_WEIGHT = 0.5;
+const CHANCE_IN = 40;
+/** Bitirişte havadan düşenin yere değişi, bundan önce ve sonra bu kadar kare ağır çekimde görünür. */
+const FINALE_SLOW = { before: 7, after: 8, pace: 0.4 };
+
 export interface Shot {
   /** Yakın planın gücü, 0 ile 1 arası. */
   weight: number;
   /** Yaklaşılan dövüşçüler. */
   on: readonly (0 | 1)[];
-  /** `special` iken rakip de ekranda kalır. */
-  kind: 'ko' | 'special';
+  /** `special` iken rakip de ekranda kalır, `finale` ikisini ortalar ve havadakinin üstünde boşluk bırakmaz. */
+  kind: 'ko' | 'special' | 'finale';
 }
 
 const smooth = (t: number) => {
@@ -36,9 +42,17 @@ const smooth = (t: number) => {
 
 const byKo = ({ phase, result }: Match) => phase === 'roundEnd' && result?.reason === 'ko';
 
+/** Bitirişin o anki karesi; bitiriş yoksa null. */
+const performing = ({ fight }: Match) => (fight.finale && fight.finale.frame >= 0 ? fight.finale : null);
+
 /** Oyunun akış hızı. 1 olağan hızdır. */
 export function pace(match: Match): number {
   const { phaseFrame } = match;
+  const finale = performing(match);
+  if (finale) {
+    const since = finale.frame - finale.config.drop - FIGHTER.fallFrames;
+    return since >= -FINALE_SLOW.before && since < FINALE_SLOW.after ? FINALE_SLOW.pace : 1;
+  }
   return byKo(match) && phaseFrame >= IMPACT.koFreeze && phaseFrame < SLOW_END ? SLOW_PACE : 1;
 }
 
@@ -51,8 +65,21 @@ function gathering(f: Fighter, alpha: number): number {
   return Math.min(smooth(done / SPECIAL_IN), smooth((1 - done) / (1 - SPECIAL_OUT)));
 }
 
-/** Özel hareket başlarken arka planın kararması, 0 ile 1 arası. */
-export function dusk({ fight }: Match, alpha: number): number {
+/** Son söz beklenirken 0'dan yarıya çıkar. */
+const waiting = ({ phase, phaseFrame }: Match, alpha: number) =>
+  phase === 'chance' ? CHANCE_WEIGHT * smooth((phaseFrame + alpha - IMPACT.koFreeze) / CHANCE_IN) : 0;
+
+/** Özel hareket başlarken ve bitirişte arka planın kararması, 0 ile 1 arası. */
+export function dusk(match: Match, alpha: number): number {
+  const { fight, phase } = match;
+  if (phase === 'chance') return waiting(match, alpha);
+  const finale = performing(match);
+  if (finale) {
+    const { slam, clap, drop } = finale.config;
+    const at = finale.frame + alpha;
+    const dark = CHANCE_WEIGHT + (1 - CHANCE_WEIGHT) * smooth(at / slam);
+    return Math.max(0, dark - 0.5 * smooth((at - clap) / 8) - 0.5 * smooth((at - drop - 10) / 40));
+  }
   // Donmuş karede hiçbir şey ilerlemez.
   const at = fight.frozen ? 1 : alpha;
   return Math.max(...fight.fighters.map((f) => gathering(f, at)));
@@ -62,6 +89,16 @@ export function dusk({ fight }: Match, alpha: number): number {
 export function closeUp(match: Match, alpha: number): Shot | null {
   const { fight, phaseFrame } = match;
   const both = [0, 1] as const;
+  if (match.phase === 'chance') {
+    const weight = waiting(match, alpha);
+    return weight > 0 ? { weight, on: both, kind: 'finale' } : null;
+  }
+  const finale = performing(match);
+  if (finale) {
+    const at = finale.frame + alpha;
+    const weight = Math.min(CHANCE_WEIGHT + (1 - CHANCE_WEIGHT) * smooth(at / 20), smooth((finale.config.end + KO_OUT - at) / KO_OUT));
+    return weight > 0 ? { weight, on: both, kind: 'finale' } : null;
+  }
   if (byKo(match)) {
     const at = phaseFrame + alpha;
     const weight = Math.min(smooth(at / KO_IN), smooth((SLOW_END + KO_OUT - at) / KO_OUT));

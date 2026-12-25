@@ -8,6 +8,7 @@ import type { Shot } from './cinema';
 import type { ClipName } from './clips';
 import { Effects } from './effects';
 import { FighterView } from './fighterView';
+import { sooty } from './finales';
 import { Glow } from './glow';
 import { loadModel, releaseModel, type FighterModel } from './models';
 import { QUALITY_LEVELS } from './quality';
@@ -161,6 +162,8 @@ export class Stage {
     this.sun.position.fromArray(sun).multiplyScalar(11);
     this.sun.color.setRGB(...sunColor);
     this.sun.intensity = sunPower;
+    // Efektler dövüşün ortasında ilk kez görünürken takılmasın diye şimdiden hazırlanır.
+    this.renderer.compile(this.effects.root, this.camera, this.scene);
   }
 
   /** Görünmeyen yerin fotoğrafını ekran kartından atar. */
@@ -213,12 +216,16 @@ export class Stage {
 
   /** Dövüşün her sabit adımından sonra çağrılır. */
   step(): void {
-    const { fighters, frozen, events } = this.fight;
+    const { fighters, frozen, events, finale } = this.fight;
     for (const event of events) if (event.type === 'hit') this.views[event.fighter]?.struck(event.height);
     this.views.forEach((view, i) => view?.step(fighters[i], frozen));
+    const burnt = finale && this.views[1 - finale.by];
+    // Bitiriş geçilse de is birden belirmez.
+    if (burnt) burnt.soot += Math.max(0, sooty(finale.config, finale.frame) - burnt.soot) * 0.15;
     this.effects.step(this.fight);
     this.glow.step(this.fight);
     for (const event of events) {
+      if (event.type === 'finale' && event.moment === 'slam') this.shake.add(1);
       if (event.type !== 'hit') continue;
       this.shake.add(event.ko ? 1 : ATTACKS[event.attack].shake * (event.blocked ? IMPACT.blocked : 1));
       if (event.attack === 'frost' && !event.blocked) this.views[event.fighter]?.freeze();
@@ -290,12 +297,13 @@ export class Stage {
     const apart = Math.abs(at[0].x - at[1].x) / 2;
     const height = Math.max(at[0].y, at[1].y);
     // Ekranın üstündeki can barları başları kapatmasın diye görünen yüksekliğin bir kısmı boş kalır.
-    const seen = kind === 'ko' ? 2.25 : 2.45 + height;
+    const seen = kind === 'ko' ? 2.25 : kind === 'finale' ? 2.55 + height * 0.3 : 2.45 + height;
     const z = Math.max(seen / (2 * halfHeight), (kind === 'ko' ? 1.15 : apart + 0.75) / wide);
     // Rakip de karede kalır: özelden kaçmak için onu görmek gerekir.
     const room = kind === 'ko' ? Infinity : Math.min(0.5, Math.max(0, z * wide - apart - 0.75));
     const both = (at[0].x + at[1].x) / 2;
-    const aim = seen / 2 - 0.14;
+    // Bitirişte yerdeki ateşin önü de görünür.
+    const aim = seen / 2 - (kind === 'finale' ? 0.36 : 0.14);
     const near = { x: both + Math.sign(middle - both) * Math.min(Math.abs(middle - both), room), y: aim + 0.3, z, aim };
     // Zaten daha yakından bakılıyorsa uzaklaşmaz.
     near.z = Math.min(near.z, eye.z);

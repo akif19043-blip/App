@@ -9,10 +9,12 @@ export interface Persona {
   /** Özel hareketin adı ve nasıl işlediği. */
   special: string;
   about: string;
+  /** Bitirişinin adı. */
+  finale?: string;
 }
 
 export const ROSTER: Record<CharacterId, Persona> = {
-  kor: { name: 'Kor', power: 'Ateş', color: '#f0622f', special: 'Ateş Yumruğu', about: 'Uzaktan atılıp yumruğunu saplar.' },
+  kor: { name: 'Kor', power: 'Ateş', color: '#f0622f', special: 'Ateş Yumruğu', about: 'Uzaktan atılıp yumruğunu saplar.', finale: 'Sıcak Hava' },
   poyraz: { name: 'Poyraz', power: 'Rüzgâr', color: '#1fa892', special: 'Rüzgâr Dalgası', about: 'Uzağa giden dalga. Üstünden zıplanır.' },
   derya: { name: 'Derya', power: 'Su', color: '#2f7fe6', special: 'Dev Dalga', about: 'Yavaş ama geniş su dalgası. Üstünden zıplanır.' },
   toprak: { name: 'Toprak', power: 'Kaya', color: '#b0763c', special: 'Yer Sarsıntısı', about: 'En sert vuruş. Yavaştır, uzağa gitmez.' },

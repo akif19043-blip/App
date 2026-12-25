@@ -550,6 +550,58 @@ def knockdown(g):
     return [(0, g), (4, snap), (13, airborne), (22, impact), (28, bounce), (35, lying), (45, lying)]
 
 
+def dizzy(g):
+    """Maçı kaybetti ama düşmedi: darbeyle savrulur, sonra kolları sarkık, gövdesi daireler çizerek sallanır."""
+    snap = hit_head(g)[1][1]
+    slump = pose(
+        g, hips=(-0.02, 0, 0.83), hip_turn=(-50, 10, 0), chest_turn=(-50, 22, 0), head_turn=(-36, 26, 0),
+        lhand=(0.24, 0.26, 0.80), rhand=(0.06, -0.38, 0.78), lelbow=(-0.3, 0.7, -0.3), relbow=(-0.7, -0.5, -0.3),
+        lpalm=(-1, -0.4, 0), rpalm=(-0.4, 1, 0), lfoot=(0.24, 0.13, 0), rfoot=(-0.22, -0.15, 0), open=(0.55, 0.55), shrug=(-6, -6),
+    )
+
+    def reel(t):
+        """Gövde ayakların üstünde döner; baş geriden gelir, dizler çözülüp toparlanır."""
+        s, c, late_s, late_c = np.sin(t), np.cos(t), np.sin(t - 0.9), np.cos(t - 0.9)
+        return dict(hips=(0.09 * c, 0.07 * s, -0.03 - 0.03 * np.cos(2 * t)), hip_turn=(5 * s, 5 * c, 4 * s),
+                    chest_turn=(9 * s, 16 * c, 16 * s), head_turn=(14 * late_s, 20 * late_c, 24 * late_s),
+                    lhand=(0.12 * late_c, 0.09 * late_s, 0.03 * late_c), rhand=(0.12 * late_c, 0.09 * late_s, -0.03 * late_c))
+
+    turning = swaying(slump, 100, reel)
+    return [(0, g), (3, snap), (9, shifted(snap, hips=(-0.02, 0, -0.03), chest_turn=(4, 8, 0), head_turn=(6, 14, 0)))] + [
+        (28 + at, p) for at, p in turning]
+
+
+def float_up(g):
+    """Sıcak hava kaldırır: parmak ucunda yükselir, çırpınır, balon gibi sırtüstü asılı kalır."""
+    startle = pose(
+        g, hips=(0.0, 0, 0.93), hip_turn=(-54, -4, 0), chest_turn=(-56, -8, 0), head_turn=(-34, 26, 0),
+        lhand=(0.24, 0.52, 1.30), rhand=(-0.16, -0.60, 1.30), lelbow=(-0.3, 0.6, -0.8), relbow=(-0.6, -0.5, -0.8), lpalm=(0, 0, -1), rpalm=(0, 0, -1),
+        lfoot=(0.16, 0.10, 0.05), rfoot=(-0.16, -0.12, 0.05), lstep=(-16, 52), rstep=(-46, 54), shrug=(14, 14), open=(1, 1),
+    )
+    flap = lambda up, step: shifted(
+        startle, hips=(-0.02, 0, 0.01), hip_turn=(4, -6, 5 * step), chest_turn=(4, -4, 6 * step), head_turn=(0, 6, 0), lhand=(0.05, 0.04, 0.30 * up), rhand=(-0.05, -0.04, 0.30 * up),
+        lfoot=(0.17 * step + 0.06, 0, 0.10 + 0.05 * step), rfoot=(-0.17 * step + 0.10, 0, 0.10 - 0.05 * step))
+    tip = pose(
+        g, hips=(0.0, 0, 0.76), hip_turn=(-46, -38, 0), chest_turn=(-48, -46, 0), head_turn=(-34, -8, 0),
+        lhand=(-0.10, 0.66, 1.24), rhand=(-0.34, -0.66, 1.14), lelbow=(-0.5, 0.5, -0.8), relbow=(-0.6, -0.5, -0.8), lpalm=(0.3, 0, -1), rpalm=(0.3, 0, -1),
+        lfoot=(0.60, 0.18, 0.34), rfoot=(0.46, -0.20, 0.16), lstep=(-24, -20), rstep=(-50, -8), lknee=(0.5, 0.2, 1), rknee=(0.4, -0.5, 1), open=(1, 1), shrug=(10, 10),
+    )
+    # Göbeği yukarıda; kolları ve bacakları iki yanında gevşekçe sallanır.
+    balloon = pose(
+        g, hips=(0.02, 0, 0.62), hip_turn=(-38, -80, 0), chest_turn=(-38, -76, 0), head_turn=(-34, -52, 0),
+        lhand=(-0.36, 0.72, 0.62), rhand=(-0.48, -0.70, 0.56), lelbow=(-0.5, 0.5, -0.7), relbow=(-0.6, -0.5, -0.7), lpalm=(0, 0, 1), rpalm=(0, 0, 1),
+        lfoot=(0.76, 0.34, 0.52), rfoot=(0.66, -0.40, 0.36), lstep=(10, -46), rstep=(-52, -40), lknee=(0.4, 0.3, 1), rknee=(0.3, -0.4, 1), open=(0.9, 0.9), shrug=(6, 6),
+    )
+
+    def bob(t):
+        s, c, d = np.sin(t), np.cos(t), np.sin(2 * t)
+        return dict(hip_turn=(0, 5 * s, 7 * c), chest_turn=(0, 5 * s, 9 * c), head_turn=(0, 9 * s, 8 * c), hips=(0, 0, 0.012 * s),
+                    lhand=(0.04 * c, 0, 0.13 * s), rhand=(0.04 * s, 0, -0.13 * s), lfoot=(-0.07 * d, 0, 0.11 * c), rfoot=(0.07 * d, 0, -0.11 * c))
+
+    return [(0, startle), (9, flap(1, 1)), (18, flap(-0.2, -1)), (27, flap(1, 1)), (36, flap(0, -0.4)), (52, tip)] + [
+        (72 + at, p) for at, p in swaying(balloon, 84, bob)]
+
+
 def rise(g):
     """Yerden kalkma: oturur, sağ eline dayanır, öndeki ayağının üstünde doğrulur."""
     lying = lying_down(g)
@@ -838,6 +890,49 @@ def enter_bow(g):
     return [(0, still), (10, still), (26, bow), (36, bow), (50, still), (60, offer), (68, offer), (84, g)]
 
 
+# Bitirişler. Anları `src/game/config.ts` içindeki FINALES ile aynıdır.
+
+
+def finale_hot_air(g):
+    """Kor, Sıcak Hava: yere yumruk atar, avuçlarıyla rakibi yükseltir, ellerini çırpıp ateşi söndürür."""
+    coil = pose(
+        g, hips=(-0.05, 0, 0.90), hip_turn=(-60, -4, 0), chest_turn=(-74, -8, 0), head_turn=(-20, 4, 0),
+        rhand=(-0.12, -0.34, 1.78), relbow=(-0.9, -0.5, -0.3), rpalm=(0, 0.5, -1), shrug=(0, 24), lhand=(0.44, 0.14, 1.16), open=(1, 0),
+    )
+    slam = pose(
+        g, hips=(0.06, 0, 0.47), hip_turn=(-22, 40, 0), chest_turn=(12, 76, 0), head_turn=(-6, 14, 0),
+        rhand=(0.56, -0.04, 0.065), relbow=(-0.3, -0.9, 0.5), rpalm=(-1, 0, 0.2), shrug=(0, 10),
+        lhand=(-0.02, 0.46, 0.86), lelbow=(-0.8, 0.5, 0.3), lpalm=(-0.4, -1, 0), open=(0.8, 0),
+        lfoot=(0.36, 0.16, 0), lstep=(-8, 0), lknee=(1, 0.3, 0.6), rfoot=(-0.42, -0.14, 0), rstep=(-28, 62), rknee=(1, -0.35, -0.5),
+    )
+    press = shifted(slam, hips=(0.01, 0, -0.015), chest_turn=(2, 3, 0), head_turn=(0, -8, 0), lhand=(-0.04, 0.02, 0.05))
+    scoop = pose(
+        g, hips=(0.0, 0, 0.70), hip_turn=(-44, 20, 0), chest_turn=(-42, 30, 0), head_turn=(-16, 2, 0),
+        lhand=(0.46, 0.20, 0.82), rhand=(0.38, -0.28, 0.80), lelbow=(-0.3, 0.8, -0.4), relbow=(-0.5, -0.8, -0.4), lpalm=(0, 0, 1), rpalm=(0, 0, 1), open=(1, 1),
+        lfoot=(0.32, 0.13, 0), rfoot=(-0.32, -0.16, 0), rstep=(-52, 24), lknee=(1, 0.2, 0.3), rknee=(1, -0.7, 0.1),
+    )
+    raise_up = pose(
+        g, hips=(0.0, 0, 0.92), hip_turn=(-50, 0, 0), chest_turn=(-50, -8, 0), head_turn=(-20, -20, 0),
+        lhand=(0.52, 0.24, 1.52), rhand=(0.42, -0.34, 1.50), lelbow=(0, 0.7, -0.8), relbow=(-0.3, -0.8, -0.8), lpalm=(-0.1, 0, 1), rpalm=(-0.1, 0, 1),
+        open=(1, 1), shrug=(12, 12),
+    )
+    nudge = shifted(raise_up, lhand=(0.01, 0, 0.07), rhand=(0.01, 0, 0.07), chest_turn=(0, -3, 0), head_turn=(0, -3, 0), hips=(0, 0, 0.012))
+    apart = pose(
+        raise_up, chest_turn=(-54, -8, 0), head_turn=(-22, -14, 0), lhand=(0.40, 0.46, 1.42), rhand=(0.18, -0.56, 1.42),
+        lelbow=(-0.2, 0.8, -0.6), relbow=(-0.6, -0.6, -0.6), lpalm=(-0.3, -1, 0), rpalm=(0.3, 1, 0),
+    )
+    clap = pose(
+        g, hips=(0.01, 0, 0.88), hip_turn=(-48, 4, 0), chest_turn=(-46, 8, 0), head_turn=(-18, -6, 0), open=(1, 1), shrug=(8, 8),
+        lhand=(0.40, 0.025, 1.24), rhand=(0.37, -0.165, 1.24), lelbow=(-0.1, 0.35, -1), relbow=(-0.3, -0.35, -1), lpalm=(-0.3, -1, 0), rpalm=(0.3, 1, 0),
+    )
+    # Tozunu silkeler gibi avuçlarını birbirine sürter.
+    wipe = lambda way: shifted(clap, hips=(0, 0, 0.02), chest_turn=(-3, -6, 0), head_turn=(-8, 2, 0), lhand=(-0.06, 0, -0.08 + 0.05 * way), rhand=(-0.06, 0, -0.08 - 0.05 * way))
+    rest = turned_out(g, head_turn=(-34, 6, 0))
+    return [(0, g), (15, coil), (22, shifted(coil, hips=(-0.01, 0, 0.01), rhand=(-0.02, 0, 0.03))), (30, slam), (35, press), (60, press), (78, scoop),
+            (86, scoop), (140, raise_up), (154, nudge), (168, raise_up), (186, apart), (196, clap), (203, shifted(clap, lhand=(0, 0.01, 0), rhand=(0, -0.01, 0))),
+            (210, wipe(1)), (217, wipe(-1)), (224, wipe(1)), (242, rest), (250, rest)]
+
+
 HEAVY = dict(  # Toprak: geniş, ağır
     GUARD, hips=(-0.01, 0, 0.865), hip_turn=(-36, 7, 0), chest_turn=(-28, 16, 0), head_turn=(-12, 10, 0),
     lhand=(0.42, 0.20, 1.22), rhand=(0.26, -0.26, 1.20), lelbow=(0, 0.8, -0.7), relbow=(-0.3, -0.9, -0.7),
@@ -866,6 +961,9 @@ PRIDE = dict(  # Ayaz: dimdik, bir eli arkasında
 # Özel hareketin kolun veya bacağın uzandığı kareleri.
 STRIKES = {quake: [22, 30], bolt: [13, 20]}
 
+# Bitirişler ve sesiyle efektinin beklediği kareler.
+FINALES = {"kor": (finale_hot_air, {"slam": 30, "clap": 196})}
+
 # Dövüş duruşu, blok, bekleyiş (süresi kare), yumruk, tekme, özel hareket, zafer, tanıtım.
 STYLES = {
     "kor": (GUARD, BLOCK, (idle_weave, 92), punch_cross, kick_push, ember, win_roar, enter_fists),
@@ -882,6 +980,10 @@ def clips(name):
     guard, block, (waiting, frames), punching, kicking, special, cheer, entrance = STYLES[name]
     g, crouch = pose(guard), pose(CROUCH, open=guard["open"])
     win, win_loop = cheer(g)
+    finale = {}
+    if name in FINALES:
+        perform, moments = FINALES[name]
+        finale["finale"] = (perform(g), {"moments": moments})
     return {
         "idle": (swaying(g, frames, waiting), {"loop": 0}),
         "tired": (tired(g), {"loop": 0}),
@@ -905,6 +1007,9 @@ def clips(name):
         "rise": (rise(g), {}),
         "entrance": (entrance(g), {}),
         "win": (win, {"loop": win_loop}),
+        "dizzy": (dizzy(g), {"snap": 3, "loop": 28}),
+        "float": (float_up(g), {"loop": 72}),
+        **finale,
     }
 
 

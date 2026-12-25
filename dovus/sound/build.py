@@ -183,6 +183,25 @@ def frost():
     return mix((chime / 4, 0.7), (air, 0.7))
 
 
+def flames():
+    """Yanan ateş halkası. Oyun 54 karede (0,9 saniye) bir yeniden çalar; baştaki ve sondaki yumuşak geçiş üst üste gelir."""
+    n = 1.15
+    t = seconds(n)
+    center = curve(n, (0, 420), (0.4, 620), (0.8, 480), (n, 420))
+    roar = noise(n, center, center * 0.95)
+    flutter = 0.7 + 0.3 * noise(n, np.full(len(t), 16.0), np.full(len(t), 10.0))
+    envelope = curve(n, (0, 0), (0.25, 1), (0.9, 1), (n, 0))
+    return mix((roar * flutter * envelope, 0.9), (crackle(n, 60, 3.0) * envelope, 0.6))
+
+
+def clap():
+    """Avuçlar birleşir, ateş üflenmiş gibi söner."""
+    n = 0.7
+    center = curve(n, (0, 1500), (0.12, 900), (n, 260))
+    puff = noise(n, center, center * 0.8) * curve(n, (0, 0), (0.05, 1), (0.25, 0.45), (n, 0))
+    return mix((slap(0.09, 1500), 1.0), (slap(0.05, 2600), 0.7, 0.004), (thump(0.14, 240, 110), 0.5), (puff, 0.55, 0.03))
+
+
 def build(folder):
     kenney = lambda name, speed=1.0: record(folder, name, speed)
     out = {"swing": swing(0.14, 900, 2300), "swingHeavy": swing(0.24, 450, 1500)}
@@ -208,6 +227,7 @@ def build(folder):
     out["zap"] = mix((slap(0.06, 3000), 0.9), (zap(0.45, 150, 0.12), 0.9), (kenney("impactPunch_heavy_002", 1.0), 0.8))
     out["shatter"] = mix((kenney("impactGlass_heavy_001", 1.0), 1.0), (kenney("impactGlass_light_002", 1.2), 0.5, 0.05), (slap(0.08, 1800), 0.6))
     out["click"] = mix((kenney("impactWood_light_000", 1.5), 0.6), (slap(0.03, 1700), 0.3))
+    out["flames"], out["clap"] = flames(), clap()
     return out
 
 

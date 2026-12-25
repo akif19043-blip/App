@@ -4,6 +4,7 @@ import type { Fight, FightEvent, Projectile } from '../game/fight';
 import type { Fighter } from '../game/fighter';
 import { Arcs } from './arcs';
 import { Debris } from './debris';
+import { FinaleView } from './finales';
 import { Litter } from './litter';
 import { Particles } from './particles';
 import { iceMaterial, ProjectileView } from './projectiles';
@@ -38,6 +39,7 @@ export class Effects {
   readonly particles = new Particles();
   /** Yere göre değişen toz, yaprak, kar. */
   readonly litter = new Litter(this.particles);
+  private readonly finale = new FinaleView(this.particles, this.litter);
   private readonly projectiles = new ProjectileView();
   private readonly rocks = new Debris(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), STONE);
   private readonly shards = new Debris(iceMaterial(), ICE, 1.7);
@@ -48,7 +50,7 @@ export class Effects {
   private steps = 0;
 
   constructor() {
-    this.root.add(this.projectiles.root, this.rocks.mesh, this.shards.mesh, this.litter.mesh, this.particles.mesh, this.arcs.mesh);
+    this.root.add(this.finale.root, this.projectiles.root, this.rocks.mesh, this.shards.mesh, this.litter.mesh, this.particles.mesh, this.arcs.mesh);
   }
 
   /** Dövüşün her adımından sonra çağrılır. */
@@ -62,6 +64,7 @@ export class Effects {
         this.litter.slam(x - facing * 0.35);
       }
     }
+    this.finale.step(fight);
     if (fight.frozen) return;
     this.steps++;
     for (const projectile of fight.projectiles) this.trail(projectile);
@@ -78,6 +81,7 @@ export class Effects {
       this.lastFists[i].copy(limb.fist);
     });
     this.steps = 0;
+    this.finale.draw(fight, limbs, seconds);
     this.projectiles.draw(fight.projectiles, fight.frozen ? 1 : alpha);
     // Vuruşta dövüş donarken taşlar da havada asılı kalır.
     const flow = fight.frozen ? seconds * 0.15 : seconds;

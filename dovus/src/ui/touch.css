@@ -4,6 +4,12 @@
 /* Tanıtımda ve raunt bitince basılacak bir şey yoktur; düğmeler görüntüyü kapatmasın. */
 .touch-zone { transition: opacity 0.2s; }
 #game:is(.entrance, .over) ~ .touch-zone { opacity: 0; }
+/* Bitiriş için yalnızca Özel tuşu kalır, büyür ve yanıp söner. */
+#game.chance ~ .touch-left, #game.chance.second ~ .touch-right { opacity: 0; }
+.touch-button { transition: opacity 0.2s; }
+#game.chance ~ .touch-right .touch-button:not([data-button='special']) { opacity: 0.25; }
+#game.chance ~ .touch-right .touch-button[data-button='special'] { animation: touch-call 0.4s ease-in-out infinite alternate; }
+@keyframes touch-call { from { transform: scale(1.12); } to { transform: scale(1.42); box-shadow: 0 0 34px 8px #ffc94d; } }
 .touch-left { left: 0; }
 .touch-right { right: 0; }
 

@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ATTACKS, CHARACTER_IDS, CHARACTERS, FIGHTER } from '../src/game/config';
+import { ATTACKS, CHARACTER_IDS, CHARACTERS, FIGHTER, FINALES } from '../src/game/config';
 import { createFighter } from '../src/game/fighter';
 import { attackClipTime, BLEND_FRAMES, clipFor, ClipPlayer, hitClip, wrapClipTime, type ClipName, type ClipTable } from '../src/render/clips';
-import { MATCH, type AttackId } from '../src/game/config';
+import { MATCH, type AttackId, type CharacterId } from '../src/game/config';
 import { BREATH } from '../src/render/face';
 import type { Button } from '../src/game/input';
 import { fightAt, run } from './helpers';
 
 const models = CHARACTER_IDS;
-const names = Object.keys(BLEND_FRAMES) as ClipName[];
+/** Bitiriş hareketi yalnızca bitirişi olanlarda vardır. */
+const namesOf = (model: CharacterId) => (Object.keys(BLEND_FRAMES) as ClipName[]).filter((name) => name !== 'finale' || FINALES[model]).sort();
 const file = (name: string) => readFileSync(new URL(`../public/models/${name}`, import.meta.url));
 const table = (model: string) => JSON.parse(file(`${model}.json`).toString()) as ClipTable;
 
@@ -18,8 +19,16 @@ describe.each(models)('%s modeli', (model) => {
     const glb = file(`${model}.glb`);
     const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
     const inside = json.animations.map((a: { name: string }) => a.name);
-    expect(inside.sort()).toEqual([...names].sort());
-    expect(Object.keys(table(model)).sort()).toEqual([...names].sort());
+    expect(inside.sort()).toEqual(namesOf(model));
+    expect(Object.keys(table(model)).sort()).toEqual(namesOf(model));
+  });
+
+  it('bitirişin anları ayarlardaki karelerle aynıdır', () => {
+    const finale = FINALES[model];
+    if (!finale) return expect(table(model).finale).toBeUndefined();
+    const { slam, clap, cheer } = finale;
+    expect(table(model).finale.moments).toEqual({ slam, clap });
+    expect(table(model).finale.frames).toBeGreaterThanOrEqual(cheer);
   });
 
   it('telefon için küçük kalır', () => {
@@ -162,6 +171,22 @@ describe('hareket seçimi', () => {
     expect(player.clip).toBe('entrance');
     expect(player.step(f)).toBe(true);
     expect(player.clip).toBe('idle');
+  });
+
+  it('sallanırken düşen, vurulmuş gibi sarsılmadan yumuşak geçer', () => {
+    const player = new ClipPlayer(table('derya'));
+    const f = createFighter('derya', 0, -1);
+    Object.assign(f, { state: 'hit', stun: 10 });
+    player.step(f);
+    Object.assign(f, { state: 'knockdown', stun: 0 });
+    player.step(f);
+    const struck = player.blend;
+    f.state = 'dizzy';
+    player.step(f);
+    f.state = 'knockdown';
+    player.step(f);
+    expect(struck).toBe(BLEND_FRAMES.knockdown);
+    expect(player.blend).toBeGreaterThan(struck * 2);
   });
 
   it('yürürken ayaklar gidilen yolla aynı hızda ilerler', () => {

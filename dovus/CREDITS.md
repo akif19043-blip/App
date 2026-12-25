@@ -14,7 +14,7 @@
 | Capacitor | https://capacitorjs.com | MIT |
 
 Dövüşçülerin yüzleri, vücut ölçüleri, kıyafetlerinin renkleri ve parçaları, animasyonları bu proje için yapıldı.
-Yıldızlı Çöl ve Yanardağ Eteği `arena/render.py` ile, savrulma, ateş, rüzgâr, su, yıldırım ve zıplama sesleri
+Yıldızlı Çöl ve Yanardağ Eteği `arena/render.py` ile, savrulma, ateş, alev, el çırpma, rüzgâr, su, yıldırım ve zıplama sesleri
 `sound/build.py` ile, logo ve uygulama simgesi `logo/build.py` ile bu proje için üretildi.
 
 Müzikler `sound/music.py` ile kısaltıldı, ses yükseklikleri eşitlendi ve kesintisiz dönecek hale getirildi.

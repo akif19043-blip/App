@@ -18,7 +18,7 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   Three.js veya DOM kullanmaz; böylece testler tarayıcısız çalışır.
 - Süreler saniye değil kare (1/60 sn) olarak yazılır.
 - Karakterler state machine kullanır: idle, walk, jump, crouch, attack, block, hit,
-  knockdown, rise, win.
+  knockdown, rise, win; bitirişte dizzy (sallanır), float (havada asılı), finale (bitirişi yapan).
 - Her saldırının startup, active, recovery, hasar ve geri itme değerleri tek bir ayar
   dosyasında durur. Bu sayıları başka yere yazma.
 - Bilgisayar rakip (`src/game/ai.ts`) yalnızca tuşlara basar ve oyuncuyu `reaction` kare gecikmeyle
@@ -34,6 +34,9 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   Telefonda "hareketi azalt" açıksa kamera hareketi hep kapalıdır.
 - Özel hareketin ışığı (`src/render/glow.ts`) ve yerden kalkanlar (`src/render/litter.ts`) dövüşü yalnızca okur. Işık sayısı hiç
   değişmez; değişirse telefon oyun ortasında takılır.
+- Bitirişin kuralları `src/game/finale.ts` ve `match.ts` (`chance`, `finale`) içinde, kareleri `config.ts` (`FINALES`) içindedir;
+  hareketi `blender/motion.py` (`FINALES`), görüntüsü `src/render/finales.ts`. İki dosyadaki kareler aynı olmalı. Bitiriş yalnızca maç
+  kazanıldıktan sonra olur ve sonucu değiştirmez. Kansızdır.
 - Kıyafet renkleri `src/render/outfits.ts` içindedir. İlk renk `blender/roster.py` içindeki `dyes` ile aynı olmalı.
 - Yüz (`src/render/face.ts`), sallanan kumaş (`src/render/sway.ts`) ve yorgun duruş yalnızca görünüştür.
   Dövüşçülerin duruşu ve vuruşu farklı görünür, ama vuruş kareleri ve süreleri `blender/motion.py` içinde hepsinde aynıdır.

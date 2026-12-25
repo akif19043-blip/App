@@ -35,7 +35,8 @@ for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovu
 | `roster.py` | Altı dövüşçü: vücut, yüz, saç, kıyafet, renk |
 | `wardrobe.py` | Kıyafet ve saç parçalarını vücuda giydirme |
 | `drape.py` | Kumaşı bedene dökme: gerçek kırışıklar (dövüşçü başına bir dakika kadar) |
-| `motion.py` | Animasyonların pozları ve süreleri; her dövüşçünün stili `STYLES` içinde |
+| `motion.py` | Animasyonların pozları ve süreleri; her dövüşçünün stili `STYLES`, bitirişi `FINALES` içinde |
+| `slim.py` | GLB'den hiç değişmeyen animasyon kanallarını atma |
 | `hands.py` | Parmakları yumruk yapma ve açma |
 | `makehuman.py` | İnsan verisini okuma |
 | `fighters.py`, `geometry.py`, `texture.py`, `rig.py` | Dövüşçü temeli, yüz ifadeleri (`FACES`), sallanan kemikler; ağ, doku ve iskelet araçları |

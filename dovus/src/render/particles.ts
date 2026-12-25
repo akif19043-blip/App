@@ -27,6 +27,8 @@ export interface Burst {
   solid?: number;
   /** Doğdukları yerin dağınıklığı (metre). */
   scatter?: number;
+  /** Doğdukları derinlik. Yazılmazsa dövüşçülerin önündedir. */
+  z?: number;
 }
 
 interface Particle {
@@ -113,7 +115,7 @@ export class Particles {
       this.alive.push({
         x: burst.x + (Math.random() - 0.5) * scatter,
         y: burst.y + (Math.random() - 0.5) * scatter,
-        z: 0.3 + Math.random() * 0.15, // Dövüşçülerin önünde.
+        z: burst.z ?? 0.3 + Math.random() * 0.15, // Dövüşçülerin önünde.
         vx: Math.cos(direction) * speed,
         vy: Math.sin(direction) * speed,
         age: 0,

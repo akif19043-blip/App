@@ -23,7 +23,10 @@ export type ClipName =
   | 'knockdown'
   | 'rise'
   | 'entrance'
-  | 'win';
+  | 'win'
+  | 'dizzy'
+  | 'float'
+  | 'finale';
 
 /** Vurulunca gövdenin değilen yerine göre oynayan hareket. */
 export type HitClip = Extract<ClipName, `hit${string}`>;
@@ -53,8 +56,11 @@ export interface ClipInfo {
   impact?: number;
   /** Sol ve sağ elin kare kare açıklığı: 0 yumruk, 1 açık el. Yoksa iki el de yumruktur. */
   open?: [number[], number[]];
+  /** Bitirişin anları; `config.ts` içindeki FINALES ile aynıdır. */
+  moments?: Record<string, number>;
 }
 
+/** `finale` yalnızca bitirişi olan dövüşçülerde vardır. */
 export type ClipTable = Record<ClipName, ClipInfo>;
 
 /** Yeni harekete kaç karede geçileceği. Saldırı ve darbe ani olmalı. */
@@ -81,7 +87,12 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
   rise: 4,
   entrance: 10,
   win: 10,
+  dizzy: 2,
+  float: 12,
+  finale: 8,
 };
+/** Sallanırken veya havadan düşen, vurulmuş gibi sarsılmaz; düşüşe yumuşak geçer. */
+const TOPPLE = 11;
 
 /** Özel hareketin adı karaktere göre değişir, animasyonunun adı hep `special`. */
 function attackClip(f: Fighter): ClipName {
@@ -160,6 +171,8 @@ export class ClipPlayer {
   previousTime = 0;
   /** Bu harekete geçeli kaç kare oldu. */
   age = Infinity;
+  /** Bu harekete kaç karede geçildiği. */
+  blend = BLEND_FRAMES.idle;
   /** Son yenen darbenin hareketi. */
   hit: HitClip = 'hitHead';
   private stunTotal = 0;
@@ -177,6 +190,7 @@ export class ClipPlayer {
     const restarted = f.state === 'attack' && f.stateFrame === 0;
     const changed = next !== this.clip || restarted || struckAgain;
     this.age = changed ? 0 : this.age + 1;
+    if (changed) this.blend = next === 'knockdown' && (this.clip === 'dizzy' || this.clip === 'float') ? TOPPLE : BLEND_FRAMES[next];
     this.clip = next;
     const time = this.advance(f, changed ? (this.table[next].snap ?? 0) : this.time);
     this.previousTime = changed ? time : this.time;

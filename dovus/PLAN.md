@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-10 yapıldı. Aşama 10 kullanıcının denemesini bekliyor. Sırada Aşama 11 (bitiriş hareketleri) var; önce her dövüşçü için bir fikir gösterilecek ve onay beklenecek.
+**Şu anki durum:** Aşama 1-10 bitti. Aşama 11'in ilk yarısı yapıldı: 3 saniyelik süre ve Kor'un bitirişi. Kullanıcı deneyip beğenirse öbür 5 dövüşçünün bitirişi yapılacak; beğenmeden başlanmaz.
 
 ## Oyun
 
@@ -23,8 +23,8 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 7 | Zorluk, yeni tekmeler, yer seçimi, müzik | Yalnızca tekmeye basmak yetmiyor | Bitti |
 | 8 | Sinema ve darbe: K.O., özel, tanıtım, düşüp kalkma | Vuruşlar ve K.O. film gibi görünüyor | Bitti |
 | 9 | Canlı dövüşçüler ve joystick | Dövüşçüler canlı duruyor, her biri kendi stiliyle dövüşüyor | Bitti |
-| 10 | Gerçekçi görünüş: cilt, kumaş, özel hareketin ışığı, düşüşte toz ve kar, ek kıyafet renkleri | Dövüşçüler daha gerçek görünüyor | Yapıldı, denenecek |
-| 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | Bekliyor |
+| 10 | Gerçekçi görünüş: cilt, kumaş, özel hareketin ışığı, düşüşte toz ve kar, ek kıyafet renkleri | Dövüşçüler daha gerçek görünüyor | Bitti |
+| 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | Kor yapıldı, denenecek; 5'i bekliyor |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -265,3 +265,34 @@ Kırışıklar gerçek kumaş hesabından gelir. Hesap yalnızca model üretilir
 ayrıntılar resmin içinde olduğu için telefona ek yük bindirmez. Kıyafet rengi de oyunda boyanır, ek dosya inmez.
 
 Vuruş süreleri, hasar ve bilgisayar rakip değişmedi.
+
+## Aşama 11: Bitiriş hareketleri
+
+Kansız ve özgün. Kullanıcı 6 fikri de onayladı. Önce yalnızca Kor'unki yapıldı.
+
+- [x] Maçı kazandıran vuruştan sonra 3 saniye süre: rakip sallanır, "Son söz senin!" yazar, Özel düğmesi parlar
+- [x] Kor'un bitirişi: Sıcak Hava
+- [x] Bitirişi geçme: ekrana dokununca veya bir tuşa basınca
+- [x] Alev ve el çırpma sesleri
+- [x] Testler, yeni APK
+- [ ] Kullanıcı Kor'un bitirişini denedi ve beğendi
+- [ ] Öbür 5 bitiriş
+
+| Dövüşçü | Bitiriş | Ne olur? | Durum |
+|---|---|---|---|
+| Kor | Sıcak Hava | Yere yumruk atar, rakibin çevresinde ateşten bir halka yanar. Sıcak hava rakibi balon gibi kaldırır. Kor ellerini çırpınca ateş söner. Rakip, isli ve dumanı tüten halde yere düşer. | Yapıldı |
+| Poyraz | Topaç | Rüzgâr rakibi topaç gibi döndürür; yerdeki yaprak, kar veya kum da döner. Poyraz tek parmağıyla rüzgârı durdurur. Başı dönen rakip birkaç adım sendeler ve devrilir. | Bekliyor |
+| Derya | Gelgit | Bir dalga rakibi ekranın kenarına götürür. Sonra su çekilir ve rakibi Derya'nın ayaklarının önüne geri bırakır. | Bekliyor |
+| Toprak | Bahçıvan | Ayağını yere vurur, rakip beline kadar toprağa gömülür. Başında küçük bir çiçek açar. Toprak çiçeği beğenip başını sallar. | Bekliyor |
+| Şimşek | Geç Gelen Gök Gürültüsü | Bir ışık gibi rakibin yanından geçer ve arkasını döner. Önce hiçbir şey olmaz. Üç parmağıyla sayar, sonra gürültü gelir ve rakibi devirir. | Bekliyor |
+| Ayaz | Buz Pisti | Parmağını şıklatır, yer buz olur. Rakip kayar, çırpınır ve düşer. Ayaz buzda süzülüp selam verir. | Bekliyor |
+
+**Nasıl çalışır:**
+
+1. Süre yalnızca maçı kazandıran K.O.'dan sonra verilir. Süre bitince kazanılan maçta ve ikisi birden düşünce verilmez.
+2. Özel'e basılırsa bitiriş oynar. Basılmazsa rakip olağan biçimde düşer. Özel çubuğunun dolu olması gerekmez.
+3. Tuş K.O. anında basılıysa sayılmaz; bırakıp yeniden basmak gerekir.
+4. Bilgisayar kazanırsa bitiriş yapmaz. İki kişilik oyunda kazanan oyuncu yapabilir.
+5. Bitirişi henüz olmayan dövüşçü kazanınca rakip eskisi gibi hemen düşer.
+
+Hasar, vuruş süreleri ve bilgisayar rakip değişmedi. Bilgisayarda yapılan ölçümde bitirişin çizim süresi dövüşünkiyle aynı çıktı; telefondaki FPS'e kullanıcı bakacak.

@@ -11,7 +11,13 @@ export type FighterState =
   | 'hit'
   | 'knockdown'
   | 'rise'
-  | 'win';
+  | 'win'
+  /** Maçı kaybetti ama henüz düşmedi; sallanır. */
+  | 'dizzy'
+  /** Bitirişte havada asılı durur; yüksekliğini bitiriş belirler (`finale.ts`). */
+  | 'float'
+  /** Bitirişini yapar. */
+  | 'finale';
 
 export type AttackPhase = 'startup' | 'active' | 'recovery' | 'done';
 
@@ -74,7 +80,7 @@ export function attackPhase(id: AttackId, frame: number): AttackPhase {
   return 'done';
 }
 
-function enter(f: Fighter, state: FighterState): void {
+export function enter(f: Fighter, state: FighterState): void {
   f.state = state;
   f.stateFrame = 0;
   f.attack = null;
@@ -184,6 +190,14 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
   },
   rise(f, context) {
     if (f.stateFrame >= FIGHTER.riseFrames) decide(f, context);
+  },
+  dizzy() {},
+  float(f) {
+    // Yerçekimini karşılar; havada kendiliğinden inmez.
+    f.vy = FIGHTER.gravity;
+  },
+  finale(f, context) {
+    if (context.hasWon) decide(f, context);
   },
 };
 

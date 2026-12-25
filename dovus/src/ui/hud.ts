@@ -1,6 +1,6 @@
-import { FIGHTER, MATCH, SPECIAL } from '../game/config';
-import { introduced, type Match } from '../game/match';
-import { announcement, curtain, nameOf, secondsLeft } from './announce';
+import { FIGHTER, IMPACT, MATCH } from '../game/config';
+import { canSkipFinale, introduced, type Match } from '../game/match';
+import { announcement, chanceLeft, charge, curtain, nameOf, secondsLeft } from './announce';
 import { add } from './dom';
 import './hud.css';
 import { ROSTER } from './roster';
@@ -9,6 +9,9 @@ const LOW_HEALTH = 0.25;
 const LOW_SECONDS = 10;
 /** "3 vuruş!" yazısının süresi (kare). */
 const COMBO_FRAMES = 55;
+
+/** Türkçe klavyede iki oyuncunun özel tuşu (`src/input/keyboard.ts`). */
+const SPECIAL_KEYS = ['Ş', 'Ğ'];
 
 /** Bir dövüşçünün can barı, adı ve kazandığı rauntlar. */
 class Side {
@@ -72,6 +75,8 @@ export class Hud {
   private readonly card: HTMLElement;
   private readonly cardName: HTMLElement;
   private readonly cardPower: HTMLElement;
+  private readonly timer: HTMLElement;
+  private readonly key: HTMLElement;
   private shownCard: 0 | 1 | null = null;
   private comboFrames = 0;
   private shownCall: string | null = null;
@@ -89,6 +94,11 @@ export class Hud {
     this.sides = [left, new Side(top)];
     this.call = add(this.root, 'div', 'hud-call');
     this.call.setAttribute('role', 'status');
+    const chance = add(this.root, 'div', 'hud-chance');
+    const hint = add(chance, 'p');
+    add(hint, 'span', 'by-touch', "Özel'e bas");
+    this.key = add(hint, 'span', 'by-key');
+    this.timer = add(add(chance, 'div'), 'i');
     this.combo = add(this.root, 'div', 'hud-combo');
     this.combo.hidden = true;
     this.card = add(this.root, 'div', 'hud-card');
@@ -115,6 +125,22 @@ export class Hud {
     this.card.classList.remove('pop');
     void this.card.offsetWidth; // Animasyon baştan başlasın.
     this.card.classList.add('pop');
+  }
+
+  /** Son söz beklenirken hangi tuşa basılacağı ve kalan süre; bitirişte yalnızca görüntü. */
+  private finale(match: Match): void {
+    const { phase, result } = match;
+    const left = chanceLeft(match);
+    const { classList } = this.parent;
+    if (classList.toggle('chance', left !== null && match.phaseFrame >= IMPACT.koFreeze)) {
+      this.key.textContent = `${SPECIAL_KEYS[result!.winner!]} tuşuna bas`;
+      this.timer.style.transform = `scaleX(${left})`;
+    }
+    // Ekrandaki düğme yalnızca birinci oyuncunundur.
+    classList.toggle('second', phase === 'chance' && result!.winner === 1);
+    classList.toggle('finale', phase === 'finale');
+    classList.toggle('skippable', canSkipFinale(match));
+    classList.toggle('over', left === null && (phase === 'chance' || phase === 'finale' || phase === 'roundEnd' || phase === 'matchEnd'));
   }
 
   /** Yeni maç: adlar ve renkler. `note` rakibin adının yanına yazılır. */
@@ -153,11 +179,11 @@ export class Hud {
   update(match: Match, quiet: boolean): void {
     match.fight.fighters.forEach((f, i) => {
       this.sides[i].update(f.health, match.wins[i]);
-      this.sides[i].updateCharge(1 - f.specialWait / SPECIAL.cooldown);
+      this.sides[i].updateCharge(charge(match, i as 0 | 1));
     });
 
     this.introduce(match);
-    this.parent.classList.toggle('over', match.phase === 'roundEnd' || match.phase === 'matchEnd');
+    this.finale(match);
 
     const seconds = secondsLeft(match);
     if (seconds !== this.shownSeconds) {

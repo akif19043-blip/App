@@ -7,6 +7,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 from motion import FPS, Solver, clips, sample
+from slim import slim
 
 
 def armature(fighter, meshes):
@@ -92,6 +93,7 @@ def export(fighter, folder, info):
         export_force_sampling=True, export_optimize_animation_size=True, export_image_format="WEBP",
         export_image_quality=82, export_yup=True, export_skins=True, export_def_bones=False,
         export_tangents=False, export_influence_nb=4, export_morph_animation=False)
+    slim(path)
     with open(os.path.join(folder, f"{fighter.name}.json"), "w") as f:
         # Kısa kalsın diye her hareket bir satır.
         f.write("{\n" + ",\n".join(f'  "{clip}": {json.dumps(about)}' for clip, about in info.items()) + "\n}")

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { FIGHTER } from '../game/config';
 import type { Fighter } from '../game/fighter';
-import { BLEND_FRAMES, clipFor, ClipPlayer, hitClip, openHand, wrapClipTime, type ClipName } from './clips';
+import { clipFor, ClipPlayer, hitClip, openHand, wrapClipTime, type ClipName } from './clips';
 import { ContactShadow } from './contactShadow';
 import { EXPRESSIONS, Face, lookFor } from './face';
 import type { FighterModel } from './models';
@@ -28,6 +29,8 @@ export class FighterView {
   readonly shadow: ContactShadow;
   /** Dövüşte olandan bağımsız gösterilen hareket: seçim ekranında zafer, maç başında tanıtım duruşu. */
   show: ClipName | null = null;
+  /** Üstündeki is, 0 ile 1 arası. Yeni rauntta temizlenir. */
+  soot = 0;
   /** Ayaz'ın buzu değince titreyip mavileşir; kendine gelince geçer. */
   private chill = 0;
   private readonly hand: THREE.Object3D;
@@ -126,11 +129,12 @@ export class FighterView {
     this.previousPosition.copy(this.position);
     this.position.set(f.x, f.y);
     this.previousTurn = this.turn;
+    if (f.health === FIGHTER.maxHealth) this.soot = 0;
     this.flash = Math.max(0, this.flash - 0.12);
     // Vuruş anında dövüş donsa da yüz tepki verir.
     this.face.step(lookFor(f, this.show ?? clipFor(f, this.player.hit)));
     if (frozen) {
-      const struck = f.stun > 0 || f.state === 'knockdown';
+      const struck = f.stun > 0 || f.state === 'knockdown' || f.state === 'dizzy';
       this.shiver = struck ? (this.shiver > 0 ? -SHIVER : SHIVER) : 0;
       return this.player.hold();
     }
@@ -163,10 +167,10 @@ export class FighterView {
     this.body.rotation.y = -Math.PI * turn;
     this.body.scale.z = turn < 0.5 ? 1 : -1;
 
-    const { clip, previousTime, time, age } = this.player;
+    const { clip, previousTime, time, age, blend: frames } = this.player;
     const info = this.model.table[clip];
     const frame = wrapClipTime(THREE.MathUtils.lerp(previousTime, time, alpha), info);
-    const blend = THREE.MathUtils.smoothstep(age + alpha, 0, BLEND_FRAMES[clip]);
+    const blend = THREE.MathUtils.smoothstep(age + alpha, 0, frames);
     this.pose.apply(clip, frame, blend);
     for (const side of [0, 1] as const) this.hands[side] = THREE.MathUtils.lerp(this.handsFrom[side], openHand(info, side, frame), blend);
     if (this.expressive) {
@@ -182,6 +186,7 @@ export class FighterView {
     this.toe.getWorldPosition(this.foot);
 
     this.shadow.draw();
+    this.model.dye.soot.value = this.soot;
 
     for (const { emissive } of this.materials) {
       emissive.copy(this.flashColor).multiplyScalar(this.flash * 0.12);

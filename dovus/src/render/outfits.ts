@@ -59,6 +59,8 @@ export class Dye {
   readonly accent = { value: new THREE.Color() };
   /** 0: modelin kendi rengi, 1: seçilen renk. */
   readonly on = { value: 0 };
+  /** Kumaştaki is, 0 ile 1 arası. */
+  readonly soot = { value: 0 };
 
   constructor(private readonly id: CharacterId) {}
 
@@ -73,13 +75,27 @@ export class Dye {
   /** Pürüz dokusunun kırmızısı ana rengin, mavisi ikinci rengin payıdır. */
   apply(material: THREE.MeshStandardMaterial): void {
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { dyeMain: this.main, dyeAccent: this.accent, dyeOn: this.on });
+      Object.assign(shader.uniforms, { dyeMain: this.main, dyeAccent: this.accent, dyeOn: this.on, soot: this.soot });
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 dyeMain, dyeAccent;\nuniform float dyeOn;')
+        .replace('#include <common>', `#include <common>
+          uniform vec3 dyeMain, dyeAccent;
+          uniform float dyeOn, soot;
+          float speck(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float smudge(vec2 p) {
+            vec2 cell = floor(p), at = smoothstep(0.0, 1.0, fract(p));
+            return mix(mix(speck(cell), speck(cell + vec2(1, 0)), at.x), mix(speck(cell + vec2(0, 1)), speck(cell + vec2(1, 1)), at.x), at.y);
+          }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           vec2 share = texelRoughness.rb * dyeOn;
           float cloth = dot(diffuseColor.rgb, vec3(${LUMINANCE.toArray().join(', ')}));
-          diffuseColor.rgb = diffuseColor.rgb * max(0.0, 1.0 - share.x - share.y) + cloth * (dyeMain * share.x + dyeAccent * share.y);`);
+          diffuseColor.rgb = diffuseColor.rgb * max(0.0, 1.0 - share.x - share.y) + cloth * (dyeMain * share.x + dyeAccent * share.y);
+          if (soot > 0.0) {
+            // İs lekeleri kumaşta koyu ve büyük, tende seyrek ve açıktır.
+            float cover = min(1.0, texelRoughness.r + texelRoughness.b);
+            float grime = 0.65 * smudge(vMapUv * 23.0) + 0.35 * smudge(vMapUv * 71.0);
+            float dark = soot * mix(0.5 * smoothstep(0.55, 0.8, grime), 0.52 + 0.44 * smoothstep(0.28, 0.58, grime), cover);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.028, 0.025, 0.023), dark);
+          }`);
     };
   }
 }

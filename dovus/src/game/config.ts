@@ -306,7 +306,48 @@ export const MATCH = {
   introFrames: 110,
   /** Raunt bittikten sonra K.O. ve kazanan yazılarının süresi. */
   roundEndFrames: 210,
+  /** Bitirişten sonra yalnızca kazananın adı yazar. */
+  finaleEndFrames: 110,
 };
+
+/** Maçı kazandıran son vuruştan sonra kaybeden hemen düşmez; kazanan bu sürede Özel'e basarsa bitirişini yapar. */
+export const CHANCE = {
+  /** Donma geçtikten sonra 3 saniye. */
+  frames: 180,
+  /** Bitirişin iyi görünmesi için iki dövüşçünün arasında olması gereken en az ve en çok uzaklık. */
+  near: 1.8,
+  far: 2.6,
+};
+
+/** Bir bitirişin anları: bitiriş başladıktan kaç kare sonra ne olduğu. */
+export interface FinaleConfig {
+  /** Yere vurur. */
+  slam: number;
+  /** Rakibin çevresindeki ateş halkası tamamlanır. */
+  ring: number;
+  /** Rakip yerden kesilmeye başlar ve en yükseğe varır. */
+  lift: number;
+  top: number;
+  /** Ellerini çırpar; ateş söner. */
+  clap: number;
+  /** Rakip düşmeye başlar. */
+  drop: number;
+  /** Kazanan sevinir. */
+  cheer: number;
+  /** Bitiriş biter. */
+  end: number;
+  /** Rakibin yükseldiği yer (metre). Buradan düşen tam `fallFrames` sonra yere değer. */
+  height: number;
+}
+
+/** Bitirişi olan dövüşçüler. Kareler `blender/motion.py` içindeki hareketle aynıdır (test denetler). */
+export const FINALES: Partial<Record<CharacterId, FinaleConfig>> = {
+  // Sıcak Hava: ateş halkasının sıcağı rakibi balon gibi kaldırır.
+  kor: { slam: 30, ring: 50, lift: 66, top: 150, clap: 196, drop: 208, cheer: 238, end: 285, height: 1.25 },
+};
+
+/** Bitiriş başlar başlamaz geçilmesin: tuşa hızlı hızlı basan yanlışlıkla atlamasın. */
+export const FINALE_LOCK = 45;
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 

@@ -1,5 +1,6 @@
 import { ARENA, type AttackId } from '../game/config';
 import type { FightEvent } from '../game/fight';
+import type { Finale, FinaleMoment } from '../game/finale';
 import type { Match } from '../game/match';
 
 export type SoundName =
@@ -22,6 +23,8 @@ export type SoundName =
   | 'jump'
   | 'land'
   | 'fall'
+  | 'flames'
+  | 'clap'
   | 'bell'
   | 'ko';
 
@@ -63,6 +66,13 @@ const HIT: Record<AttackId, [SoundName, number]> = {
   frost: ['shatter', 0.9],
 };
 
+const MOMENT: Record<FinaleMoment, [SoundName, number]> = { slam: ['blast', 1], clap: ['clap', 1] };
+/** Yanan halkanın sesi bu kadar karede bir yeniden başlar; parçalar birbirine karışır. */
+const FLAMES_EVERY = 54;
+
+const burns = ({ frame, config }: Finale) =>
+  frame >= config.slam && frame < config.clap - 20 && (frame - config.slam - 4) % FLAMES_EVERY === 0;
+
 const MOVE = { jump: 0.3, land: 0.5, fall: 0.8 } as const;
 
 function eventSounds(event: FightEvent): [SoundName, number][] {
@@ -73,6 +83,8 @@ function eventSounds(event: FightEvent): [SoundName, number][] {
       const contact: [SoundName, number] = event.blocked ? ['block', 0.7] : HIT[event.attack];
       return event.ko ? [contact, ['ko', 1]] : [contact];
     }
+    case 'finale':
+      return [MOMENT[event.moment]];
     default:
       return [[event.type, MOVE[event.type]]];
   }
@@ -85,6 +97,8 @@ export function cuesFor(match: Match): Cue[] {
     const x = event.type === 'hit' ? event.x : fight.fighters[event.fighter].x;
     return eventSounds(event).map(([sound, volume]): Cue => ({ sound, volume, pan: (x / ARENA.halfWidth) * 0.6 }));
   });
+  const { finale } = fight;
+  if (finale && burns(finale)) cues.push({ sound: 'flames', volume: 0.75, pan: (fight.fighters[1 - finale.by].x / ARENA.halfWidth) * 0.6 });
   const started = phase === 'fight' && phaseFrame === 0;
   const timeUp = phase === 'roundEnd' && phaseFrame === 0 && result?.reason === 'time';
   if (started || timeUp) cues.push({ sound: 'bell', volume: 0.5, pan: 0 });

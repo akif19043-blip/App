@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ATTACKS, type AttackId, type SpecialId } from '../game/config';
 import type { Fight } from '../game/fight';
 import type { Limbs } from './effects';
+import { heat } from './finales';
 
 /** Özel hareketlerin çevreye verdiği ışığın rengi. */
 export const LIGHT: Record<SpecialId, number> = {
@@ -24,15 +25,20 @@ const FRONT = 0.9;
 const POWER = 8;
 const GROUND = 2.4;
 
+/** Bitirişteki ateş halkasının ışığının yüksekliği (metre). */
+const FIRE_LIGHT = 0.5;
+
 export interface Source {
   x: number;
   y: number;
   strength: number;
   special: SpecialId;
+  /** Yerin aydınlandığı derinlik. Yazılmazsa ışığın kendi derinliğidir. */
+  z?: number;
 }
 
 /** O an ışık saçanlar. Dövüşü yalnızca okur. */
-export function sources({ fighters, projectiles }: Pick<Fight, 'fighters' | 'projectiles'>, limbs: readonly (Limbs | null)[]): Source[] {
+export function sources({ fighters, projectiles, finale }: Pick<Fight, 'fighters' | 'projectiles' | 'finale'>, limbs: readonly (Limbs | null)[]): Source[] {
   const found: Source[] = [];
   fighters.forEach((f, i) => {
     const limb = limbs[i];
@@ -50,6 +56,8 @@ export function sources({ fighters, projectiles }: Pick<Fight, 'fighters' | 'pro
     const { bottom, top } = ATTACKS[attack].box;
     found.push({ x, y: (bottom + top) / 2, strength: FLYING, special: attack });
   }
+  const fire = finale ? heat(finale.config, finale.frame) : 0;
+  if (fire > 0) found.push({ x: fighters[1 - finale!.by].x, y: FIRE_LIGHT, z: 0.1, strength: STRIKE * fire, special: 'ember' });
   return found;
 }
 
@@ -97,12 +105,12 @@ export class Glow {
     if (best) {
       light.position.set(best.x, Math.max(best.y, 0.35), FRONT);
       color.set(LIGHT[best.special]);
+      ground.at.value.copy(light.position).setZ(best.z ?? FRONT);
     }
     const flicker = best?.special === 'bolt' ? 0.65 + 0.35 * Math.sin(this.time * 90) : 0.93 + 0.07 * Math.sin(this.time * 31);
     const now = this.strength < 0.004 ? 0 : this.strength * flicker;
     light.color.copy(color);
     light.intensity = now * POWER;
-    ground.at.value.copy(light.position);
     ground.color.value.copy(color).multiplyScalar(now * GROUND);
   }
 }
