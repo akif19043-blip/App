@@ -1,0 +1,82 @@
+@import './fonts.css';
+
+.menu { position: absolute; inset: 0; z-index: 2; display: flex; color: #fff; font: 600 16px/1.35 system-ui, sans-serif; --gap: clamp(6px, 2.2vh, 14px); --tall: clamp(40px, 12.5vh, 54px); }
+.menu[hidden] { display: none; }
+.menu-panel { position: relative; display: flex; flex-direction: column; gap: var(--gap); min-height: 0; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); touch-action: pan-y; }
+.menu h2 { margin: 0; font: italic 800 clamp(24px, 8vh, 40px)/1 Baslik, system-ui, sans-serif; text-shadow: 0 2px 6px #000a; }
+.menu p { margin: 0; }
+
+.menu button { min-height: var(--tall); padding: 0 20px; border: 0; border-radius: 6px; font: inherit; font-size: 17px; font-weight: 700; color: #fff; background: rgb(48 42 38 / 0.86); cursor: pointer; touch-action: manipulation; }
+.menu button.main { background: #d3441c; }
+.menu button:hover:not(:disabled) { filter: brightness(1.18); }
+.menu button:active:not(:disabled) { transform: translateY(1px); }
+.menu :is(button, input):focus-visible { outline: 3px solid #ffc94d; outline-offset: 2px; }
+
+/* Ana menü: logo ve düğmeler solda, iki dövüşçü arkada. */
+.menu.home, .menu.pause, .menu.result { background: linear-gradient(90deg, rgb(12 9 7 / 0.82), rgb(12 9 7 / 0.45) 42%, transparent 68%); }
+:is(.home, .pause, .result) .menu-panel { justify-content: center; width: min(340px, 100%); padding-left: max(28px, env(safe-area-inset-left)); }
+:is(.home, .pause, .result) .menu-panel > button { text-align: left; }
+.menu-logo { width: 100%; margin-bottom: calc(var(--gap) * 0.6); }
+.menu .menu-title { font-size: clamp(36px, 13vh, 64px); }
+
+/* Seçim: dövüşçü bir yanda, seçenekler öbür yanda durur. */
+.menu.rival { justify-content: flex-start; background: linear-gradient(90deg, rgb(12 9 7 / 0.86) 38%, transparent 66%); }
+.menu.you { justify-content: flex-end; background: linear-gradient(270deg, rgb(12 9 7 / 0.86) 38%, transparent 66%); }
+:is(.you, .rival) .menu-panel { width: min(54%, 620px); height: 100%; justify-content: center; }
+.menu-fighters { flex: 0 1 380px; min-height: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 8px; }
+.menu .menu-card { position: relative; min-height: 0; padding: 0; overflow: hidden; background: linear-gradient(#3b342f, color-mix(in srgb, var(--power) 55%, #17120f)); border-bottom: 4px solid var(--power); }
+.menu-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.menu-card span { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 14px 8px 3px; background: linear-gradient(transparent, rgb(0 0 0 / 0.78)); }
+.menu-card b { font: italic 800 20px/1.1 Baslik, system-ui, sans-serif; }
+.menu-card small { font-size: 12px; font-weight: 600; }
+.menu .menu-card[aria-pressed='true'], .menu .menu-place[aria-pressed='true'] { box-shadow: 0 0 0 3px #fff; }
+.menu-card:disabled { cursor: not-allowed; }
+.menu-card:disabled img { filter: grayscale(1) brightness(0.45); }
+.menu .menu-about { flex: none; min-height: 2.7em; font-size: 15px; font-weight: 500; text-shadow: 0 1px 3px #000; }
+
+.menu-steps { display: flex; gap: 10px; }
+.menu-steps button { flex: 1; }
+.menu-steps button.main { flex: 2; }
+
+/* Yer seçimi: manzara açık kalır, şerit altta durur. */
+.menu.arena { align-items: flex-end; background: linear-gradient(transparent 30%, rgb(12 9 7 / 0.86) 74%); }
+.arena .menu-panel { width: 100%; max-width: 980px; margin: 0 auto; }
+.menu-arenas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 30%), 1fr)); gap: 10px; }
+.menu .menu-place { position: relative; min-height: 0; padding: 0; overflow: hidden; aspect-ratio: 16 / 9; max-height: 30vh; width: 100%; }
+.menu-place img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.menu-place span { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 8px 5px; font-size: 14px; line-height: 1.15; text-align: left; background: linear-gradient(transparent, rgb(0 0 0 / 0.8)); }
+
+/* Ayarlar */
+.menu.settings { justify-content: center; background: rgb(12 9 7 / 0.84); }
+.settings .menu-panel { width: min(620px, 100%); height: 100%; justify-content: center; }
+.menu-list { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; overflow-y: auto; }
+.menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.menu-row input { width: 55%; height: 32px; accent-color: #ffc94d; touch-action: none; }
+.menu-options { display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: rgb(0 0 0 / 0.45); }
+.menu .menu-options button { min-width: 74px; min-height: clamp(34px, 10vh, 44px); padding: 0 12px; background: transparent; font-size: 15px; }
+.menu .menu-options button[aria-pressed='true'] { background: #f3ebe2; color: #1a1411; }
+
+/* İki kişilik oyun klavye ister. */
+:root.touch .menu .needs-keyboard { display: none; }
+
+/* Basık telefon ekranı. */
+@media (min-aspect-ratio: 1/1) and (max-height: 330px) {
+  .menu .menu-about { min-height: 0; font-size: 13px; line-height: 1.25; }
+  .menu-list { gap: 4px; }
+  .menu-card b { font-size: 17px; }
+  .menu-card small { display: none; }
+}
+
+/* Telefon dik: dövüşçü üstte, seçenekler altta. */
+@media (max-aspect-ratio: 1/1) {
+  :root.touch #game.menu-open { height: 100%; }
+  .menu { --gap: 10px; --tall: 50px; }
+  .menu h2 { font-size: 28px; }
+  .menu:is(.you, .rival) { align-items: flex-end; background: linear-gradient(transparent 36%, rgb(12 9 7 / 0.88) 54%); }
+  :is(.you, .rival) .menu-panel { width: 100%; height: auto; }
+  .menu-fighters { flex: none; height: 34vh; }
+  .menu:is(.home, .pause, .result) { align-items: flex-end; background: linear-gradient(rgb(12 9 7 / 0.2) 30%, rgb(12 9 7 / 0.85) 62%); }
+  :is(.home, .pause, .result) .menu-panel { width: 100%; padding: 20px 24px max(28px, env(safe-area-inset-bottom)); }
+  .menu-arenas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu .menu-place { max-height: none; }
+}

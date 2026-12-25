@@ -3,10 +3,16 @@
 | Ne | Kaynak | Lisans |
 |---|---|---|
 | Dövüşçülerin insan vücudu (temel ağ, vücut şekilleri, iskelet ağırlıkları) | MakeHuman / MPFB2 verisi, `anny` 0.6.2 Python paketinin içinden | CC0 1.0 |
-| Vuruş, blok, düşme ve çan seslerinin temeli | Kenney, "Impact Sounds": https://kenney.nl/assets/impact-sounds (`game-sound-effects` 0.2.5 npm paketinin içinden) | CC0 1.0 |
+| Dövüşçülerin cilt, göz, kaş, saç ve kıyafetlerinin temeli | MakeHuman ve topluluk paketleri (suits01, dress01, hair01), `ara3d-data` 1.4.0 npm paketinin içinden: Data Collection AB, Joel Palmius, Jonas Hauquier, Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, mindfront | CC0 1.0 |
+| Orman, sahil, göl ve avlu fotoğrafları (Autumn Hockey, The Sky Is On Fire, Winter Lake 01, Abandoned Tank Farm 02) ve gece göğü (Dikhololo Night) | Poly Haven (eski adı HDRI Haven): https://polyhaven.com, `aframe-enviropacks` 0.10.0 npm paketinin içinden | CC0 1.0 |
+| Yıldızlı Çöl ve Yanardağ Eteği'nin taş ve kum yüzeyleri (Rock 05, Sandstone Cracks) | Poly Haven (eski adı Texture Haven), aynı paketten | CC0 1.0 |
+| Vuruş, blok, düşme, buz ve çan seslerinin temeli | Kenney, "Impact Sounds": https://kenney.nl/assets/impact-sounds (`game-sound-effects` 0.2.5 npm paketinin içinden) | CC0 1.0 |
+| Başlık yazı tipi: Barlow Condensed | Jeremy Tribby: https://github.com/jpt/barlow | SIL Open Font License 1.1 |
 | Three.js | https://threejs.org | MIT |
+| Capacitor | https://capacitorjs.com | MIT |
 
-Dövüşçülerin kıyafetleri, saçları, renk dokuları ve animasyonları bu proje için yapıldı.
-Savrulma, ateş, rüzgâr ve zıplama sesleri `sound/build.py` ile bu proje için üretildi.
+Dövüşçülerin yüzleri, vücut ölçüleri, kıyafetlerinin renkleri ve parçaları, animasyonları bu proje için yapıldı.
+Yıldızlı Çöl ve Yanardağ Eteği `arena/render.py` ile, savrulma, ateş, rüzgâr, su, yıldırım ve zıplama sesleri
+`sound/build.py` ile, logo ve uygulama simgesi `logo/build.py` ile bu proje için üretildi.
 
 CC0: ticari kullanım, değiştirme ve paylaşma serbest; isim yazmak zorunlu değil.

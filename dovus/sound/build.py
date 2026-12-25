@@ -129,6 +129,60 @@ def gale():
     return mix((whistle * envelope, 0.6), (air * envelope, 0.6), (thump(0.25, 140, 60), 0.4, 0.3))
 
 
+def tide():
+    """Su toplanır, kabarıp öne devrilir (0,28. saniye)."""
+    n = 1.1
+    center = curve(n, (0, 300), (0.24, 500), (0.34, 1500), (0.7, 900), (n, 500))
+    body = noise(n, center, center * 0.8)
+    envelope = curve(n, (0, 0), (0.2, 0.3), (0.28, 0.45), (0.36, 1), (0.7, 0.55), (n, 0))
+    return mix((body * envelope, 1.0), (bubbles(n, 60, 0.6), 0.5), (thump(0.3, 150, 60), 0.4, 0.28))
+
+
+def bubbles(length, density, decay):
+    """Su sesi: incelen, çok kısa damla sesleri."""
+    t = seconds(length)
+    out = np.zeros(len(t))
+    for at in rng.uniform(0, length * 0.9, int(density * length)):
+        i, n = int(at * RATE), seconds(0.03)
+        pitch = rng.uniform(500, 1700)
+        drop = np.sin(2 * np.pi * (pitch * n + 9000 * n**2)) * np.exp(-n / 0.008)
+        drop = drop[:len(t) - i]
+        out[i:i + len(drop)] += drop * rng.uniform(0.2, 1) * np.exp(-at / decay)
+    return out
+
+
+def quake(kenney):
+    """Yumruklar kalkar, yere iner (0,37. saniye); taşlar yuvarlanır."""
+    n = 1.2
+    t = seconds(n)
+    rumble = noise(n, np.full(len(t), 260.0), np.full(len(t), 200.0)) * curve(n, (0, 0), (0.36, 0.05), (0.38, 1), (0.7, 0.4), (n, 0))
+    return mix((swing(0.3, 350, 900), 0.3, 0.05), (rumble, 0.7), (kenney("impactMining_001", 0.6), 1.0, 0.36), (thump(0.5, 200, 45), 1.0, 0.36),
+               (kenney("impactMining_003", 0.8), 0.5, 0.47), (kenney("impactMining_000", 0.9), 0.4, 0.58))
+
+
+def zap(length, density, decay):
+    """Elektrik: düzensiz aralıklarla çakan sert vızıltı."""
+    t = seconds(length)
+    buzz = np.sign(np.sin(2 * np.pi * 118 * t)) * 0.4 + noise(length, np.full(len(t), 3200.0), np.full(len(t), 2600.0))
+    gate = np.repeat(rng.random(int(length * 90) + 1) > 0.42, RATE // 90 + 1)[:len(t)]
+    return buzz * gate * np.exp(-t / decay) * 0.7 + crackle(length, density, decay) * 0.8
+
+
+def bolt():
+    """Kısa cızırtı, sonra (0,22. saniye) çakarak fırlama."""
+    return mix((zap(0.24, 90, 0.4), 0.45), (zap(0.4, 160, 0.13), 1.0, 0.21), (swing(0.3, 900, 3200), 0.6, 0.18))
+
+
+def frost():
+    """Buz toplanırken ince çınlar, 0,3. saniyede fırlar."""
+    n = 0.8
+    t = seconds(n)
+    chime = sum(np.sin(2 * np.pi * f * t) * np.exp(-np.abs(t - at) / 0.09) for f, at in ((2300, 0.08), (2950, 0.17), (3600, 0.26), (4300, 0.32)))
+    center = curve(n, (0, 2600), (0.3, 3400), (n, 1800))
+    air = noise(n, center, center * 0.4) * curve(n, (0, 0), (0.25, 0.25), (0.33, 1), (0.55, 0.3), (n, 0))
+    return mix((chime / 4, 0.7), (air, 0.7))
+
+
 def build(folder):
     kenney = lambda name, speed=1.0: record(folder, name, speed)
     out = {"swing": swing(0.14, 900, 2300), "swingHeavy": swing(0.24, 450, 1500)}
@@ -148,6 +202,12 @@ def build(folder):
                       (thump(0.25, 150, 50), 0.6), (slap(0.14, 600), 0.6), (kenney("impactSoft_medium_003", 0.8), 0.35, 0.13))
     out["bell"] = mix((kenney("impactBell_heavy_001"), 1.0))
     out["ko"] = mix((kenney("impactBell_heavy_000", 0.55), 0.9), (thump(0.9, 160, 42), 0.9), (slap(0.25, 900), 0.8), (kenney("impactBell_heavy_001", 0.7), 0.5))
+    # Yenileri sona ekle: gürültü sırayla üretilir, araya girerse eski sesler değişir.
+    out["tide"], out["quake"], out["bolt"], out["frost"] = tide(), quake(kenney), bolt(), frost()
+    out["splash"] = mix((slap(0.25, 1300), 0.9), (bubbles(0.6, 120, 0.2), 0.6), (kenney("impactSoft_heavy_001", 0.9), 0.8), (thump(0.3, 180, 60), 0.6))
+    out["zap"] = mix((slap(0.06, 3000), 0.9), (zap(0.45, 150, 0.12), 0.9), (kenney("impactPunch_heavy_002", 1.0), 0.8))
+    out["shatter"] = mix((kenney("impactGlass_heavy_001", 1.0), 1.0), (kenney("impactGlass_light_002", 1.2), 0.5, 0.05), (slap(0.08, 1800), 0.6))
+    out["click"] = mix((kenney("impactWood_light_000", 1.5), 0.6), (slap(0.03, 1700), 0.3))
     return out
 
 

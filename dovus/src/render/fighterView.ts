@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { Fighter } from '../game/fighter';
 import { BLEND_FRAMES, ClipPlayer, wrapClipTime } from './clips';
+import { ContactShadow } from './contactShadow';
 import type { FighterModel } from './models';
 import { SkeletonPose } from './skeletonPose';
 
 const HIT_FLASH = new THREE.Color(0xffd9c0);
+const FROST = new THREE.Color(0x4aa8e8);
 const BLOCK_FLASH = new THREE.Color(0x3f8fff);
 /** Donma sırasında vurulanın titremesi (metre). */
 const SHIVER = 0.03;
@@ -18,7 +20,15 @@ export class FighterView {
   readonly drawn = new THREE.Vector2();
   /** Sağ yumruğun son çizimdeki yeri. */
   readonly fist = new THREE.Vector3();
+  /** Sağ ayağın son çizimdeki yeri. */
+  readonly foot = new THREE.Vector3();
+  readonly shadow: ContactShadow;
+  /** Seçim ekranında zafer duruşunu gösterir. */
+  cheering = false;
+  /** Ayaz'ın buzu değince titreyip mavileşir; kendine gelince geçer. */
+  private chill = 0;
   private readonly hand: THREE.Object3D;
+  private readonly toe: THREE.Object3D;
   private readonly body = new THREE.Group();
   private readonly materials: THREE.MeshStandardMaterial[] = [];
   private readonly player: ClipPlayer;
@@ -30,6 +40,7 @@ export class FighterView {
   private turn: number;
   private previousTurn: number;
   private flash = 0;
+  private flashColor = HIT_FLASH;
   private shiver = 0;
   private lastHealth: number;
 
@@ -45,13 +56,24 @@ export class FighterView {
       object.receiveShadow = true;
       // Kutusu dinlenme pozuna göre hesaplanır; tekme atarken yanlışlıkla gizlenmesin.
       object.frustumCulled = false;
-      this.materials.push(object.material as THREE.MeshStandardMaterial);
+      const material = object.material as THREE.MeshStandardMaterial;
+      material.emissiveIntensity = 1;
+      this.materials.push(material);
     });
-    let hand: THREE.Object3D = model.scene;
-    model.scene.traverse((object) => {
-      if (object.name.endsWith('RightHand')) hand = object;
-    });
-    this.hand = hand;
+    const bone = (name: string): THREE.Object3D => {
+      let found: THREE.Object3D = model.scene;
+      model.scene.traverse((object) => {
+        if (object.name.endsWith(name)) found = object;
+      });
+      return found;
+    };
+    this.hand = bone('RightHand');
+    this.toe = bone('RightToeBase');
+    this.shadow = new ContactShadow([
+      { bone: bone('LeftFoot'), width: 0.5, dark: 0.55, rest: 0.1 },
+      { bone: bone('RightFoot'), width: 0.5, dark: 0.55, rest: 0.1 },
+      { bone: bone('Hips'), width: 1.7, dark: 0.75, rest: 0.1 },
+    ]);
     this.body.add(model.scene);
     this.root.add(this.body);
 
@@ -63,8 +85,14 @@ export class FighterView {
     this.previousPosition.copy(this.position);
   }
 
+  /** Buz değdi. */
+  freeze(): void {
+    this.chill = 1;
+  }
+
   /** Dövüşün her sabit adımından sonra çağrılır. `frozen`: bu adımda kimse kımıldamadı. */
-  step(f: Fighter, frozen: boolean): void {
+  step(fighter: Fighter, frozen: boolean): void {
+    const f = this.cheering ? { ...fighter, state: 'win' as const } : fighter;
     this.previousPosition.copy(this.position);
     this.position.set(f.x, f.y);
     this.previousTurn = this.turn;
@@ -75,6 +103,7 @@ export class FighterView {
       return this.player.hold();
     }
     this.shiver = 0;
+    if (f.state !== 'hit') this.chill = Math.max(0, this.chill - 0.08);
 
     const goal = f.facing === 1 ? 0 : 1;
     this.turn += THREE.MathUtils.clamp(goal - this.turn, -TURN_SPEED, TURN_SPEED);
@@ -83,8 +112,7 @@ export class FighterView {
 
     if (f.health < this.lastHealth) {
       this.flash = 1;
-      const color = f.state === 'block' ? BLOCK_FLASH : HIT_FLASH;
-      for (const material of this.materials) material.emissive.copy(color);
+      this.flashColor = f.state === 'block' ? BLOCK_FLASH : HIT_FLASH;
     }
     this.lastHealth = f.health;
   }
@@ -105,7 +133,15 @@ export class FighterView {
     const blend = THREE.MathUtils.smoothstep(age + alpha, 0, BLEND_FRAMES[clip]);
     this.pose.apply(clip, frame, blend);
     this.hand.getWorldPosition(this.fist);
+    this.toe.getWorldPosition(this.foot);
 
-    for (const material of this.materials) material.emissiveIntensity = this.flash * 0.22;
+    this.shadow.draw();
+
+    for (const { emissive } of this.materials) {
+      emissive.copy(this.flashColor).multiplyScalar(this.flash * 0.12);
+      emissive.r += FROST.r * this.chill * 0.2;
+      emissive.g += FROST.g * this.chill * 0.2;
+      emissive.b += FROST.b * this.chill * 0.2;
+    }
   }
 }

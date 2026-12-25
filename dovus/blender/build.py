@@ -1,4 +1,4 @@
-"""Dövüşçüleri üretir: python build.py <mpfb2 veri klasörü> <çıktı> <ara dosyalar> [ad...]"""
+"""Dövüşçüleri üretir: python build.py <mpfb2 verisi> <ara3d verisi> <çıktı> <ara dosyalar> [ad...]"""
 import os
 import sys
 
@@ -6,14 +6,15 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fighters import ALL, HAIR, SKIN  # noqa: E402
-from geometry import Noise  # noqa: E402
+from fighters import EYE, SKIN  # noqa: E402
 from makehuman import HumanData  # noqa: E402
 from rig import armature, bake, export  # noqa: E402
-from texture import fill_gaps, normal_map, occlusion, rasterize  # noqa: E402
+from roster import ALL  # noqa: E402
+from texture import fill_gaps, normal_map, occlusion, rasterize, turned  # noqa: E402
+from wardrobe import Wardrobe, sample  # noqa: E402
 
-PAINT_SIZE, FINAL_SIZE = 2048, 1024
-MASKS = ("lips", "ears", "face", "fingernails", "toenails")
+COLOR_SIZE, DETAIL_SIZE = 2048, 1024
+HAIR_SIZE = 1024
 
 
 def join(objects):
@@ -48,6 +49,12 @@ def arrays(mesh):
     return points.reshape(-1, 3), normals.reshape(-1, 3), verts.reshape(-1, 3), region_of[regions], uv
 
 
+def in_mouth(uv):
+    """Ağzın içi ve dil görünmez; dokuda az yer kaplasın."""
+    x, y = uv
+    return (x < 0.16 and 0.52 < y < 0.66) or (0.72 < x < 0.95 and y < 0.14) or (0.24 < x < 0.46 and 0.12 < y < 0.38)
+
+
 def unwrap(obj, fighter):
     """Bütün parçaları tek dokuya yerleştirir; yüze daha çok yer ayırır."""
     mesh = obj.data
@@ -58,6 +65,10 @@ def unwrap(obj, fighter):
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
     bpy.ops.object.mode_set(mode="OBJECT")
+
+    source = np.empty(len(mesh.loops) * 2)
+    mesh.uv_layers["SourceUV"].uv.foreach_get("vector", source)
+    source = source.reshape(-1, 2)
 
     # Ada bul: UV'si aynı olan komşu köşeler aynı adadadır.
     uv = np.empty(len(mesh.loops) * 2)
@@ -87,8 +98,13 @@ def unwrap(obj, fighter):
         loops = [l for p in polys for l in p.loop_indices]
         z = np.mean([p.center.z for p in polys])
         scale = 1.0
-        if z > chin and mesh.materials[polys[0].material_index].name == f"region{SKIN}":
-            scale = 2.1
+        region = mesh.materials[polys[0].material_index].name
+        if z > chin and region == f"region{SKIN}":
+            scale = 2.4
+        elif region == f"region{EYE}":
+            scale = 3.0
+        if region == f"region{SKIN}" and in_mouth(source[loops].mean(0)):
+            scale = 0.3
         uv[loops] = uv[loops].mean(0) + (uv[loops] - uv[loops].mean(0)) * scale
     mesh.uv_layers.active.uv.foreach_set("vector", uv.ravel())
     bpy.ops.object.mode_set(mode="EDIT")
@@ -132,63 +148,95 @@ def save_image(name, pixels, path, color):
     return image
 
 
-def shrink(image):
-    k = PAINT_SIZE // FINAL_SIZE
-    return image.reshape(FINAL_SIZE, k, FINAL_SIZE, k, -1).mean(axis=(1, 3))
+def shrink(image, size):
+    k = image.shape[0] // size
+    return image.reshape(size, k, size, k, -1).mean(axis=(1, 3)) if k > 1 else image
 
 
-def paint(obj, fighter, human, folder):
+def paint(obj, fighter, folder):
+    """Fotoğrafları yeni yerleşime taşır; gölge, kırışık ve boya ekler."""
     points, normals, triangles, regions, uv = arrays(obj.data)
     shade = occlusion(points, normals, triangles)
     curve = curvature(points, normals, triangles)
-    values = np.concatenate([points[triangles], normals[triangles], uv("SourceUV"),
+    source, target = uv("SourceUV"), uv("UVMap")
+    values = np.concatenate([points[triangles], normals[triangles], source,
                              shade[triangles][..., None], curve[triangles][..., None]], axis=2)
-    texels, owner = rasterize(uv("UVMap"), values, PAINT_SIZE)
+    size = COLOR_SIZE
+    texels, owner = rasterize(target, values, size)
     mask = owner >= 0
-    position = texels[..., 0:3]
-
-    sampled = {}
-    for name in MASKS:
-        image = bpy.data.images.load(os.path.join(human.root, "textures", f"mpfb_{name}.jpg"))
-        image.colorspace_settings.name = "Non-Color"
-        w, h = image.size
-        data = np.empty(w * h * 4, dtype=np.float32)
-        image.pixels.foreach_get(data)
-        sampled[name] = data.reshape(h, w, 4)[..., 0]
-
-    color = np.zeros((PAINT_SIZE, PAINT_SIZE, 3), dtype=np.float32)
-    rough = np.full((PAINT_SIZE, PAINT_SIZE), 0.8, dtype=np.float32)
-    height = np.zeros((PAINT_SIZE, PAINT_SIZE), dtype=np.float32)
+    color = np.zeros((size, size, 3), dtype=np.float32)
+    rough = np.full((size, size), 0.8, dtype=np.float32)
+    height = np.zeros((size, size), dtype=np.float32)
+    bend = np.zeros((size, size, 2), dtype=np.float32)
     region_map = np.where(mask, regions[owner], -1)
+    images = fighter.wardrobe
     for region in np.unique(regions):
         here = region_map == region
         if not here.any():
             continue
         t = texels[here].astype(float)
-        source = np.clip((t[:, 6:8] * 2048).astype(int), 0, 2047)
-        masks = {n: s[source[:, 1], source[:, 0]] for n, s in sampled.items()}
-        c, r, h = fighter.paint(region, t[:, 0:3], t[:, 3:6], masks)
+        p, n, st = t[:, 0:3], t[:, 3:6], t[:, 6:8]
         cavity = np.clip(t[:, 9], -0.35, 0.35)
-        light = (0.42 + 0.58 * np.clip(t[:, 8], 0, 1)) * (1 + (0.55 if region == SKIN else 0.35) * cavity)
+        light = 0.45 + 0.55 * np.clip(t[:, 8], 0, 1)
+        if region == SKIN:
+            c, r, h = fighter.paint_skin(p, n, sample(images.image(fighter.skin_photo), st)[:, :3])
+            light = light * (1 + 0.45 * cavity)
+        elif region == EYE:
+            c = sample(images.image(fighter.eye_photo), st)[:, :3]
+            r, h = np.full(len(p), 0.08), np.zeros(len(p))
+            # Göz kapağının gölgesi.
+            light = 0.62 + 0.38 * light
+        else:
+            layer = fighter.layers[region]
+            photo = np.full((len(p), 3), 0.85) if layer.photo == "flat" else sample(images.image(layer.photo), st)[:, :3]
+            c, r, h = fighter.paint_cloth(layer, p, st, photo)
+            light = light * (1 + 0.30 * cavity)
+            if layer.normal:
+                slope = (sample(images.image(layer.normal), st)[:, :2] * 2 - 1) * layer.crush
+                bend[here] = turned(slope, source, target, owner[here])
         color[here], rough[here], height[here] = c * light[:, None], r, h
-    normal = normal_map(height, position, mask)
-
+    normal = normal_map(height, texels[..., 0:3], mask) * 2 - 1
+    normal[..., :2] += bend * np.maximum(normal[..., 2:], 0.3)
+    normal /= np.linalg.norm(normal, axis=2, keepdims=True)
     pack = np.stack([np.ones_like(rough), rough, np.zeros_like(rough)], axis=2)
-    images = {}
-    for name, data, is_color in (("color", color, True), ("normal", normal, False), ("rough", pack, False)):
-        data = shrink(fill_gaps(data.astype(np.float32), mask))
-        images[name] = save_image(f"{fighter.name}_{name}", data, os.path.join(folder, f"{fighter.name}_{name}.png"), is_color)
-    return images
+    made = {}
+    for name, data, is_color, final in (("color", color, True, COLOR_SIZE), ("normal", normal * 0.5 + 0.5, False, DETAIL_SIZE),
+                                        ("rough", pack, False, DETAIL_SIZE // 2)):
+        data = shrink(fill_gaps(data.astype(np.float32), mask), final)
+        made[name] = save_image(f"{fighter.name}_{name}", data, os.path.join(folder, f"{fighter.name}_{name}.png"), is_color)
+    return made
 
 
-def hair_image(fighter, folder):
-    """Saç tutamları için küçük, tekrarlanan çizgili doku."""
-    size = 128
-    y, x = np.mgrid[0:size, 0:size] / size
-    noise = Noise(4)
-    streak = noise(np.stack([x * 1.0, y * 0.06, np.zeros_like(x)], axis=-1), 60, 2)
-    pixels = fighter.hair_color * (1.15 + 0.75 * streak + 0.5 * y)[..., None]
-    return save_image(f"{fighter.name}_hair", pixels, os.path.join(folder, f"{fighter.name}_hair.png"), True)
+def strand_atlas(fighter, pieces, folder):
+    """Saç, kaş ve kirpik fotoğraflarını saydamlığıyla tek görüntüde toplar."""
+    size = HAIR_SIZE
+    atlas = np.zeros((size, size * 3 // 2, 4), dtype=np.float32)
+    slots = [(0, 0, size, size), (size, 0, size // 2, size // 2), (size, size // 2, size // 2, size // 2)]
+    for (piece, photo, dye), (x0, y0, w, h) in zip(pieces, slots):
+        loops = [loop[piece.uv] for f in piece.bm.faces for loop in f.loops]
+        uv = np.array([l.uv for l in loops])
+        low, high = np.maximum(uv.min(0) - 0.004, 0), np.minimum(uv.max(0) + 0.004, 1)
+        y, x = np.mgrid[0:h, 0:w]
+        st = low + (np.stack([x, y], axis=-1).reshape(-1, 2) + 0.5) / [w, h] * (high - low)
+        texels = sample(fighter.wardrobe.image(photo), st, smooth=2 * max((high - low) * 1024 / [w, h]))
+        texels[:, :3] = dye(texels[:, :3])
+        texels = texels.reshape(h, w, 4)
+        # Saydam yerler saç rengini alsın; kenarda açık çizgi kalmasın.
+        solid = texels[..., 3] > 0.35
+        texels[..., :3] = fill_gaps(texels[..., :3] * solid[..., None], solid, 24)
+        empty = texels[..., :3].sum(2) == 0
+        texels[empty, :3] = texels[solid][:, :3].mean(0) if solid.any() else 0
+        atlas[y0:y0 + h, x0:x0 + w] = texels
+        placed = (uv - low) / (high - low) * [w, h] + [x0, y0]
+        for l, (a, b) in zip(loops, placed):
+            l.uv = (a / atlas.shape[1], b / size)
+    image = bpy.data.images.new(f"{fighter.name}_hair", atlas.shape[1], size, alpha=True)
+    image.colorspace_settings.name = "sRGB"
+    image.pixels.foreach_set(np.clip(atlas, 0, 1).ravel())
+    image.filepath_raw = os.path.join(folder, f"{fighter.name}_hair.png")
+    image.file_format = "PNG"
+    image.save()
+    return image
 
 
 def material(name, images=None, hair=None):
@@ -204,8 +252,10 @@ def material(name, images=None, hair=None):
         return node
 
     if hair:
-        links.new(texture(hair).outputs["Color"], shader.inputs["Base Color"])
-        shader.inputs["Roughness"].default_value = 0.55
+        photo = texture(hair)
+        links.new(photo.outputs["Color"], shader.inputs["Base Color"])
+        links.new(photo.outputs["Alpha"], shader.inputs["Alpha"])
+        shader.inputs["Roughness"].default_value = 0.5
         return m
     links.new(texture(images["color"]).outputs["Color"], shader.inputs["Base Color"])
     split = nodes.new("ShaderNodeSeparateColor")
@@ -217,36 +267,34 @@ def material(name, images=None, hair=None):
     return m
 
 
-def build_model(fighter, human, folder):
-    objects, hair = [], []
-    for i, (piece, budget) in enumerate(fighter.pieces()):
-        region = piece.region
-        (hair if region == HAIR else objects).append(piece.to_object(f"{fighter.name}_{i}", budget))
-    body = join(objects)
+def build_model(fighter, folder):
+    body = join([p.to_object(f"{fighter.name}_{i}", budget) for i, (p, budget) in enumerate(fighter.pieces())])
     unwrap(body, fighter)
-    images = paint(body, fighter, human, folder)
-    for obj, mat in ((body, material(f"{fighter.name}_body", images)),
-                     (join(hair), material(f"{fighter.name}_hair", hair=hair_image(fighter, folder)))):
+    images = paint(body, fighter, folder)
+    strands = fighter.strand_pieces()
+    atlas = strand_atlas(fighter, strands, folder)
+    hair = join([p.to_object(f"{fighter.name}_hair{i}", budget) for i, ((p, _, _), budget) in enumerate(zip(strands, fighter.strand_budget))])
+    for obj, mat in ((body, material(f"{fighter.name}_body", images)), (hair, material(f"{fighter.name}_hair", hair=atlas))):
         obj.data.materials.clear()
         obj.data.polygons.foreach_set("material_index", np.zeros(len(obj.data.polygons), int))
         obj.data.materials.append(mat)
         obj.data.uv_layers.remove(obj.data.uv_layers["SourceUV"])
-    print(fighter.name, "üçgen:", [sum(len(p.vertices) - 2 for p in o.data.polygons) for o in (body, hair[0])])
-    body.name, hair[0].name = "Body", "Hair"
-    return body, hair[0]
+    print(fighter.name, "üçgen:", [sum(len(p.vertices) - 2 for p in o.data.polygons) for o in (body, hair)])
+    body.name, hair.name = "Body", "Hair"
+    return body, hair
 
 
 def main():
-    data, out, work, *names = sys.argv[1:]
-    human = HumanData(data)
+    data, photos, out, work, *names = sys.argv[1:]
+    human, wardrobe = HumanData(data), Wardrobe(photos)
     os.makedirs(out, exist_ok=True)
     os.makedirs(work, exist_ok=True)
     for kind in ALL:
         if names and kind.name not in names:
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        fighter = kind(human)
-        meshes = build_model(fighter, human, work)
+        fighter = kind(human, wardrobe)
+        meshes = build_model(fighter, work)
         rig = armature(fighter, meshes)
         info = bake(fighter, rig)
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(work, f"{fighter.name}.blend"))

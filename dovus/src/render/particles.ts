@@ -23,6 +23,8 @@ export interface Burst {
   /** Hızın saniyede ne kadar söndüğü. */
   drag?: number;
   alpha?: number;
+  /** 0: ışık gibi arkasını aydınlatır, 1: toz gibi arkasını örter. */
+  solid?: number;
   /** Doğdukları yerin dağınıklığı (metre). */
   scatter?: number;
 }
@@ -40,6 +42,7 @@ interface Particle {
   gravity: number;
   drag: number;
   alpha: number;
+  solid: number;
   color: THREE.Color;
 }
 
@@ -48,7 +51,7 @@ export class Particles {
   readonly mesh: THREE.Mesh;
   private readonly alive: Particle[] = [];
   private readonly geometry = new THREE.InstancedBufferGeometry();
-  private readonly center = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+  private readonly center = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
   private readonly axis = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
   private readonly tint = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
 
@@ -64,29 +67,37 @@ export class Particles {
     const material = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      // `axis.xy` parçacığın uzandığı yön ve boyu, `axis.z` kalınlığıdır.
+      // Renk saydamlıkla baştan çarpılır; `solid` arkadakinin ne kadar örtüleceğini belirler.
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      // `axis.xy` parçacığın uzandığı yön ve boyu, `axis.z` kalınlığı, `center.w` örtücülüğüdür.
       vertexShader: `
-        attribute vec3 center;
+        attribute vec4 center;
         attribute vec3 axis;
         attribute vec4 tint;
         varying vec2 vCorner;
         varying vec4 vTint;
+        varying float vSolid;
         void main() {
           vCorner = position.xy;
           vTint = tint;
+          vSolid = center.w;
           vec2 side = normalize(vec2(-axis.y, axis.x)) * axis.z;
-          vec4 p = modelViewMatrix * vec4(center, 1.0);
+          vec4 p = modelViewMatrix * vec4(center.xyz, 1.0);
           p.xy += axis.xy * position.x + side * position.y;
           gl_Position = projectionMatrix * p;
         }`,
       fragmentShader: `
         varying vec2 vCorner;
         varying vec4 vTint;
+        varying float vSolid;
         void main() {
           float glow = max(0.0, 1.0 - length(vCorner));
-          gl_FragColor = vec4(vTint.rgb * (1.0 + glow), vTint.a * glow * sqrt(glow));
+          float strength = vTint.a * glow * sqrt(glow);
+          gl_FragColor = vec4(vTint.rgb * (1.0 + glow * (1.0 - vSolid)), 1.0);
           #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb * strength, strength * vSolid);
         }`,
     });
     this.mesh = new THREE.Mesh(this.geometry, material);
@@ -95,7 +106,7 @@ export class Particles {
   }
 
   emit(burst: Burst): void {
-    const { angle = 0, spread = Math.PI, stretch = 0, gravity = 0, drag = 0, alpha = 1, scatter = 0 } = burst;
+    const { angle = 0, spread = Math.PI, stretch = 0, gravity = 0, drag = 0, alpha = 1, solid = 0.3, scatter = 0 } = burst;
     for (let i = 0; i < burst.count && this.alive.length < MAX; i++) {
       const direction = angle + (Math.random() * 2 - 1) * spread;
       const speed = burst.speed * (0.5 + Math.random() * 0.5);
@@ -112,6 +123,7 @@ export class Particles {
         gravity,
         drag,
         alpha,
+        solid,
         color: new THREE.Color(burst.colors[Math.floor(Math.random() * burst.colors.length)]),
       });
     }
@@ -132,7 +144,7 @@ export class Particles {
       const size = p.size * (p.stretch ? left : 0.6 + 0.4 * left);
       const speed = Math.hypot(p.vx, p.vy) || 1;
       const reach = size + p.stretch * speed;
-      this.center.setXYZ(kept, p.x, p.y, p.z);
+      this.center.setXYZW(kept, p.x, p.y, p.z, p.solid);
       this.axis.setXYZ(kept, (p.vx / speed) * reach || size, (p.vy / speed) * reach, size);
       this.tint.setXYZW(kept, p.color.r, p.color.g, p.color.b, p.alpha * Math.min(1, left * 2));
       this.alive[kept++] = p;

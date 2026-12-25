@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- logo/build.py üretir. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F2571E" android:pathData="M55.57 24.04 L67.50 30.62 L79.16 37.66 L68.18 42.92 L60.58 51.07 L59.84 39.54Z" />
+    <path android:fillColor="#000000" android:fillAlpha=".22" android:pathData="M79.16 37.66 L68.18 42.92 L60.58 51.07 L59.84 39.54 L67.88 37.45Z" />
+    <path android:fillColor="#FFC928" android:pathData="M80.73 40.38 L81.00 54.00 L80.73 67.62 L70.69 60.74 L59.82 58.23 L69.45 51.83Z" />
+    <path android:fillColor="#000000" android:fillAlpha=".22" android:pathData="M80.73 67.62 L70.69 60.74 L59.82 58.23 L69.45 51.83 L75.27 57.75Z" />
+    <path android:fillColor="#A8703A" android:pathData="M79.16 70.34 L67.50 77.38 L55.57 83.96 L56.51 71.82 L53.25 61.16 L63.60 66.29Z" />
+    <path android:fillColor="#000000" android:fillAlpha=".22" android:pathData="M55.57 83.96 L56.51 71.82 L53.25 61.16 L63.60 66.29 L61.39 74.30Z" />
+    <path android:fillColor="#22B79C" android:pathData="M52.43 83.96 L40.50 77.38 L28.84 70.34 L39.82 65.08 L47.42 56.93 L48.16 68.46Z" />
+    <path android:fillColor="#000000" android:fillAlpha=".22" android:pathData="M28.84 70.34 L39.82 65.08 L47.42 56.93 L48.16 68.46 L40.12 70.55Z" />
+    <path android:fillColor="#2A7BE0" android:pathData="M27.27 67.62 L27.00 54.00 L27.27 40.38 L37.31 47.26 L48.18 49.77 L38.55 56.17Z" />
+    <path android:fillColor="#000000" android:fillAlpha=".22" android:pathData="M27.27 40.38 L37.31 47.26 L48.18 49.77 L38.55 56.17 L32.73 50.25Z" />
+    <path android:fillColor="#CFEBFA" android:pathData="M28.84 37.66 L40.50 30.62 L52.43 24.04 L51.49 36.18 L54.75 46.84 L44.40 41.71Z" />
+    <path android:fillColor="#000000" android:fillAlpha=".22" android:pathData="M52.43 24.04 L51.49 36.18 L54.75 46.84 L44.40 41.71 L46.61 33.70Z" />
+</vector>

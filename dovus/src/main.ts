@@ -5,82 +5,181 @@ import { FixedClock } from './game/clock';
 import { SPECIAL } from './game/config';
 import { stepFight } from './game/fight';
 import { combine, NO_INPUT, type InputSource } from './game/input';
-import { createMatch, resetMatch, stepMatch } from './game/match';
+import { createMatch, matchWinner, resetMatch, stepMatch } from './game/match';
 import { KeyboardInput, PLAYER_1_KEYS, PLAYER_2_KEYS } from './input/keyboard';
-import { loadModel } from './render/models';
-import { FpsMeter, QualityControl } from './render/quality';
-import { Stage } from './render/stage';
-import { Hud, type Rival } from './ui/hud';
+import { FpsMeter, QUALITY_LEVELS, QualityControl } from './render/quality';
+import { Stage, type Focus } from './render/stage';
+import { nameOf } from './ui/announce';
+import { Hud } from './ui/hud';
+import { Menu, type Screen } from './ui/menu';
+import { DEFAULTS, LEVELS, loadSettings, saveSettings, type Rival } from './ui/settings';
 import { TouchControls } from './ui/touchControls';
 
-async function start(): Promise<void> {
-  const models = await Promise.all([loadModel('kor'), loadModel('poyraz')]);
-  const match = createMatch();
-  const { fight } = match;
-  const container = document.getElementById('game')!;
-  const stage = new Stage(container, fight, models);
-  const clock = new FixedClock();
-  const quality = new QualityControl();
-  const sounds = new SoundPlayer();
-  // Oyun sesleri beklemez; ses yüklenemezse sessiz oynanır.
-  sounds.load().catch((error: unknown) => console.warn('Sesler yüklenemedi', error));
-  const fps = new FpsMeter();
-  const touch = new TouchControls(document.body);
-  const keyboard2 = new KeyboardInput(window, PLAYER_2_KEYS);
-  const players: [InputSource, InputSource] = [
-    combine(new KeyboardInput(window, PLAYER_1_KEYS), touch.input),
-    keyboard2,
-  ];
+const FOCUS: Record<Screen, Focus | null> = {
+  home: 'home', you: 'left', rival: 'right', arena: 'place', result: 'fight', fight: 'fight',
+  // Kamera olduğu yerde kalır.
+  pause: null, settings: null,
+};
 
-  // Zorluk seçilene kadar dövüşçüler yerinde bekler.
-  let playing = false;
-  const hud = new Hud(container, (rival: Rival) => {
-    players[1] = rival === 'human' ? keyboard2 : new AiInput(fight, 1, rival);
-    resetMatch(match);
-    playing = true;
-  });
+const message = document.getElementById('message')!;
+const container = document.getElementById('game')!;
 
-  function restart(): void {
-    if (!playing) return;
-    playing = false;
-    touch.input.clear();
-    resetMatch(match);
-    hud.openMenu();
+const settings = loadSettings({ ...DEFAULTS, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches });
+const match = createMatch(settings.pair);
+const { fight } = match;
+const stage = new Stage(container, fight);
+const clock = new FixedClock();
+const quality = new QualityControl();
+const fps = new FpsMeter();
+const sounds = new SoundPlayer();
+// Oyun sesleri beklemez; ses yüklenemezse sessiz oynanır.
+sounds.load().catch((error: unknown) => console.warn('Sesler yüklenemedi', error));
+
+const touch = new TouchControls(document.body);
+const keyboard2 = new KeyboardInput(window, PLAYER_2_KEYS);
+const player1 = combine(new KeyboardInput(window, PLAYER_1_KEYS), touch.input);
+let player2: InputSource = keyboard2;
+let rival: Rival = settings.level;
+/** Duraklatılınca, ayarlara girilse de, dövüş olduğu yerde bekler. */
+let paused = false;
+
+const hud = new Hud(container);
+const menu = new Menu(container, settings, {
+  onScreen(screen) {
+    if (screen === 'pause') paused = true;
+    else if (screen !== 'settings') paused = false;
+    // Maçtan çıkılınca dövüşçüler başlangıç yerine döner.
+    if (screen === 'home' || screen === 'you') resetMatch(match, settings.pair);
+    stage.focus = FOCUS[screen] ?? stage.focus;
+    stage.cheer(screen === 'you' ? 0 : screen === 'rival' ? 1 : null);
+  },
+  onChange() {
+    saveSettings(settings);
+    applySettings();
+    if (!paused && match.characters !== settings.pair) resetMatch(match, settings.pair);
+    show().catch(failed);
+  },
+  onStart(chosen) {
+    rival = chosen;
+    begin();
+  },
+  onRestart: begin,
+  onResume() {
+    menu.show('fight');
+    clearInputs();
+  },
+});
+
+function applySettings(): void {
+  sounds.volume = settings.volume;
+  stage.shake.enabled = settings.shake;
+  stage.boxes.root.visible = settings.boxes;
+  if (!settings.fps) hud.showFps(null);
+  stage.setQuality(settings.picture === 'light' ? QUALITY_LEVELS.length - 1 : quality.level);
+}
+
+/** Seçilen yeri ve dövüşçüleri sahneye getirir. */
+async function show(): Promise<void> {
+  await Promise.all([stage.setArena(settings.arena), stage.setFighter(0, settings.pair[0]), stage.setFighter(1, settings.pair[1])]);
+}
+
+function failed(error: unknown): void {
+  console.error(error);
+  message.textContent = 'Yüklenemedi. İnternetini kontrol edip tekrar dene.';
+  setTimeout(() => (message.textContent = ''), 4000);
+}
+
+function begin(): void {
+  const loading = setTimeout(() => (message.textContent = 'Yükleniyor…'), 150);
+  show()
+    .then(() => {
+      clearTimeout(loading);
+      message.textContent = '';
+      resetMatch(match, settings.pair);
+      player2 = rival === 'human' ? keyboard2 : new AiInput(fight, 1, rival);
+      hud.begin(match, LEVELS.find(([id]) => id === rival)?.[1] ?? '');
+      menu.show('fight');
+      clearInputs();
+    })
+    .catch((error: unknown) => {
+      clearTimeout(loading);
+      failed(error);
+    });
+}
+
+/** Menüde basılan tuş dövüşe vuruş olarak geçmesin. */
+function clearInputs(): void {
+  touch.input.clear();
+  player1.read();
+  keyboard2.read();
+}
+
+function pause(): void {
+  if (menu.screen === 'fight') menu.show('pause');
+}
+
+/** Geri tuşu. Ana menüdeyken false döner; uygulama kapanabilir. */
+function goBack(): boolean {
+  if (menu.screen !== 'fight') return menu.goBack();
+  pause();
+  return true;
+}
+
+document.getElementById('pause')!.addEventListener('click', pause);
+window.addEventListener('keydown', (event) => {
+  if (event.code !== 'Escape' || event.repeat) return;
+  event.preventDefault();
+  goBack();
+});
+// Telefon çalınca veya başka uygulamaya geçince maç beklesin.
+document.addEventListener('visibilitychange', () => document.hidden && pause());
+container.addEventListener('click', (event) => {
+  if ((event.target as Element).closest('button')) sounds.play({ sound: 'click', volume: 0.4, pan: 0 });
+});
+// Android uygulamasında telefonun geri tuşu.
+if ('Capacitor' in window) import('./android').then(({ onBackButton }) => onBackButton(goBack)).catch(console.warn);
+
+let last = performance.now();
+function frame(now: number): void {
+  const seconds = Math.max(0, now - last) / 1000;
+  last = now;
+  const steps = clock.advance(seconds);
+  const inMatch = menu.screen === 'fight' || menu.screen === 'result';
+  for (let i = 0; i < steps && !paused; i++) {
+    const inputs = [player1.read(), player2.read()] as const;
+    if (inMatch) stepMatch(match, menu.screen === 'fight' ? inputs : [NO_INPUT, NO_INPUT]);
+    else stepFight(fight, [NO_INPUT, NO_INPUT]);
+    stage.step();
+    if (!inMatch) continue;
+    hud.step(match);
+    for (const cue of cuesFor(match)) sounds.play(cue);
   }
-  document.getElementById('restart')!.addEventListener('click', restart);
-  document.getElementById('boxes')!.addEventListener('click', () => stage.boxes.toggle());
-  window.addEventListener('keydown', (event) => {
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === 'KeyH') stage.boxes.toggle();
-    if (event.code === 'KeyR') restart();
-  });
+  stage.draw(paused ? 1 : clock.alpha, paused ? 0 : seconds);
+  hud.update(match, menu.screen !== 'fight');
+  touch.showCharge(1 - fight.fighters[0].specialWait / SPECIAL.cooldown);
+  if (match.phase === 'matchEnd' && menu.screen === 'fight') showResult();
 
-  let last = performance.now();
-  function frame(now: number): void {
-    const seconds = Math.max(0, now - last) / 1000;
-    last = now;
-    for (let steps = clock.advance(seconds); steps > 0; steps--) {
-      const inputs = [players[0].read(), players[1].read()] as const;
-      if (playing) stepMatch(match, inputs);
-      else stepFight(fight, [NO_INPUT, NO_INPUT]);
-      stage.step();
-      hud.step(match);
-      if (playing) for (const cue of cuesFor(match)) sounds.play(cue);
-    }
-    stage.draw(clock.alpha, seconds);
-    hud.update(match);
-    touch.showCharge(1 - fight.fighters[0].specialWait / SPECIAL.cooldown);
-    const measured = fps.add(seconds);
-    if (measured !== null) hud.showFps(measured);
-    if (quality.add(seconds)) stage.setQuality(quality.level);
-    requestAnimationFrame(frame);
-  }
+  const measured = fps.add(seconds);
+  if (measured !== null && settings.fps) hud.showFps(measured);
+  if (quality.add(seconds) && settings.picture === 'auto') stage.setQuality(quality.level);
   requestAnimationFrame(frame);
 }
 
-const message = document.getElementById('message')!;
-start()
-  .then(() => (message.textContent = ''))
+function showResult(): void {
+  const winner = matchWinner(match) ?? 0;
+  const score = `${match.wins[winner]}-${match.wins[1 - winner]}`;
+  const name = nameOf(match, winner);
+  const title = rival === 'human' ? `${name} kazandı!` : winner === 0 ? 'Kazandın!' : 'Kaybettin';
+  menu.showResult(title, `${name} maçı ${score} aldı.`);
+}
+
+applySettings();
+show()
+  .then(() => {
+    message.textContent = '';
+    menu.show('home');
+    requestAnimationFrame(frame);
+  })
   .catch((error: unknown) => {
     console.error(error);
     message.textContent = 'Oyun yüklenemedi. Sayfayı yenileyip tekrar dene.';

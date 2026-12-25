@@ -8,12 +8,18 @@
     "build": "tsc && vite build",
     "phone": "npm run build && vite preview --host",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "android": "npm run build && cap sync android"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "typescript": "^7.1.2",

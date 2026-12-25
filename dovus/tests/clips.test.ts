@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ATTACKS, FIGHTER } from '../src/game/config';
+import { ATTACKS, CHARACTER_IDS, CHARACTERS, FIGHTER } from '../src/game/config';
 import { createFighter } from '../src/game/fighter';
 import { attackClipTime, BLEND_FRAMES, clipFor, ClipPlayer, wrapClipTime, type ClipName, type ClipTable } from '../src/render/clips';
 import { fightAt, run } from './helpers';
 
-const models = ['kor', 'poyraz'];
+const models = CHARACTER_IDS;
 const names = Object.keys(BLEND_FRAMES) as ClipName[];
 const file = (name: string) => readFileSync(new URL(`../public/models/${name}`, import.meta.url));
 const table = (model: string) => JSON.parse(file(`${model}.json`).toString()) as ClipTable;
@@ -43,8 +43,8 @@ describe.each(models)('%s modeli', (model) => {
     expect(player.clip).toBe('idle');
   });
 
-  it.each(['hook', 'finisher', model === 'kor' ? 'ember' : 'gale'] as const)('%s vururken uzanmış olur', (id) => {
-    const f = { ...createFighter(model === 'kor' ? 'kor' : 'poyraz', 0, 1), state: 'attack' as const, attack: id };
+  it.each(['hook', 'finisher', CHARACTERS[model].special] as const)('%s vururken uzanmış olur', (id) => {
+    const f = { ...createFighter(model, 0, 1), state: 'attack' as const, attack: id };
     const info = table(model)[clipFor(f)];
     const at = (stateFrame: number) => attackClipTime({ ...f, stateFrame }, info);
     const { startup, active, recovery } = ATTACKS[id];

@@ -1,48 +1,134 @@
 import * as THREE from 'three';
-import { ARENA } from '../game/config';
 
-/** Basit bir dövüş alanı: zemin, sınır çizgileri ve arkada sütunlar. */
-export function createArena(): THREE.Group {
-  const arena = new THREE.Group();
-  const edge = ARENA.halfWidth + 0.4;
+export const ARENA_IDS = ['orman', 'sahil', 'gol', 'avlu', 'gece', 'yanardag'] as const;
+export type ArenaId = (typeof ARENA_IDS)[number];
 
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 40).rotateX(-Math.PI / 2),
-    new THREE.MeshLambertMaterial({ color: 0x2b2440 }),
-  );
-  ground.position.y = -0.2;
+/** `arena/build.py` yazar. Açılar derece, uzaklıklar metredir. */
+interface ArenaInfo {
+  /** Görüntünün bakış yönünün iki yanına, yukarısına ve aşağısına ne kadar uzandığı. */
+  side: number;
+  up: number;
+  down: number;
+  /** Zeminin bitip arkadaki görüntünün dikildiği uzaklık. */
+  wall: number;
+  /** Güneşe giden yön, rengi ve gücü. */
+  sun: [number, number, number];
+  sunColor: [number, number, number];
+  sunPower: number;
+  /** Gölgenin koyuluğu, 0 ile 1 arası. */
+  shadow: number;
+  envSize: [number, number];
+  /** Işık küresi: RGBE pikselleri, base64. */
+  env: string;
+}
 
-  const platform = new THREE.Mesh(
-    new THREE.BoxGeometry(edge * 2, 0.2, 3.4),
-    new THREE.MeshLambertMaterial({ color: 0x5b4f78 }),
-  );
-  platform.position.y = -0.1;
-  platform.receiveShadow = true;
+export interface ArenaLook {
+  root: THREE.Group;
+  /** Dövüşçüleri her yönden aydınlatan ışık küresi. */
+  light: THREE.DataTexture;
+  info: ArenaInfo;
+}
 
-  // Zemindeki çizgiler yürürken hareketi belli eder.
-  const lineMaterial = new THREE.MeshBasicMaterial({ color: 0x75679a });
-  for (let x = -ARENA.halfWidth; x <= ARENA.halfWidth; x++) {
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 3.4).rotateX(-Math.PI / 2), lineMaterial);
-    line.position.set(x, 0.002, 0);
-    arena.add(line);
+/** Fotoğrafın çekildiği yer: kameranın dövüşteki olağan konumu. */
+const EYE = new THREE.Vector3(0, 1.6, 5);
+/** Bu açıdan sonrası, 90 dereceyi doldursun diye genişletilir; yalnızca geriden bakınca görünür. */
+const TRUE_SIDE = 52;
+const COLUMNS = 64;
+const GROUND_ROWS = 30;
+const WALL_ROWS = 10;
+
+const radians = THREE.MathUtils.degToRad;
+
+/**
+ * Fotoğrafı düz zemine ve arkadaki kavisli duvara yansıtır. Kamera fotoğrafın çekildiği
+ * yerdeyken görüntü fotoğrafın aynısıdır; yana kayınca zemin gerçek gibi akar.
+ */
+function projection({ side, up, down, wall }: ArenaInfo): THREE.BufferGeometry {
+  const nearest = EYE.y / Math.tan(radians(down));
+  const rows: { distance: number; height: number; tilt: number }[] = [{ distance: 0, height: 0, tilt: -down }];
+  for (let i = 0; i <= GROUND_ROWS; i++) {
+    const distance = nearest * (wall / nearest) ** (i / GROUND_ROWS);
+    rows.push({ distance, height: 0, tilt: -THREE.MathUtils.radToDeg(Math.atan(EYE.y / distance)) });
   }
-  const edgeMaterial = new THREE.MeshBasicMaterial({ color: 0xffb454 });
-  for (const side of [-1, 1]) {
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 3.4).rotateX(-Math.PI / 2), edgeMaterial);
-    line.position.set(side * (edge - 0.05), 0.003, 0);
-    arena.add(line);
+  const horizon = rows.at(-1)!.tilt;
+  for (let i = 1; i <= WALL_ROWS; i++) {
+    const tilt = horizon + ((up - horizon) * i) / WALL_ROWS;
+    rows.push({ distance: wall, height: EYE.y + wall * Math.tan(radians(tilt)), tilt });
   }
 
-  const pillars = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.7, 5, 0.7),
-    new THREE.MeshLambertMaterial({ color: 0x433863 }),
-    7,
+  const points: number[] = [];
+  const uvs: number[] = [];
+  const triangles: number[] = [];
+  /** `back` -1 iken zemin kameranın arkasına aynalanır; dik ekranda kamera çok geri çekilir. */
+  const sheet = (sheetRows: typeof rows, back: 1 | -1) => {
+    const first = points.length / 3;
+    sheetRows.forEach(({ distance, height, tilt }, row) => {
+      for (let column = 0; column <= COLUMNS; column++) {
+        const turn = -side + (2 * side * column) / COLUMNS;
+        const extra = Math.max(0, Math.abs(turn) - TRUE_SIDE) * ((90 - TRUE_SIDE) / (side - TRUE_SIDE) - 1);
+        const angle = radians(turn + Math.sign(turn) * extra);
+        points.push(EYE.x + distance * Math.sin(angle), height, EYE.z - back * distance * Math.cos(angle));
+        uvs.push(column / COLUMNS, (tilt + down) / (up + down));
+        if (row === 0 || column === 0) continue;
+        const corner = first + row * (COLUMNS + 1) + column;
+        const under = corner - COLUMNS - 1;
+        triangles.push(under - 1, under, corner, under - 1, corner, corner - 1);
+      }
+    });
+  };
+  sheet(rows, 1);
+  sheet(rows.slice(0, GROUND_ROWS + 2), -1);
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  return geometry.setIndex(triangles);
+}
+
+/** Renk + ortak üs olarak yazılmış ışığı three.js'in okuyacağı sayılara açar. */
+export function decodeLight(env: string, [width, height]: [number, number]): Uint16Array {
+  const bytes = Uint8Array.from(atob(env), (letter) => letter.charCodeAt(0));
+  if (bytes.length !== width * height * 4) throw new Error('Işık küresinin boyutu yanlış');
+  const out = new Uint16Array(bytes.length);
+  for (let i = 0; i < bytes.length; i += 4) {
+    const scale = 2 ** (bytes[i + 3] - 128 - 8);
+    for (let c = 0; c < 3; c++) out[i + c] = THREE.DataUtils.toHalfFloat(Math.min(65000, bytes[i + c] * scale));
+    out[i + 3] = THREE.DataUtils.toHalfFloat(1);
+  }
+  return out;
+}
+
+export async function loadArena(id: ArenaId): Promise<ArenaLook> {
+  const base = `${import.meta.env.BASE_URL}arenas/${id}`;
+  const [photo, info] = await Promise.all([
+    new THREE.TextureLoader().loadAsync(`${base}.webp`),
+    fetch(`${base}.json`).then((response) => {
+      if (!response.ok) throw new Error(`${base}.json: ${response.status}`);
+      return response.json() as Promise<ArenaInfo>;
+    }),
+  ]);
+  photo.colorSpace = THREE.SRGBColorSpace;
+  photo.anisotropy = 8;
+
+  const root = new THREE.Group();
+  const view = new THREE.Mesh(
+    projection(info),
+    new THREE.MeshBasicMaterial({ map: photo, side: THREE.DoubleSide, toneMapped: false }),
   );
-  const matrix = new THREE.Matrix4();
-  for (let i = 0; i < pillars.count; i++) {
-    pillars.setMatrixAt(i, matrix.makeTranslation((i - 3) * 3, 2.3, -5));
-  }
+  view.frustumCulled = false;
+  // Zemin fotoğraftır; üstüne yalnızca dövüşçülerin gölgesi düşer.
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 9).rotateX(-Math.PI / 2),
+    new THREE.ShadowMaterial({ opacity: info.shadow }),
+  );
+  floor.position.y = 0.002;
+  floor.receiveShadow = true;
+  root.add(view, floor);
 
-  arena.add(ground, platform, pillars);
-  return arena;
+  const [width, height] = info.envSize;
+  const light = new THREE.DataTexture(decodeLight(info.env, info.envSize), width, height, THREE.RGBAFormat, THREE.HalfFloatType);
+  light.mapping = THREE.EquirectangularReflectionMapping;
+  light.magFilter = light.minFilter = THREE.LinearFilter;
+  light.needsUpdate = true;
+  return { root, light, info };
 }

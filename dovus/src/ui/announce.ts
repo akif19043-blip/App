@@ -1,7 +1,8 @@
 import { MATCH } from '../game/config';
 import { matchWinner, type Match } from '../game/match';
+import { ROSTER } from './roster';
 
-export const NAMES = ['Kor', 'Poyraz'] as const;
+export const nameOf = (match: Match, side: 0 | 1): string => ROSTER[match.characters[side]].name;
 
 /** "1. Raunt" yazısından "Dövüş!" yazısına geçilen kare. */
 const FIGHT_CALL = 70;
@@ -24,7 +25,7 @@ export function announcement(match: Match): string | null {
     case 'roundEnd':
       if (!result) return null;
       if (phaseFrame < WINNER_CALL) return result.reason === 'ko' ? 'K.O.' : 'Süre bitti';
-      return result.winner === null ? 'Berabere' : `${NAMES[result.winner]} kazandı`;
+      return result.winner === null ? 'Berabere' : `${nameOf(match, result.winner)} kazandı`;
     case 'matchEnd':
       return null;
   }

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Altı Güç</string>
+    <string name="title_activity_main">Altı Güç</string>
+    <string name="package_name">com.altiguc.dovus</string>
+    <string name="custom_url_scheme">com.altiguc.dovus</string>
+</resources>

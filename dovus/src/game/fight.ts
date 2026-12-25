@@ -1,4 +1,4 @@
-import { ARENA, ATTACKS, BODY, FIGHTER, IMPACT, type AttackId } from './config';
+import { ARENA, ATTACKS, BODY, FIGHTER, FIRST_PAIR, IMPACT, type AttackId, type Pair } from './config';
 import { contact, hitbox, hurtbox, overlaps, type Box } from './boxes';
 import { createFighter, listen, stepFighter, takeHit, type Fighter } from './fighter';
 import { NO_INPUT, type InputFrame } from './input';
@@ -47,9 +47,9 @@ export interface Fight {
   winner: 0 | 1 | null;
 }
 
-export function createFight(): Fight {
+export function createFight([left, right]: Pair = FIRST_PAIR): Fight {
   return {
-    fighters: [createFighter('kor', -ARENA.startX, 1), createFighter('poyraz', ARENA.startX, -1)],
+    fighters: [createFighter(left, -ARENA.startX, 1), createFighter(right, ARENA.startX, -1)],
     projectiles: [],
     freeze: 0,
     frozen: false,

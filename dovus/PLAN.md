@@ -2,12 +2,12 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1, 2, 3 ve öne alınan Aşama 4 onaylandı. Aşama 5 yapıldı; kullanıcının oynayıp onaylaması bekleniyor. Aşama 6'ya başlanmadı.
+**Şu anki durum:** Aşama 1-5 onaylandı. Aşama 6 kullanıcının isteğiyle genişletildi (6 dövüşçü, 6 dövüş yeri, gerçekçi görüntü) ve yapılıyor.
 
 ## Oyun
 
 - 3D görüntü, 2D hareket: sağ-sol, zıplama, eğilme
-- Karakterler, isimler ve logo tamamen özgün
+- Karakterler, isimler ve logo tamamen özgün. Oyunun adı: **Altı Güç** (Claude'un önerisi; kullanıcı değiştirebilir)
 - Telefon yatay tutulur, hedef 60 FPS
 
 ## Aşamalar
@@ -18,8 +18,8 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 2 | Can barı, raunt, süre, rakip | Baştan sona maç oynanıyor | Bitti |
 | 3 | Dokunmatik tuşlar, telefon testi | Telefonda akıcı çalışıyor | Bitti |
 | 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Bitti (öne alındı) |
-| 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Yapıldı, oynama onayı bekliyor |
-| 6 | Menü, karakter seçimi, Android | Uygulama telefona kuruluyor | Bekliyor |
+| 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Bitti |
+| 6 | Menü, 6 dövüşçü, 6 yer, Android | Uygulama telefona kuruluyor | Yapılıyor |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -31,7 +31,7 @@ Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonraki
 - [x] Hareket: yürüme, zıplama, eğilme, rakibe dönme, arena sınırı, iç içe geçmeme
 - [x] State machine
 - [x] Yumruk, tekme, blok; değerler tek ayar dosyasında
-- [x] Hitbox ve hurtbox; H tuşu ile gösterme
+- [x] Hitbox ve hurtbox; istenince gösterme
 - [x] Vuruş ve hasar testleri
 - [x] Oyunu açma ve tuş anlatımı
 
@@ -44,8 +44,8 @@ Kullanıcı oyunu kurmadan, claude.ai üzerindeki özel bir sayfadan da açabili
 | Oyuncu 1 | A / D, W zıpla, S eğil | J | K | L | Ş |
 | Oyuncu 2 | Ok tuşları | I | O | P | Ğ |
 
-H hitbox kutularını gösterir, R zorluk seçimini açıp maçı baştan başlatır.
-Oyuncu 2 tuşları yalnızca "2 kişi" seçilince çalışır.
+Esc duraklatır. Oyuncu 2 tuşları yalnızca "2 kişi oyna" seçilince çalışır.
+Hitbox kutuları ayarlardaki "Çarpışma kutuları" ile görünür.
 
 Saldırılar yalnızca ayakta yapılır; zıplarken ve eğilirken saldırı yok.
 
@@ -60,8 +60,7 @@ Saldırılar yalnızca ayakta yapılır; zıplarken ve eğilirken saldırı yok.
 Süre bitince canı çok olan rauntu alır. Berabere biten raunt kimseye yazılmaz, tekrar oynanır.
 
 Rakip, oyuncunun yaptığını kolayda 30, ortada 23, zorda 18 kare geç görür (0,5 / 0,4 / 0,3 saniye).
-Bütün ayarları `src/game/config.ts` içindeki `AI` bölümündedir. Oyuncu şimdilik hep Kor;
-karakter seçimi Aşama 6'da.
+Bütün ayarları `src/game/config.ts` içindeki `AI` bölümündedir. Rakip bütün dövüşçülerle oynayabilir.
 
 ## Aşama 3: Telefon
 
@@ -112,11 +111,28 @@ tekmeye dönüşür. Üçü birden 23 can götürür. İlk vuruş bloklanırsa r
 Özel, raunt başında boştur ve 7 saniyede dolar. Can çubuğunun altındaki ince çubuk sarı olunca hazırdır.
 İki özel hareket de bloklanabilir.
 
-Bu aşamada müzik ve ses ayarı yok; ses ayarı Aşama 6'da. Titreme, telefonunda "hareketi azalt"
+Müzik yok. Titreme, telefonunda "hareketi azalt"
 açık olan kişide kapanır. Sesler `sound/build.py` ile üretilir.
 
 ## Aşama 6: Uygulama
 
-- [ ] Ana menü, karakter seçimi, ayarlar, duraklatma
-- [ ] Capacitor ile Android projesi
-- [ ] Telefona kurma anlatımı
+- [x] Logo, ana menü, dövüşçü ve yer seçimi, ayarlar, duraklatma, maç sonu ekranı
+- [x] 6 dövüşçü, her birinin kendi özel hareketi, sesi ve zafer duruşu
+- [x] 6 dövüş yeri: 4 gerçek fotoğraf, 2 gerçek taş taramalarıyla kurulmuş sahne
+- [x] Dövüşçüler gerçekçi: gerçek cilt, saç ve kumaş dokuları, durdukları yerin ışığı ve gölgesi
+- [x] Capacitor ile Android projesi (`android/`)
+- [ ] Kurulum dosyası (APK) ve telefona kurma
+
+| Dövüşçü | Güç | Özel hareket | Hasar | Nasıl kaçılır |
+|---|---|---|---|---|
+| Kor | Ateş | Ateş Yumruğu: uzaktan atılır | 15 | Blok |
+| Poyraz | Rüzgâr | Rüzgâr Dalgası: uzağa gider | 13 | Blok, üstünden zıpla |
+| Derya | Su | Dev Dalga: yavaş ve geniş | 13 | Blok, üstünden zıpla |
+| Toprak | Kaya | Yer Sarsıntısı: kısa menzil, ağır | 15 | Blok, zıpla, uzak dur |
+| Şimşek | Yıldırım | Yıldırım Tekmesi: en hızlı atılış | 13 | Blok |
+| Ayaz | Buz | Buz Kıymığı: uzun süre dondurur | 14 | Blok, eğil |
+
+Yumruk, tekme ve kombo altısında da aynıdır. Bilgisayar kendisiyle oynatıldı: her dövüşçü maçlarının
+yaklaşık yarısını kazanıyor (%41 ile %55 arası).
+
+Yerler: Sonbahar Ormanı, Gün Batımı Sahili, Donmuş Göl, Terk Edilmiş Avlu, Yıldızlı Çöl, Yanardağ Eteği.

@@ -37,13 +37,13 @@ describe('parçacıklar', () => {
     const { fight } = match;
     const players = [new AiInput(fight, 0, 'hard'), new AiInput(fight, 1, 'hard')] as const;
     const effects = new Effects();
-    const geometry = (effects.root.children[0] as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
-    const fists = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 1, 0)];
+    const geometry = effects.particles.mesh.geometry as THREE.InstancedBufferGeometry;
+    const limbs = [0, 1].map((x) => ({ fist: new THREE.Vector3(x, 1, 0), foot: new THREE.Vector3(x, 0, 0) }));
     let most = 0;
     for (let i = 0; i < 60 * 90 && match.phase !== 'matchEnd'; i++) {
       stepMatch(match, [players[0].read(), players[1].read()]);
       effects.step(fight);
-      effects.draw(fight, fists, 0.5, 1 / 60);
+      effects.draw(fight, limbs, 0.5, 1 / 60);
       const count = geometry.instanceCount;
       most = Math.max(most, count);
       for (const name of ['center', 'axis', 'tint']) {
@@ -53,7 +53,7 @@ describe('parçacıklar', () => {
     }
     expect(most).toBeGreaterThan(30);
     expect(most).toBeLessThanOrEqual(360);
-    for (let i = 0; i < 120; i++) effects.draw(fight, fists, 0, 1 / 60);
+    for (let i = 0; i < 120; i++) effects.draw(fight, limbs, 0, 1 / 60);
     expect(geometry.instanceCount).toBe(0);
   });
 });

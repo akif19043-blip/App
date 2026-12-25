@@ -29,8 +29,13 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Dövüş, olan biteni `fight.events` ile bildirir (vuruş, savrulma, düşme). Ses, kıvılcım ve titreme
   yalnızca bunu dinler; dövüşü değiştirmez. Donma ise dövüşün parçasıdır (`fight.frozen`).
 - Sesler `public/sounds/` içindedir ve `sound/build.py` ile üretilir; WAV dosyalarını elle değiştirme.
-- Dövüşçü modelleri `public/models/` içindedir ve `blender/` betikleriyle üretilir. GLB
-  dosyalarını elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
+- Dövüşçü modelleri, yüz resimleri, dövüş yerleri ve logo `blender/`, `arena/`, `logo/` betikleriyle üretilir.
+  `public/` içindekileri elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
+- Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi), `src/ui/roster.ts`, `blender/roster.py`.
+  Yeni yer: `src/render/arena.ts` (`ARENA_IDS`), `src/ui/roster.ts`, `arena/build.py`. Testler eksik dosyayı söyler.
+- Menü (`src/ui/menu.ts`) dövüşü bilmez, yalnızca olay bildirir; ekranlar arası akış `src/main.ts` içindedir.
+- Android projesi `android/` içindedir. Oyun değişince `npm run android` ile içine kopyalanır (Node 24 ister).
+  İmza anahtarı, parola ve APK depoya girmez.
 - Telefon yetişemezse görüntü `src/render/quality.ts` ile kademe kademe sadeleşir; dövüş hızı değişmez.
 - Kullanıcı oyunu claude.ai'deki özel bir sayfadan da oynar. Bir aşama bitince `npm run build` ile
   `dist/` üret ve aynı sayfayı güncelle. Sayfada dış adres ve `blob:` için fetch çalışmaz.

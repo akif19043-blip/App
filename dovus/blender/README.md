@@ -1,24 +1,44 @@
-# Dövüşçü modellerini yeniden üretme
+# Dövüşçüleri ve dövüş yerlerini yeniden üretme
 
-Oyunu oynamak için buna gerek yok. Hazır modeller `public/models/` içinde.
+Oyunu oynamak için buna gerek yok. Hazır dosyalar `public/` içinde.
 Bu adımlar yalnızca görünüşü veya animasyonları değiştirmek için.
 
-`dovus/` klasöründe:
+`dovus/` klasöründe, bir kez:
 
 ```sh
-python3 -m venv /tmp/dovus-venv
-/tmp/dovus-venv/bin/pip install bpy==5.3.1 numpy
-/tmp/dovus-venv/bin/pip download --no-deps -d /tmp/anny anny==0.6.2
-unzip -q /tmp/anny/anny-*.whl -d /tmp/anny/x
-/tmp/dovus-venv/bin/python blender/build.py /tmp/anny/x/anny/data/mpfb2 public/models /tmp/dovus-ara
+python3 -m venv /tmp/dovus/venv
+/tmp/dovus/venv/bin/pip install bpy==5.3.1 numpy pillow fonttools brotli
+/tmp/dovus/venv/bin/pip download --no-deps -d /tmp/dovus/anny anny==0.6.2
+unzip -q /tmp/dovus/anny/anny-*.whl -d /tmp/dovus/anny/x
+for p in ara3d-data@1.4.0 aframe-enviropacks@0.10.0; do
+  mkdir -p /tmp/dovus/${p%@*} && npm pack --pack-destination /tmp/dovus/${p%@*} $p
+  tar xzf /tmp/dovus/${p%@*}/*.tgz -C /tmp/dovus/${p%@*}
+done
 ```
 
-Son satırın sonuna `kor` veya `poyraz` yazılırsa yalnızca o dövüşçü üretilir.
+Dövüşçüler ve yüz resimleri (sona ad yazılırsa yalnızca o üretilir, örnek: `kor`):
+
+```sh
+/tmp/dovus/venv/bin/python blender/build.py /tmp/dovus/anny/x/anny/data/mpfb2 /tmp/dovus/ara3d-data/package/assets public/models /tmp/dovus/ara
+/tmp/dovus/venv/bin/python blender/portraits.py /tmp/dovus/ara public/portraits
+```
+
+Dövüş yerleri (çekim iki yer için toplam yarım saat kadar sürer):
+
+```sh
+for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/yer $ad; done
+/tmp/dovus/venv/bin/python arena/build.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/yer public/arenas
+```
 
 | Dosya | İçindeki |
 |---|---|
-| `fighters.py` | Vücut şekli, kıyafet, saç, renkler |
+| `roster.py` | Altı dövüşçü: vücut, yüz, saç, kıyafet, renk |
+| `wardrobe.py` | Kıyafet ve saç parçalarını vücuda giydirme |
 | `motion.py` | Animasyonların pozları ve süreleri |
 | `makehuman.py` | İnsan verisini okuma |
-| `geometry.py`, `texture.py`, `rig.py` | Ağ, doku ve iskelet araçları |
+| `fighters.py`, `geometry.py`, `texture.py`, `rig.py` | Dövüşçü temeli; ağ, doku ve iskelet araçları |
 | `build.py` | Hepsini birleştirip GLB yazma |
+| `portraits.py` | Seçim ekranındaki yüz resimleri |
+| `../arena/render.py` | Yıldızlı Çöl ve Yanardağ Eteği sahneleri |
+| `../arena/build.py` | Fotoğrafı oyuna hazırlama: kesit, küçük resim, ışık |
+| `../logo/build.py` | Logo ve uygulama simgesi |

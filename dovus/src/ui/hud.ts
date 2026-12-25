@@ -1,37 +1,18 @@
-import { FIGHTER, MATCH, SPECIAL, type Difficulty } from '../game/config';
-import { matchWinner, type Match } from '../game/match';
-import { announcement, curtain, NAMES, secondsLeft } from './announce';
+import { FIGHTER, MATCH, SPECIAL } from '../game/config';
+import type { Match } from '../game/match';
+import { announcement, curtain, nameOf, secondsLeft } from './announce';
+import { add } from './dom';
 import './hud.css';
+import { ROSTER } from './roster';
 
-/** Karşındaki: bilgisayarın zorluğu veya aynı klavyedeki ikinci kişi. */
-export type Rival = Difficulty | 'human';
-
-const RIVALS: [Rival, string][] = [
-  ['easy', 'Kolay'],
-  ['medium', 'Orta'],
-  ['hard', 'Zor'],
-  ['human', '2 kişi'],
-];
 const LOW_HEALTH = 0.25;
 const LOW_SECONDS = 10;
 /** "3 vuruş!" yazısının süresi (kare). */
 const COMBO_FRAMES = 55;
 
-function add<K extends keyof HTMLElementTagNameMap>(
-  parent: HTMLElement,
-  tag: K,
-  className = '',
-  text = '',
-): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  element.className = className;
-  element.textContent = text;
-  parent.append(element);
-  return element;
-}
-
 /** Bir dövüşçünün can barı, adı ve kazandığı rauntlar. */
 class Side {
+  private readonly root: HTMLElement;
   private readonly bar: HTMLElement;
   private readonly lost: HTMLElement;
   private readonly left: HTMLElement;
@@ -41,20 +22,21 @@ class Side {
   private shown = '';
   private shownCharge = -1;
 
-  constructor(parent: HTMLElement, name: string) {
-    const side = add(parent, 'div', 'hud-side');
-    this.bar = add(side, 'div', 'hud-bar');
+  constructor(parent: HTMLElement) {
+    this.root = add(parent, 'div', 'hud-side');
+    this.bar = add(this.root, 'div', 'hud-bar');
     this.bar.setAttribute('role', 'img');
     this.lost = add(this.bar, 'i', 'lost');
     this.left = add(this.bar, 'i', 'left');
-    this.charge = add(add(side, 'div', 'hud-charge'), 'i');
-    const row = add(side, 'div', 'hud-name');
-    this.label = add(row, 'span', '', name);
+    this.charge = add(add(this.root, 'div', 'hud-charge'), 'i');
+    const row = add(this.root, 'div', 'hud-name');
+    this.label = add(row, 'span');
     this.pips = Array.from({ length: MATCH.winsNeeded }, () => add(row, 'i', 'hud-pip'));
   }
 
-  rename(text: string): void {
-    this.label.textContent = text;
+  show(name: string, color: string): void {
+    this.label.textContent = name;
+    this.root.style.setProperty('--power', color);
   }
 
   /** Özel hareketin dolduğu kısım, 0 ile 1 arası. */
@@ -78,90 +60,55 @@ class Side {
   }
 }
 
-/** Oyunun üstündeki yazılar ve zorluk seçimi. Maçı yalnızca okur. */
+/** Dövüş sırasında ekranın üstündeki yazılar. Maçı yalnızca okur. */
 export class Hud {
   private readonly root: HTMLElement;
-  private readonly top: HTMLElement;
   private readonly sides: [Side, Side];
   private readonly time: HTMLElement;
   private readonly call: HTMLElement;
   private readonly curtain: HTMLElement;
-  private readonly menu: HTMLElement;
-  private readonly title: HTMLElement;
-  private readonly note: HTMLElement;
-  private readonly buttons = new Map<Rival, HTMLButtonElement>();
-  private rival: Rival = 'easy';
-  private shownCall: string | null = null;
-  private shownSeconds = -1;
-  private shownCurtain = -1;
   private readonly fps: HTMLElement;
   private readonly combo: HTMLElement;
   private comboFrames = 0;
+  private shownCall: string | null = null;
+  private shownSeconds = -1;
+  private shownCurtain = -1;
 
-  constructor(
-    private readonly parent: HTMLElement,
-    onChoose: (rival: Rival) => void,
-  ) {
+  constructor(parent: HTMLElement) {
     this.root = add(parent, 'div', 'hud');
     this.curtain = add(this.root, 'div', 'hud-curtain');
-    this.top = add(this.root, 'div', 'hud-top');
-    const kor = new Side(this.top, NAMES[0]);
-    const middle = add(this.top, 'div', 'hud-middle');
+    const top = add(this.root, 'div', 'hud-top');
+    const left = new Side(top);
+    const middle = add(top, 'div', 'hud-middle');
     this.time = add(middle, 'div', 'hud-time');
     this.fps = add(middle, 'div', 'hud-fps');
-    this.sides = [kor, new Side(this.top, NAMES[1])];
+    this.sides = [left, new Side(top)];
     this.call = add(this.root, 'div', 'hud-call');
     this.call.setAttribute('role', 'status');
-
     this.combo = add(this.root, 'div', 'hud-combo');
     this.combo.hidden = true;
-
-    this.menu = add(this.root, 'div', 'hud-menu');
-    this.title = add(this.menu, 'h1');
-    this.note = add(this.menu, 'p');
-    const choices = add(this.menu, 'div', 'hud-choices');
-    add(this.menu, 'p', 'hud-tip', 'Kombo: yumruk, yumruk, tekme. İnce çubuk sarı olunca Özel hazır.');
-    for (const [rival, text] of RIVALS) {
-      const button = add(choices, 'button', rival === 'human' ? 'needs-keyboard' : '', text);
-      button.type = 'button';
-      button.addEventListener('click', () => {
-        this.rival = rival;
-        this.closeMenu();
-        onChoose(rival);
-      });
-      this.buttons.set(rival, button);
-    }
-    this.openMenu('Dövüş', 'Sen Kor’sun. Rakibin ne kadar zor olsun?');
   }
 
-  /** Zorluk seçimini açar. */
-  openMenu(title = 'Yeni maç', note = 'Zorluğu seç, maç baştan başlasın.'): void {
-    this.title.textContent = title;
-    this.note.textContent = note;
-    this.menu.hidden = false;
-    this.parent.classList.add('menu-open');
-    for (const [rival, button] of this.buttons) button.classList.toggle('last', rival === this.rival);
-    this.buttons.get(this.rival)!.focus({ preventScroll: true });
+  /** Yeni maç: adlar ve renkler. `note` rakibin adının yanına yazılır. */
+  begin(match: Match, note: string): void {
+    this.sides.forEach((side, i) => {
+      const name = nameOf(match, i as 0 | 1);
+      side.show(i === 1 && note ? `${name} (${note})` : name, ROSTER[match.characters[i]].color);
+    });
+    this.combo.hidden = true;
+    this.comboFrames = 0;
   }
 
-  private closeMenu(): void {
-    this.menu.hidden = true;
-    this.parent.classList.remove('menu-open');
-    (document.activeElement as HTMLElement | null)?.blur();
-    const label = RIVALS.find(([rival]) => rival === this.rival)![1];
-    this.sides[1].rename(this.rival === 'human' ? NAMES[1] : `${NAMES[1]} (${label})`);
-  }
-
-  showFps(fps: number): void {
-    this.fps.textContent = `${fps} FPS`;
+  showFps(fps: number | null): void {
+    this.fps.textContent = fps === null ? '' : `${fps} FPS`;
   }
 
   /** Dövüşün her adımından sonra çağrılır. */
-  step({ fight, phase }: Match): void {
+  step({ fight, phase, characters }: Match): void {
     for (const event of fight.events) {
       if (event.type !== 'hit' || event.combo < 2) continue;
       this.combo.textContent = `${event.combo} vuruş!`;
-      this.combo.classList.toggle('poyraz', event.fighter === 0);
+      this.combo.style.setProperty('--power', ROSTER[characters[1 - event.fighter]].color);
       this.combo.classList.remove('pop');
       this.combo.hidden = false;
       void this.combo.offsetWidth; // Animasyon baştan başlasın.
@@ -174,9 +121,8 @@ export class Hud {
     }
   }
 
-  /** Her çizimde çağrılır. */
-  update(match: Match): void {
-    const menuOpen = !this.menu.hidden;
+  /** Her çizimde çağrılır. `quiet` iken menü açıktır; ortadaki yazılar görünmez. */
+  update(match: Match, quiet: boolean): void {
     match.fight.fighters.forEach((f, i) => {
       this.sides[i].update(f.health, match.wins[i]);
       this.sides[i].updateCharge(1 - f.specialWait / SPECIAL.cooldown);
@@ -189,7 +135,7 @@ export class Hud {
       this.time.classList.toggle('low', seconds <= LOW_SECONDS);
     }
 
-    const call = menuOpen ? null : announcement(match);
+    const call = quiet ? null : announcement(match);
     if (call !== this.shownCall) {
       this.shownCall = call;
       this.call.textContent = call ?? '';
@@ -201,17 +147,7 @@ export class Hud {
       }
     }
 
-    const dark = menuOpen ? 0 : curtain(match);
+    const dark = quiet ? 0 : curtain(match);
     if (dark !== this.shownCurtain) this.curtain.style.opacity = String((this.shownCurtain = dark));
-
-    if (match.phase === 'matchEnd' && !menuOpen) this.showResult(match);
-  }
-
-  private showResult(match: Match): void {
-    const winner = matchWinner(match) ?? 0;
-    const score = `${match.wins[winner]}-${match.wins[1 - winner]}`;
-    let title = `${NAMES[winner]} kazandı!`;
-    if (this.rival !== 'human') title = winner === 0 ? 'Kazandın!' : 'Kaybettin';
-    this.openMenu(title, `${NAMES[winner]} maçı ${score} aldı. Yeni maç için zorluğu seç.`);
   }
 }

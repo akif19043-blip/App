@@ -57,6 +57,19 @@ def normal_map(height, position, mask):
     return normal * 0.5 + 0.5
 
 
+def turned(slope, source, target, owner):
+    """Eski yerleşimdeki eğimi, parçanın yeni yerleşimde döndüğü kadar döndürür."""
+    def frame(uv):
+        return np.stack([uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]], axis=2)
+
+    a, b = frame(source), frame(target)
+    det = a[:, 0, 0] * a[:, 1, 1] - a[:, 0, 1] * a[:, 1, 0]
+    inverse = np.stack([np.stack([a[:, 1, 1], -a[:, 0, 1]], 1), np.stack([-a[:, 1, 0], a[:, 0, 0]], 1)], 1)
+    move = b @ inverse / np.where(np.abs(det) < 1e-14, 1e-14, det)[:, None, None]
+    move /= np.linalg.norm(move, axis=(1, 2), keepdims=True) / np.sqrt(2) + 1e-12
+    return (move[owner] @ slope[..., None])[..., 0]
+
+
 def occlusion(points, normals, triangles, rays=48, reach=0.35, seed=1):
     """Köşe başına ortam gölgesi: koltuk altı, kumaş dibi gibi yerler koyulaşır."""
     tree = BVHTree.FromPolygons(points.tolist(), triangles.tolist())

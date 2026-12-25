@@ -1,0 +1,79 @@
+{
+  "idle": {
+    "frames": 96,
+    "loop": 0
+  },
+  "walk": {
+    "frames": 26,
+    "loop": 0,
+    "stride": 1.17
+  },
+  "back": {
+    "frames": 28,
+    "loop": 0,
+    "stride": 0.98
+  },
+  "crouch": {
+    "frames": 96,
+    "loop": 0
+  },
+  "block": {
+    "frames": 96,
+    "loop": 0
+  },
+  "blockHit": {
+    "frames": 14,
+    "snap": 2
+  },
+  "jump": {
+    "frames": 42
+  },
+  "punch": {
+    "frames": 18,
+    "strike": [
+      5,
+      8
+    ]
+  },
+  "kick": {
+    "frames": 32,
+    "strike": [
+      10,
+      14
+    ]
+  },
+  "hook": {
+    "frames": 29,
+    "strike": [
+      6,
+      9
+    ]
+  },
+  "finisher": {
+    "frames": 38,
+    "strike": [
+      10,
+      14
+    ]
+  },
+  "special": {
+    "frames": 55,
+    "strike": [
+      22,
+      30
+    ]
+  },
+  "hit": {
+    "frames": 24,
+    "snap": 3
+  },
+  "knockdown": {
+    "frames": 45,
+    "snap": 4,
+    "impact": 22
+  },
+  "win": {
+    "frames": 116,
+    "loop": 52
+  }
+}

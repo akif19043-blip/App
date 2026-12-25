@@ -7,9 +7,17 @@ export type SoundName =
   | 'swingHeavy'
   | 'ember'
   | 'gale'
+  | 'tide'
+  | 'quake'
+  | 'bolt'
+  | 'frost'
   | 'hit'
   | 'heavy'
   | 'blast'
+  | 'splash'
+  | 'zap'
+  | 'shatter'
+  | 'click'
   | 'block'
   | 'jump'
   | 'land'
@@ -32,6 +40,10 @@ const ATTACK: Record<AttackId, [SoundName, number]> = {
   finisher: ['swingHeavy', 0.6],
   ember: ['ember', 0.8],
   gale: ['gale', 0.8],
+  tide: ['tide', 0.8],
+  quake: ['quake', 0.9],
+  bolt: ['bolt', 0.7],
+  frost: ['frost', 0.75],
 };
 
 const HIT: Record<AttackId, [SoundName, number]> = {
@@ -41,6 +53,10 @@ const HIT: Record<AttackId, [SoundName, number]> = {
   finisher: ['heavy', 1],
   ember: ['blast', 1],
   gale: ['blast', 0.9],
+  tide: ['splash', 0.9],
+  quake: ['blast', 1],
+  bolt: ['zap', 0.9],
+  frost: ['shatter', 0.9],
 };
 
 const MOVE = { jump: 0.3, land: 0.5, fall: 0.8 } as const;

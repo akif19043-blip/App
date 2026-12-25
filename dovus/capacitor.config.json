@@ -1,0 +1,9 @@
+{
+  "appId": "com.altiguc.dovus",
+  "appName": "Altı Güç",
+  "webDir": "dist",
+  "backgroundColor": "#14110f",
+  "android": {
+    "path": "android"
+  }
+}

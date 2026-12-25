@@ -1,4 +1,4 @@
-import { MATCH } from './config';
+import { FIRST_PAIR, MATCH, type Pair } from './config';
 import { createFight, endFight, stepFight, type Fight } from './fight';
 import { NO_INPUT, type InputFrame } from './input';
 
@@ -13,6 +13,7 @@ export interface RoundResult {
 export interface Match {
   /** Raunt değişse de aynı nesnedir; çizim onu izler. */
   readonly fight: Fight;
+  characters: Pair;
   phase: MatchPhase;
   /** Bu bölümde geçen kare sayısı. */
   phaseFrame: number;
@@ -24,9 +25,10 @@ export interface Match {
   result: RoundResult | null;
 }
 
-export function createMatch(): Match {
+export function createMatch(characters: Pair = FIRST_PAIR): Match {
   return {
-    fight: createFight(),
+    fight: createFight(characters),
+    characters,
     phase: 'intro',
     phaseFrame: 0,
     round: 1,
@@ -42,14 +44,15 @@ function enter(match: Match, phase: MatchPhase): void {
 }
 
 function startRound(match: Match): void {
-  Object.assign(match.fight, createFight());
+  Object.assign(match.fight, createFight(match.characters));
   match.timeLeft = MATCH.roundFrames;
   match.result = null;
   enter(match, 'intro');
 }
 
-/** Maçı ilk rauntun başına döndürür. */
-export function resetMatch(match: Match): void {
+/** Maçı ilk rauntun başına döndürür; istenirse dövüşçüler de değişir. */
+export function resetMatch(match: Match, characters: Pair = match.characters): void {
+  match.characters = characters;
   match.round = 1;
   match.wins = [0, 0];
   startRound(match);

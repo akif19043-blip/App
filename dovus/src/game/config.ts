@@ -4,8 +4,12 @@
  * Süreler kare (1/60 sn), uzunluklar metre, hızlar metre/kare cinsindendir.
  */
 
-export type AttackId = 'punch' | 'kick' | 'hook' | 'finisher' | 'ember' | 'gale';
-export type CharacterId = 'kor' | 'poyraz';
+export type SpecialId = 'ember' | 'gale' | 'tide' | 'quake' | 'bolt' | 'frost';
+export type AttackId = 'punch' | 'kick' | 'hook' | 'finisher' | SpecialId;
+export const CHARACTER_IDS = ['kor', 'poyraz', 'derya', 'toprak', 'simsek', 'ayaz'] as const;
+export type CharacterId = (typeof CHARACTER_IDS)[number];
+/** Soldaki ve sağdaki dövüşçü. */
+export type Pair = readonly [CharacterId, CharacterId];
 
 export interface AttackConfig {
   /** Vuruş çıkmadan önceki hazırlık. */
@@ -123,12 +127,78 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     shake: 0.8,
     projectile: { speed: 0.1, frames: 60, halfWidth: 0.28 },
   },
+  // Derya'nın özel hareketi: yerden ilerleyen geniş su dalgası. Yavaş gider, kolay zıplanır.
+  tide: {
+    startup: 17,
+    active: 8,
+    recovery: 21,
+    damage: 13,
+    pushback: 1.8,
+    hitStun: 30,
+    blockStun: 17,
+    box: { from: 0.2, to: 0.9, bottom: 0, top: 0.95 },
+    lunge: 0,
+    freeze: 8,
+    shake: 0.7,
+    projectile: { speed: 0.08, frames: 72, halfWidth: 0.42 },
+  },
+  // Toprak'ın özel hareketi: yere vurur, kayalar kısa bir yol boyunca fırlar. Ağır ama en serti.
+  quake: {
+    startup: 22,
+    active: 8,
+    recovery: 28,
+    damage: 15,
+    pushback: 1.3,
+    hitStun: 32,
+    blockStun: 18,
+    box: { from: 0.2, to: 0.8, bottom: 0, top: 0.6 },
+    lunge: 0,
+    freeze: 13,
+    shake: 1,
+    projectile: { speed: 0.17, frames: 17, halfWidth: 0.34 },
+  },
+  // Şimşek'in özel hareketi: bir anda ileri atılıp çarpar. En hızlısı, hasarı az.
+  bolt: {
+    startup: 13,
+    active: 7,
+    recovery: 23,
+    damage: 13,
+    pushback: 1.2,
+    hitStun: 28,
+    blockStun: 14,
+    box: { from: 0.2, to: 1.0, bottom: 0.8, top: 1.45 },
+    lunge: 1.9,
+    freeze: 9,
+    shake: 0.8,
+  },
+  // Ayaz'ın özel hareketi: yüksekten giden buz parçası. Altından eğilinir; değerse uzun dondurur.
+  frost: {
+    startup: 18,
+    active: 8,
+    recovery: 22,
+    damage: 14,
+    pushback: 0.6,
+    hitStun: 44,
+    blockStun: 16,
+    box: { from: 0.2, to: 0.9, bottom: 1.15, top: 1.5 },
+    lunge: 0,
+    freeze: 9,
+    shake: 0.6,
+    projectile: { speed: 0.105, frames: 56, halfWidth: 0.24 },
+  },
 };
 
-export const CHARACTERS: Record<CharacterId, { special: AttackId }> = {
+export const CHARACTERS: Record<CharacterId, { special: SpecialId }> = {
   kor: { special: 'ember' },
   poyraz: { special: 'gale' },
+  derya: { special: 'tide' },
+  toprak: { special: 'quake' },
+  simsek: { special: 'bolt' },
+  ayaz: { special: 'frost' },
 };
+
+/** Oyun ilk açıldığında karşılaşan iki dövüşçü. */
+export const FIRST_PAIR: Pair = ['kor', 'poyraz'];
 
 export const SPECIAL = {
   /** Özel hareketin yeniden dolma süresi. Raunt başında da boştur. */

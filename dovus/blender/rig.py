@@ -81,8 +81,8 @@ def export(fighter, folder, info):
         track.mute = False
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", export_animation_mode="NLA_TRACKS",
-        export_force_sampling=True, export_optimize_animation_size=True, export_image_format="JPEG",
-        export_image_quality=88, export_yup=True, export_skins=True, export_def_bones=False,
+        export_force_sampling=True, export_optimize_animation_size=True, export_image_format="WEBP",
+        export_image_quality=86, export_yup=True, export_skins=True, export_def_bones=False,
         export_tangents=False, export_influence_nb=4)
     with open(os.path.join(folder, f"{fighter.name}.json"), "w") as f:
         json.dump(info, f, indent=2)

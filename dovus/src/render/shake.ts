@@ -8,7 +8,7 @@ export class Shake {
   private power = 0;
   private time = 0;
 
-  constructor(private readonly enabled: boolean) {}
+  constructor(public enabled = true) {}
 
   /** `power` 0 ile 1 arası. Süren titreme daha güçlüyse o kalır. */
   add(power: number): void {

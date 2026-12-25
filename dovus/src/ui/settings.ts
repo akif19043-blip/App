@@ -1,0 +1,75 @@
+import { CHARACTER_IDS, FIRST_PAIR, type Difficulty, type Pair } from '../game/config';
+import { ARENA_IDS, type ArenaId } from '../render/arena';
+
+/** Karşındaki: bilgisayarın zorluğu veya aynı klavyedeki ikinci kişi. */
+export type Rival = Difficulty | 'human';
+export const LEVELS: readonly [Difficulty, string][] = [['easy', 'Kolay'], ['medium', 'Orta'], ['hard', 'Zor']];
+
+/** Oyuncunun ayarları ve son seçimleri. Telefonda saklanır. */
+export interface Settings {
+  /** 0 ile 1 arası. */
+  volume: number;
+  shake: boolean;
+  fps: boolean;
+  boxes: boolean;
+  /** `auto` iken telefon yavaşlarsa görüntü kendiliğinden sadeleşir. */
+  picture: 'auto' | 'light';
+  pair: Pair;
+  arena: ArenaId;
+  level: Difficulty;
+}
+
+export const DEFAULTS: Settings = {
+  volume: 0.8,
+  shake: true,
+  fps: false,
+  boxes: false,
+  picture: 'auto',
+  pair: FIRST_PAIR,
+  arena: 'orman',
+  level: 'easy',
+};
+
+const KEY = 'alti-guc';
+
+/** Kayıt bozuksa veya eski sürümdense geçersiz olanların yerine ilk ayarları koyar. */
+export function readSettings(text: string | null, fallback: Settings = DEFAULTS): Settings {
+  let saved: Partial<Record<keyof Settings, unknown>> = {};
+  try {
+    const parsed: unknown = JSON.parse(text ?? '{}');
+    if (parsed && typeof parsed === 'object') saved = parsed;
+  } catch {
+    // Bozuk kayıt: ilk ayarlarla başla.
+  }
+  const pick = <T>(value: unknown, allowed: readonly T[], otherwise: T) => (allowed.includes(value as T) ? (value as T) : otherwise);
+  const flag = (value: unknown, otherwise: boolean) => (typeof value === 'boolean' ? value : otherwise);
+  const { volume, pair } = saved;
+  const known = Array.isArray(pair) && pair.length === 2 && pair[0] !== pair[1] && pair.every((id) => CHARACTER_IDS.includes(id));
+  return {
+    volume: typeof volume === 'number' && volume >= 0 && volume <= 1 ? volume : fallback.volume,
+    shake: flag(saved.shake, fallback.shake),
+    fps: flag(saved.fps, fallback.fps),
+    boxes: flag(saved.boxes, fallback.boxes),
+    picture: pick(saved.picture, ['auto', 'light'], fallback.picture),
+    pair: known ? (pair as unknown as Pair) : fallback.pair,
+    arena: pick(saved.arena, ARENA_IDS, fallback.arena),
+    level: pick(saved.level, LEVELS.map(([id]) => id), fallback.level),
+  };
+}
+
+// Gizli sekmede veya kısıtlı sayfada kayıt tutulamayabilir; oyun yine de çalışır.
+export function loadSettings(fallback: Settings): Settings {
+  try {
+    return readSettings(localStorage.getItem(KEY), fallback);
+  } catch {
+    return { ...fallback };
+  }
+}
+
+export function saveSettings(settings: Settings): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(settings));
+  } catch {
+    // Kaydedilemedi; ayarlar bu açılış boyunca geçerli.
+  }
+}

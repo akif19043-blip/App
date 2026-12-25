@@ -1,0 +1,314 @@
+"""Oyundaki dövüşçüler: vücut ölçüleri, yüz, saç, kıyafet ve renkler.
+
+Kor    : ateş. Geniş omuzlu, sakallı; turuncu şalvar, altın kuşak.
+Poyraz : rüzgâr. İnce, saçı tepede topuz; turkuaz ceket, lacivert pantolon.
+Derya  : su. Atletik kadın; koyu mavi tunik, örgülü saçında mavi tutamlar.
+Toprak : kaya. İri, yaşlı, kır sakallı; toprak rengi iş tulumu.
+Şimşek : yıldırım. Çevik kadın; sarı ceket, siyah spor kıyafet, sarı kısa saç.
+Ayaz   : buz. Soluk tenli, beyaz saçlı; buz rengi takım elbise.
+"""
+import numpy as np
+
+from fighters import SIDES, Fighter, dyed, lerp, rgb
+from geometry import smoothstep
+
+
+def both_eyes(**changes):
+    return {f"eyes/{side}-eye-{name.replace('_', '-')}": v for side in "lr" for name, v in changes.items()}
+
+
+def black_shoes(photo, p, uv):
+    """Ayakkabının üstünden görünen açık renk çorap da koyu olsun."""
+    return photo * np.clip(0.42 / np.maximum(photo.mean(1), 1e-3), 0.12, 1)[:, None] ** 2
+
+
+class Person(Fighter):
+    brows, lashes = "eyebrow001", "eyelashes01"
+    hair, hair_photo = "short01", "dye"
+    hair_gain = 1.0
+    strand_budget = (4200, 160, 220)
+
+    def dye_hair(self, photo):
+        return self.hair_color * np.clip(photo.mean(1) * self.hair_gain, 0, 2.2)[:, None]
+
+    def strand_pieces(self):
+        out = []
+        for kind, name, dye in (("hair", self.hair, self.dye_hair), ("eyebrows", self.brows, None), ("eyelashes", self.lashes, None)):
+            piece, source = self.strands(kind, name)
+            photo = source.get(self.hair_photo if kind == "hair" else "diffuse") or source["diffuse"]
+            brow = self.beard_color * 0.75
+            out.append((piece, photo, dye or (lambda texels, c=brow: np.tile(c, (len(texels), 1)))))
+        return out
+
+    def upper(self, name):
+        """Takımın üst parçasının sırası (en yukarıdaki parça)."""
+        garment = self.wardrobe.item("outfits", name)
+        z = garment.fit(self.points)[:, 2]
+        tops = [max(z[v] for i in g for v in garment.faces[i]) for g in garment.components()]
+        return [int(np.argmax(tops))]
+
+    @property
+    def waist(self):
+        return self.j.Hips[2] + 0.10
+
+    def ankle_cut(self, piece, amount):
+        for side, sign in SIDES:
+            a, b = getattr(self.j, side + "Leg"), getattr(self.j, side + "Foot")
+            piece.cut(a + (b - a) * amount, b - a, lambda c, s=sign: c.x * s > 0 and c.z < 0.45)
+        return piece
+
+
+class Kor(Person):
+    name, height = "kor", 1.80
+    targets = {
+        "macrodetails/caucasian-male-young": 0.75,
+        "macrodetails/african-male-young": 0.25,
+        "macrodetails/universal-male-young-maxmuscle-averageweight": 1.0,
+        "macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions": 0.75,
+        "head/head-square": 0.5, "chin/chin-width-incr": 0.4, "chin/chin-prominent-incr": 0.35,
+        "nose/nose-hump-incr": 0.4, "neck/neck-scale-horiz-incr": 0.35,
+    }
+    skin_photo, skin_tint = "skin_middleage_caucasian_male.jpg", (0.86, 0.78, 0.72)
+    hair, hair_color, hair_gain = "short01", rgb("2A1D16"), 1.7
+    beard, brows = 0.95, "eyebrow010"
+    wrap_range, ankle_wraps = (0.35, 1.35), True
+    orange, gold, dark = rgb("C9501C"), rgb("E2A63E"), rgb("2C2728")
+
+    def pieces(self):
+        waist = self.waist
+
+        def trousers(photo, p, uv):
+            color = self.orange * np.clip(0.25 + photo.mean(1) * 0.95, 0, 1.3)[:, None]
+            hip, knee, foot = self.j.LeftUpLeg, self.j.LeftLeg, self.j.LeftFoot
+            line = lambda k: np.interp(p[:, 2], [foot[2], knee[2], hip[2]], [foot[k], knee[k], hip[k]])
+            outside, off = np.abs(p[:, 0]) > line(0), np.abs(p[:, 1] - line(1))
+            color = lerp(color, self.gold * 0.95, smoothstep(0.033, 0.031, off) * outside)
+            color = lerp(color, self.dark, smoothstep(0.026, 0.024, off) * outside)
+            return lerp(color, self.dark, smoothstep(0.735, 0.74, self.shin(p)))
+
+        pants = self.wear("outfits", "male_worksuit01", trousers, keep=[0], loose=0.004)
+        self.ankle_cut(pants.cut((0, 0, waist), (0, 0, 1)), 0.80)
+        self.billow(pants, waist, 0.80, 0.045).rim(0.010)
+
+        def shirt(photo, p, uv):
+            color = self.dark * np.clip(0.2 + photo.mean(1) * 0.9, 0, 1.2)[:, None]
+            arm = self.j.LeftArm
+            edge = np.abs((np.abs(p[:, 0]) - arm[0]) * 0.95 - (arm[2] - p[:, 2]) * 0.30 + 0.004)
+            neck = np.linalg.norm((p - self.j.Neck - [0, -0.035, -0.02]) * [1, 1, 1.4], axis=1)
+            trim = smoothstep(0.018, 0.015, edge) * (np.abs(p[:, 0]) > arm[0] - 0.045) + smoothstep(0.105, 0.102, neck)
+            return lerp(color, self.orange, np.clip(trim, 0, 1))
+
+        top = self.cut_sleeves(self.wear("outfits", "male_casualsuit06", shirt, keep=self.upper("male_casualsuit06"), photo="flat", loose=0.006), 0.10)
+        top.cut((0, 0, waist + 0.01), (0, 0, -1)).rim(0.008)
+        top.tuck(pants)
+        sash = self.sash(waist + 0.02, 0.125, 0.012, np.vstack([top.points, pants.points]), dyed(self.gold, gain=1.05))
+        clothes = [pants, top]
+        return [(self.skin(clothes), 6000), (self.eyes(), 700), (pants, 3000), (top, 1500), (sash, None)]
+
+
+class Poyraz(Person):
+    name, height = "poyraz", 1.79
+    targets = {
+        "macrodetails/asian-male-young": 0.6, "macrodetails/caucasian-male-young": 0.4,
+        "macrodetails/universal-male-young-maxmuscle-averageweight": 0.62,
+        "macrodetails/universal-male-young-averagemuscle-minweight": 0.38,
+        "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": 0.8,
+        "head/head-oval": 0.4, "chin/chin-triangle": 0.35, "nose/nose-scale-horiz-decr": 0.25,
+    }
+    skin_photo, skin_tint = "skin_young_asian_male.jpg", (0.97, 0.92, 0.88)
+    eye_photo = "eyes_darkbrown.png"
+    hair, hair_color, hair_gain = "rehmanpolanski_hair_bun_brown", rgb("29252B"), 1.5
+    brows = "eyebrow002"
+    wrap_color, wrap_range = rgb("2B3A48"), (0.22, 0.98)
+    teal, lime, navy = rgb("1B8C87"), rgb("BFDD55"), rgb("26344A")
+
+    def pieces(self):
+        waist = self.waist
+
+        def coat(photo, p, uv):
+            light = photo.mean(1)
+            trim = smoothstep(0.965, 0.985, light)
+            return lerp(self.teal * (0.15 + light * 0.9)[:, None], self.lime * light[:, None], trim)
+
+        jacket = self.wear("outfits", "mindfront_kimono", coat, keep=[0], crush=1.3)
+        self.follow_legs(jacket, waist, 0.22)
+        jacket.inflate(lambda q: 0.004 + smoothstep(waist - 0.02, waist - 0.14, q[:, 2]) * (np.abs(q[:, 0]) < 0.30) * np.where(q[:, 1] > 0, 0.040, 0.024))
+        self.cut_sleeves(jacket.cut((0, 0, waist - 0.27), (0, 0, -1)), 0.80).rim(0.010)
+        belt = self.wear("outfits", "mindfront_kimono", dyed(self.lime, gain=0.95), keep=[1])
+        pants = self.wear("outfits", "male_elegantsuit01", dyed(self.navy, 0.30, 0.9), keep=[1])
+        pants.tuck(jacket, gap=0.016)
+        shoes = self.wear("shoes", "shoes04", black_shoes, photo="diffuse", rough=0.45)
+        return [(self.skin([jacket, pants, shoes]), 5200), (self.eyes(), 700), (jacket, 3000), (belt, 900),
+                (pants, 1500), (shoes, 1500)]
+
+
+class Derya(Person):
+    name, height = "derya", 1.73
+    targets = {
+        "macrodetails/caucasian-female-young": 0.55, "macrodetails/asian-female-young": 0.45,
+        "macrodetails/universal-female-young-maxmuscle-averageweight": 0.6,
+        "macrodetails/universal-female-young-averagemuscle-averageweight": 0.4,
+        "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.7,
+        "head/head-oval": 0.5, "nose/nose-scale-horiz-decr": 0.2, "cheek/l-cheek-bones-incr": 0.4, "cheek/r-cheek-bones-incr": 0.4,
+    }
+    skin_photo, skin_tint = "skin_young_caucasian_female2.jpg", (0.95, 0.88, 0.82)
+    eye_photo = "eyes_bluegreen.png"
+    hair, hair_photo, hair_color = "elvs_reverse_french_braid_bun", "diffuse", rgb("241C1E")
+    brows, lashes = "eyebrow006", "eyelashes02"
+    wrap_color, wrap_range, ankle_wraps = rgb("C9E4EA"), (0.30, 1.0), True
+    blue, aqua, night = rgb("1D4FA0"), rgb("6FD6E0"), rgb("1B2740")
+
+    def dye_hair(self, photo):
+        # Fotoğraftaki mor tutamlar deniz mavisine döner, gerisi koyu kahve kalır.
+        violet = smoothstep(0.06, 0.25, photo[:, 2] - photo[:, 1])
+        light = np.clip(photo.mean(1), 0, 1)
+        return lerp(rgb("3A2A26") * (0.35 + 2.0 * light)[:, None], rgb("2FB4DC") * (0.45 + 1.1 * light)[:, None], violet)
+
+    def pieces(self):
+        waist = self.waist
+
+        def silk(photo, p, uv):
+            color = self.blue * np.clip(0.15 + photo.mean(1) * 1.35, 0, 1.7)[:, None]
+            hem = smoothstep(waist - 0.235, waist - 0.24, p[:, 2])
+            return lerp(color, self.aqua * 0.95, hem)
+
+        tunic = self.wear("outfits", "toigo_halter_dress_midi", silk, rough=0.55, loose=0.008)
+        tunic.inflate(lambda q: smoothstep(waist, waist - 0.10, q[:, 2]) * np.where(q[:, 1] > 0, 0.030, 0.014))
+        self.follow_legs(tunic, waist, 0.22)
+        tunic.cut((0, 0, waist - 0.265), (0, 0, -1)).rim(0.008)
+
+        def tights(photo, p, uv):
+            light = photo.mean(1)
+            return lerp(self.night * (0.5 + np.minimum(light, 0.3) * 1.2)[:, None], self.aqua * 0.9, smoothstep(0.12, 0.3, photo[:, 0] - photo[:, 2]))
+
+        under = self.wear("outfits", "female_sportsuit01_racer", tights, keep=[0], photo="diffuse", rough=0.7)
+        legs = self.wear("outfits", "female_sportsuit01_racer", tights, keep=[1], photo="diffuse", rough=0.7, loose=0.002)
+        self.ankle_cut(legs, 0.80)
+        under.tuck(tunic)
+        legs.tuck(tunic, gap=0.016)
+        sash = self.sash(waist + 0.015, 0.085, 0.010, tunic.points, dyed(self.aqua, gain=1.0), -0.4)
+        return [(self.skin([tunic, legs, under]), 6200), (self.eyes(), 700), (tunic, 2200), (under, 900), (legs, 1500), (sash, None)]
+
+
+class Toprak(Person):
+    name, height = "toprak", 1.90
+    targets = {
+        "macrodetails/caucasian-male-old": 0.45, "macrodetails/caucasian-male-young": 0.55,
+        "macrodetails/universal-male-young-maxmuscle-maxweight": 0.55,
+        "macrodetails/universal-male-young-maxmuscle-averageweight": 0.45,
+        "macrodetails/proportions/male-young-maxmuscle-maxweight-idealproportions": 0.4,
+        "head/head-rectangular": 0.5, "chin/chin-width-incr": 0.6, "nose/nose-scale-horiz-incr": 0.4,
+        "neck/neck-scale-horiz-incr": 0.6,
+    }
+    skin_photo, skin_tint = "skin_old_caucasian_male.jpg", (0.88, 0.80, 0.74)
+    eye_photo = "eyes_grey.png"
+    hair, hair_color, hair_gain = "short04", rgb("8D8883"), 1.25
+    beard, brows = 1.0, "eyebrow011"
+    wrap_color, wrap_range = rgb("7A5B3C"), (0.45, 1.02)
+    earth, moss = rgb("8A5A33"), rgb("5F6B45")
+
+    @property
+    def beard_color(self):
+        return rgb("8B857E")
+
+    def pieces(self):
+        def canvas(photo, p, uv):
+            color = self.earth * np.clip(0.12 + photo.mean(1) * 1.05, 0, 1.4)[:, None]
+            dust = smoothstep(0.75, 0.15, p[:, 2]) * (0.5 + 0.5 * self.noise(p, 9, 3))
+            knee = smoothstep(0.10, 0.05, np.abs(p[:, 2] - self.j.LeftLeg[2])) * (p[:, 1] < self.j.LeftLeg[1])
+            return lerp(color, rgb("A98F6C"), np.clip(0.55 * dust + 0.25 * knee, 0, 1))
+
+        def shirt(photo, p, uv):
+            stain = 0.5 + 0.5 * self.noise(p, 8, 3)
+            return self.moss * np.clip(0.15 + photo.mean(1) * 0.95, 0, 1.3)[:, None] * (0.86 + 0.18 * stain)[:, None]
+
+        overall = self.wear("outfits", "male_worksuit01", canvas, keep=[0], loose=0.005)
+        self.billow(overall, self.waist, 0.95, 0.022)
+        top = self.wear("outfits", "male_worksuit01", shirt, keep=[1])
+        buttons = self.wear("outfits", "male_worksuit01", None, keep=[2, 3], photo="diffuse", rough=0.35, loose=0.004)
+        boots = self.wear("shoes", "shoes01", None, photo="diffuse", rough=0.5)
+        return [(self.skin([overall, top, boots]), 5200), (self.eyes(), 700), (overall, 3300), (top, 1500),
+                (buttons, None), (boots, 1500)]
+
+
+class Simsek(Person):
+    name, height = "simsek", 1.70
+    targets = {
+        "macrodetails/african-female-young": 1.0,
+        "macrodetails/universal-female-young-maxmuscle-averageweight": 0.5,
+        "macrodetails/universal-female-young-maxmuscle-minweight": 0.5,
+        "macrodetails/proportions/female-young-maxmuscle-averageweight-idealproportions": 0.6,
+        "cheek/l-cheek-bones-incr": 0.5, "cheek/r-cheek-bones-incr": 0.5, "chin/chin-triangle": 0.2,
+    }
+    skin_photo, skin_tint = "skin_young_african_female.jpg", (1.12, 1.06, 1.02)
+    eye_photo = "eyes_blackbrown.png"
+    hair, hair_color, hair_gain = "short01", rgb("E8C465"), 1.35
+    brows, lashes = "eyebrow007", "eyelashes02"
+    wrap_color, wrap_range = rgb("232326"), (0.55, 1.35)
+    yellow, black = rgb("F0B81C"), rgb("202024")
+
+    @property
+    def beard_color(self):
+        return rgb("1A1310")
+
+    def pieces(self):
+        def sport(photo, p, uv):
+            light, red = photo.mean(1), photo[:, 0] - photo[:, 2]
+            # Fotoğraftaki açık renkli yazı görünmesin.
+            return lerp(self.black * (0.5 + np.minimum(light, 0.3) * 1.4)[:, None], self.yellow, smoothstep(0.12, 0.3, red))
+
+        def coat(photo, p, uv):
+            return self.yellow * np.clip(0.05 + photo.mean(1) * 1.15, 0, 1.25)[:, None]
+
+        jacket = self.wear("outfits", "male_casualsuit05", coat, keep=[0], loose=0.006)
+        self.follow_legs(jacket, self.j.Hips[2] + 0.04, 0.16)
+        self.cut_sleeves(jacket, 0.72).rim(0.008)
+        shirt = self.wear("outfits", "female_casualsuit01", dyed(self.black, 0.4, 0.8), keep=[0], photo="solid", rough=0.7)
+        legs = self.wear("outfits", "female_sportsuit01_racer", sport, keep=[1], photo="diffuse", rough=0.6)
+        shirt.tuck(jacket)
+        legs.tuck(jacket)
+        shoes = self.wear("shoes", "shoes04", black_shoes, photo="diffuse", rough=0.45)
+        return [(self.skin([jacket, shirt, legs, shoes]), 5200), (self.eyes(), 700), (jacket, 3000), (shirt, 1100),
+                (legs, 1300), (shoes, 1400)]
+
+
+class Ayaz(Person):
+    name, height = "ayaz", 1.84
+    targets = {
+        "macrodetails/caucasian-male-young": 1.0,
+        "macrodetails/universal-male-young-averagemuscle-averageweight": 0.5,
+        "macrodetails/universal-male-young-maxmuscle-minweight": 0.5,
+        "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": 0.9,
+        "head/head-diamond": 0.4, "chin/chin-height-incr": 0.25, "cheek/l-cheek-bones-incr": 0.6, "cheek/r-cheek-bones-incr": 0.6,
+    }
+    skin_photo, skin_tint = "skin_young_caucasian_male2.jpg", (0.96, 0.99, 1.04)
+    eye_photo = "eyes_ice.png"
+    hair, hair_color, hair_gain = "culturalibre_hair_05", rgb("DCE8F0"), 1.5
+    brows = "eyebrow003"
+    ice, deep = rgb("C4DBEA"), rgb("1E3854")
+
+    @property
+    def beard_color(self):
+        return rgb("9FB0BA")
+
+    def pieces(self):
+        def suit(photo, p, uv):
+            light = photo.mean(1)
+            return lerp(self.deep * (0.6 + light * 1.6)[:, None], self.ice * np.clip(0.15 + light, 0, 1.15)[:, None],
+                        smoothstep(0.30, 0.55, light))
+
+        def trousers(photo, p, uv):
+            return self.deep * np.clip(0.75 + photo.mean(1) * 1.3, 0, 1.6)[:, None]
+
+        name = "toigo_suit_with_dinner_jacket"
+        jacket = self.wear("outfits", name, suit, keep=[0], photo="diffuse", rough=0.6)
+        self.follow_legs(jacket, self.j.Hips[2] + 0.04, 0.16)
+        pants = self.wear("outfits", name, trousers, keep=[1], photo="diffuse", rough=0.7)
+        pants.tuck(jacket)
+        details = self.wear("outfits", name, suit, keep=range(2, 16), photo="diffuse", rough=0.6)
+        shoes = self.wear("shoes", "shoes04", black_shoes, photo="diffuse", rough=0.3)
+        return [(self.skin([jacket, pants, shoes, details]), 4600), (self.eyes(), 700), (jacket, 3200), (pants, 1400),
+                (details, 1300), (shoes, 1400)]
+
+
+ALL = (Kor, Poyraz, Derya, Toprak, Simsek, Ayaz)

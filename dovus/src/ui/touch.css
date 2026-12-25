@@ -4,12 +4,12 @@
 .touch-left { left: 0; }
 .touch-right { right: 0; }
 
-.touch-pad { position: absolute; left: 20px; bottom: 18px; width: 160px; height: 160px; border-radius: 50%; background: rgb(43 35 66 / 0.8); border: 2px solid #6a5b8f; transform-origin: left bottom; }
+.touch-pad { position: absolute; left: 20px; bottom: 18px; width: 160px; height: 160px; border-radius: 50%; background: rgb(30 26 23 / 0.8); border: 2px solid #8b8078; transform-origin: left bottom; }
 .touch-arrow { position: absolute; width: 0; height: 0; border: 14px solid transparent; }
-.touch-arrow[data-button='up'] { left: 64px; top: 8px; border-bottom: 21px solid #f1ecfb; }
-.touch-arrow[data-button='down'] { left: 64px; bottom: 8px; border-top: 21px solid #f1ecfb; }
-.touch-arrow[data-button='left'] { top: 64px; left: 8px; border-right: 21px solid #f1ecfb; }
-.touch-arrow[data-button='right'] { top: 64px; right: 8px; border-left: 21px solid #f1ecfb; }
+.touch-arrow[data-button='up'] { left: 64px; top: 8px; border-bottom: 21px solid #f3ebe2; }
+.touch-arrow[data-button='down'] { left: 64px; bottom: 8px; border-top: 21px solid #f3ebe2; }
+.touch-arrow[data-button='left'] { top: 64px; left: 8px; border-right: 21px solid #f3ebe2; }
+.touch-arrow[data-button='right'] { top: 64px; right: 8px; border-left: 21px solid #f3ebe2; }
 .touch-arrow[data-button='up'].on { border-bottom-color: #ffc94d; }
 .touch-arrow[data-button='down'].on { border-top-color: #ffc94d; }
 .touch-arrow[data-button='left'].on { border-right-color: #ffc94d; }
@@ -19,25 +19,24 @@
 .touch-button { position: absolute; display: grid; place-content: center; text-align: center; border-radius: 50%; border: 2px solid transparent; color: #fff; font: 700 16px/1.1 system-ui, sans-serif; background: rgb(217 74 34 / 0.88); }
 .touch-button[data-button='punch'] { width: 88px; height: 88px; left: 0; bottom: 0; }
 .touch-button[data-button='kick'] { width: 88px; height: 88px; right: 0; bottom: 34px; }
-.touch-button[data-button='block'] { width: 72px; height: 72px; left: 10px; top: 22px; background: rgb(62 50 98 / 0.88); border-color: #8d7cb8; }
+.touch-button[data-button='block'] { width: 72px; height: 72px; left: 10px; top: 22px; background: rgb(58 52 48 / 0.9); border-color: #a99d94; }
 /* Özel tuşunun çevresi doldukça sarı olur; dolunca parlar. */
-.touch-button[data-button='special'] { width: 64px; height: 64px; right: 18px; top: 0; border: 0; color: #c9bfe3; font-size: 15px; background: radial-gradient(closest-side, #2b2342 calc(100% - 6px), transparent calc(100% - 5px)), conic-gradient(#ffc94d var(--charge, 0%), #5a4d82 0); }
+.touch-button[data-button='special'] { width: 64px; height: 64px; right: 18px; top: 0; border: 0; color: #d8cfc7; font-size: 15px; background: radial-gradient(closest-side, #26211e calc(100% - 6px), transparent calc(100% - 5px)), conic-gradient(#ffc94d var(--charge, 0%), #6b625b 0); }
 .touch-button[data-button='special'].ready { color: #3a2300; background: #ffc94d; box-shadow: 0 0 18px #ffc94daa; }
 .touch-button.on { transform: scale(0.93); filter: brightness(1.4); }
 
-/* Zorluk seçerken düğmeler araya girmez. */
+/* Menüdeyken düğmeler araya girmez. */
 .menu-open ~ .touch-zone { display: none !important; }
 
 /* Yatayda dövüşçüler düğmelerin arkasından seçilsin. */
 @media (min-aspect-ratio: 1/1) {
-  .touch-pad { background: rgb(43 35 66 / 0.55); }
+  .touch-pad { background: rgb(22 18 16 / 0.42); }
   .touch-button:not([data-button='special']) { background: rgb(217 74 34 / 0.72); }
-  .touch-button[data-button='block'] { background: rgb(62 50 98 / 0.7); }
-  /* Yazı sol üstteki "Kutular" ve "Baştan" düğmelerine binmesin. */
-  :root.touch .hud-call:not(.ko) { font-size: clamp(30px, 6.6cqw, 64px); }
+  .touch-button[data-button='block'] { background: rgb(48 42 38 / 0.62); }
+  :root.touch .hud-call:not(.ko) { font-size: clamp(34px, 7.8cqw, 76px); }
 }
 @media (min-aspect-ratio: 1/1) and (max-width: 640px) {
-  :root.touch .hud-call:not(.ko) { top: 43%; font-size: 30px; }
+  :root.touch .hud-call:not(.ko) { top: 43%; font-size: 34px; }
 }
 /* Çok basık ekran: adres çubuğu açık küçük telefon. */
 @media (min-aspect-ratio: 1/1) and (max-height: 290px) {
@@ -56,6 +55,4 @@
 @media (max-aspect-ratio: 1/1) and (max-width: 359px) {
   .touch-pad, .touch-attacks { transform: scale(0.8); }
   .hud-call:not(.ko), .hud-combo { top: 36%; }
-  :root.touch .hud-menu { gap: 6px; padding: 6px; }
-  :root.touch .hud-menu p { font-size: 13px; }
 }

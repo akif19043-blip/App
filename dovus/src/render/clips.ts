@@ -1,4 +1,4 @@
-import { ATTACKS, FIGHTER } from '../game/config';
+import { ATTACKS, CHARACTERS, FIGHTER, type AttackId, type SpecialId } from '../game/config';
 import { attackPhase, type Fighter } from '../game/fighter';
 
 export type ClipName =
@@ -58,8 +58,7 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
 /** Özel hareketin adı karaktere göre değişir, animasyonunun adı hep `special`. */
 function attackClip(f: Fighter): ClipName {
   if (f.attack === null) return 'idle';
-  if (f.attack === 'ember' || f.attack === 'gale') return 'special';
-  return f.attack;
+  return f.attack === CHARACTERS[f.character].special ? 'special' : (f.attack as Exclude<AttackId, SpecialId>);
 }
 
 export function clipFor(f: Fighter): ClipName {

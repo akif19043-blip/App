@@ -79,6 +79,29 @@ class Piece:
         bm.normal_update()
         return piece
 
+    @classmethod
+    def from_garment(cls, garment, points, weights, bones, region, parts=None):
+        """parts: köşe konumlarını alıp kalacak yüzlerin sırasını döndürür."""
+        piece = cls(bones, region)
+        bm, made = piece.bm, {}
+        for i in (range(len(garment.faces)) if parts is None else parts(points)):
+            face, uvs = garment.faces[i], garment.face_uvs[i]
+            for v in face:
+                if v not in made:
+                    made[v] = bm.verts.new(points[v])
+                    for bone in np.nonzero(weights[v] > 1e-3)[0]:
+                        made[v][piece.deform][int(bone)] = float(weights[v, bone])
+            corners = list(dict.fromkeys(made[v] for v in face))
+            if len(corners) < 3 or bm.faces.get(corners):
+                continue
+            f = bm.faces.new(corners)
+            f.smooth = True
+            for loop, t in zip(f.loops, uvs):
+                loop[piece.uv].uv = garment.uvs[t]
+                loop[piece.source_uv].uv = garment.uvs[t]
+        bm.normal_update()
+        return piece
+
     @property
     def points(self):
         return np.array([v.co for v in self.bm.verts]).reshape(-1, 3)
@@ -124,6 +147,20 @@ class Piece:
         self.points = p + self.normals * np.asarray(amount(p)).reshape(-1, 1)
         return self
 
+    def tuck(self, outer, reach=0.035, gap=0.006):
+        """Üstüne giyilen `outer` parçasına girişen yüzeyi onun altına iter."""
+        surface = outer.surface()
+        for v in self.bm.verts:
+            near, normal, _, distance = surface.find_nearest(v.co, reach)
+            if near is None:
+                continue
+            above = (v.co - near).dot(normal)
+            sideways = (v.co - near - normal * above).length
+            if above > -gap and sideways < 0.004:
+                v.co = near - normal * gap
+        self.bm.normal_update()
+        return self
+
     def rim(self, depth=0.012):
         """Açık kenarları içe kıvırır; kumaş kâğıt gibi ince görünmesin."""
         edges = [e for e in self.bm.edges if e.is_boundary]
@@ -133,14 +170,19 @@ class Piece:
         for v in new:
             source = min((e.other_vert(v) for e in v.link_edges), key=lambda o: (o.co - v.co).length)
             v.co -= around.get(source, v.normal) * depth
-        for f in (g for g in made if isinstance(g, bmesh.types.BMFace)):
+        fresh, added = set(new), {g for g in made if isinstance(g, bmesh.types.BMFace)}
+        for f in added:
             f.smooth = True
-            # Kıvrım kendi komşusunun rengini alsın.
-            for loop in f.loops:
-                for layer in (self.uv, self.source_uv):
-                    twin = next((o for o in loop.vert.link_loops if o.face not in made), None)
-                    if twin:
-                        loop[layer].uv = twin[layer].uv
+            edge = next(e for e in f.edges if not fresh.intersection(e.verts))
+            old = next(g for g in edge.link_faces if g not in added)
+            # Kıvrım, dikişin yalnızca kendi tarafındaki komşusunun rengini alsın.
+            for layer in (self.uv, self.source_uv):
+                known = {l.vert: l[layer].uv.copy() for l in old.loops}
+                for loop in f.loops:
+                    v = loop.vert
+                    if v in fresh:
+                        v = next(o for e in v.link_edges for o in [e.other_vert(v)] if o in edge.verts)
+                    loop[layer].uv = known[v]
         self.bm.normal_update()
         return self
 

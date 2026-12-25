@@ -6,9 +6,17 @@ export const SOUND_FILES: Record<SoundName, string[]> = {
   swingHeavy: ['swingHeavy'],
   ember: ['ember'],
   gale: ['gale'],
+  tide: ['tide'],
+  quake: ['quake'],
+  bolt: ['bolt'],
+  frost: ['frost'],
   hit: ['hit1', 'hit2', 'hit3'],
   heavy: ['heavy1', 'heavy2', 'heavy3'],
   blast: ['blast'],
+  splash: ['splash'],
+  zap: ['zap'],
+  shatter: ['shatter'],
+  click: ['click'],
   block: ['block1', 'block2'],
   jump: ['jump'],
   land: ['land'],
@@ -22,6 +30,7 @@ const GESTURES = ['pointerup', 'touchend', 'keydown', 'click'] as const;
 export class SoundPlayer {
   private readonly context: AudioContext | null;
   private readonly output: AudioNode | null = null;
+  private readonly master: GainNode | null = null;
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly lastTake = new Map<SoundName, number>();
 
@@ -30,9 +39,16 @@ export class SoundPlayer {
     if (!this.context) return;
     // Aynı anda çalan sesler üst üste binince cızırdamasın.
     this.output = this.context.createDynamicsCompressor();
-    this.output.connect(this.context.destination);
+    this.master = this.context.createGain();
+    this.output.connect(this.master).connect(this.context.destination);
     // Tarayıcı sesi ilk dokunuşta açtırır. Telefon araması gibi kesintilerden sonra da yeniden açılır.
     for (const type of GESTURES) window.addEventListener(type, () => this.resume(), { capture: true, passive: true });
+  }
+
+  /** Bütün seslerin yüksekliği, 0 ile 1 arası. */
+  set volume(value: number) {
+    // Kulak sesi doğrusal duymaz; karesi alınınca kaydırıcı düzgün hissettirir.
+    if (this.master) this.master.gain.value = value * value * 1.5;
   }
 
   private resume(): void {
