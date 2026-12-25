@@ -11,6 +11,8 @@ export type ClipName =
   | 'jump'
   | 'punch'
   | 'kick'
+  | 'lowKick'
+  | 'airKick'
   | 'hook'
   | 'finisher'
   | 'special'
@@ -47,6 +49,8 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
   jump: 4,
   punch: 2,
   kick: 3,
+  lowKick: 3,
+  airKick: 4,
   hook: 2,
   finisher: 3,
   special: 4,
@@ -147,6 +151,8 @@ export class ClipPlayer {
     switch (this.clip) {
       case 'punch':
       case 'kick':
+      case 'lowKick':
+      case 'airKick':
       case 'hook':
       case 'finisher':
       case 'special':

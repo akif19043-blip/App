@@ -7,6 +7,8 @@
 | Orman, sahil, göl ve avlu fotoğrafları (Autumn Hockey, The Sky Is On Fire, Winter Lake 01, Abandoned Tank Farm 02) ve gece göğü (Dikhololo Night) | Poly Haven (eski adı HDRI Haven): https://polyhaven.com, `aframe-enviropacks` 0.10.0 npm paketinin içinden | CC0 1.0 |
 | Yıldızlı Çöl ve Yanardağ Eteği'nin taş ve kum yüzeyleri (Rock 05, Sandstone Cracks) | Poly Haven (eski adı Texture Haven), aynı paketten | CC0 1.0 |
 | Vuruş, blok, düşme, buz ve çan seslerinin temeli | Kenney, "Impact Sounds": https://kenney.nl/assets/impact-sounds (`game-sound-effects` 0.2.5 npm paketinin içinden) | CC0 1.0 |
+| Dövüş müziği: Battle Theme A | cynicmusic (cynicmusic.com, pixelsphere.org): https://opengameart.org/content/battle-theme-a (`@netforge/asset-library-files` 0.2.0 npm paketinin içinden) | CC0 1.0 |
+| Menü müziği: The 9th Circle V2 | Joth: https://opengameart.org/content/the-9th-circle (Ubuntu'nun `cdogs-sdl-data` 2.0.0 paketinin içinden) | CC0 1.0 |
 | Başlık yazı tipi: Barlow Condensed | Jeremy Tribby: https://github.com/jpt/barlow | SIL Open Font License 1.1 |
 | Three.js | https://threejs.org | MIT |
 | Capacitor | https://capacitorjs.com | MIT |
@@ -14,5 +16,7 @@
 Dövüşçülerin yüzleri, vücut ölçüleri, kıyafetlerinin renkleri ve parçaları, animasyonları bu proje için yapıldı.
 Yıldızlı Çöl ve Yanardağ Eteği `arena/render.py` ile, savrulma, ateş, rüzgâr, su, yıldırım ve zıplama sesleri
 `sound/build.py` ile, logo ve uygulama simgesi `logo/build.py` ile bu proje için üretildi.
+
+Müzikler `sound/music.py` ile kısaltıldı, ses yükseklikleri eşitlendi ve kesintisiz dönecek hale getirildi.
 
 CC0: ticari kullanım, değiştirme ve paylaşma serbest; isim yazmak zorunlu değil.

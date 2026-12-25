@@ -7,8 +7,9 @@ export const LEVELS: readonly [Difficulty, string][] = [['easy', 'Kolay'], ['med
 
 /** Oyuncunun ayarları ve son seçimleri. Telefonda saklanır. */
 export interface Settings {
-  /** 0 ile 1 arası. */
+  /** Vuruş sesleri ve müzik, 0 ile 1 arası. */
   volume: number;
+  music: number;
   shake: boolean;
   fps: boolean;
   boxes: boolean;
@@ -21,6 +22,7 @@ export interface Settings {
 
 export const DEFAULTS: Settings = {
   volume: 0.8,
+  music: 0.6,
   shake: true,
   fps: false,
   boxes: false,
@@ -43,10 +45,12 @@ export function readSettings(text: string | null, fallback: Settings = DEFAULTS)
   }
   const pick = <T>(value: unknown, allowed: readonly T[], otherwise: T) => (allowed.includes(value as T) ? (value as T) : otherwise);
   const flag = (value: unknown, otherwise: boolean) => (typeof value === 'boolean' ? value : otherwise);
-  const { volume, pair } = saved;
+  const level = (value: unknown, otherwise: number) => (typeof value === 'number' && value >= 0 && value <= 1 ? value : otherwise);
+  const { pair } = saved;
   const known = Array.isArray(pair) && pair.length === 2 && pair[0] !== pair[1] && pair.every((id) => CHARACTER_IDS.includes(id));
   return {
-    volume: typeof volume === 'number' && volume >= 0 && volume <= 1 ? volume : fallback.volume,
+    volume: level(saved.volume, fallback.volume),
+    music: level(saved.music, fallback.music),
     shake: flag(saved.shake, fallback.shake),
     fps: flag(saved.fps, fallback.fps),
     boxes: flag(saved.boxes, fallback.boxes),

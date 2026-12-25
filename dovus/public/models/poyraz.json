@@ -42,6 +42,20 @@
       14
     ]
   },
+  "lowKick": {
+    "frames": 25,
+    "strike": [
+      7,
+      10
+    ]
+  },
+  "airKick": {
+    "frames": 30,
+    "strike": [
+      6,
+      18
+    ]
+  },
   "hook": {
     "frames": 29,
     "strike": [

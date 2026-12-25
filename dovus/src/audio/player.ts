@@ -1,4 +1,5 @@
 import type { Cue, SoundName } from './cues';
+import { GESTURES } from './music';
 
 /** Sık duyulan darbelerin birkaç kaydı var; hep aynı ses çıkmasın. */
 export const SOUND_FILES: Record<SoundName, string[]> = {
@@ -24,7 +25,6 @@ export const SOUND_FILES: Record<SoundName, string[]> = {
   bell: ['bell'],
   ko: ['ko'],
 };
-const GESTURES = ['pointerup', 'touchend', 'keydown', 'click'] as const;
 
 /** Sesleri çalar. Ses açılamazsa oyun sessiz devam eder. */
 export class SoundPlayer {

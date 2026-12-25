@@ -5,7 +5,7 @@
  */
 
 export type SpecialId = 'ember' | 'gale' | 'tide' | 'quake' | 'bolt' | 'frost';
-export type AttackId = 'punch' | 'kick' | 'hook' | 'finisher' | SpecialId;
+export type AttackId = 'punch' | 'kick' | 'lowKick' | 'airKick' | 'hook' | 'finisher' | SpecialId;
 export const CHARACTER_IDS = ['kor', 'poyraz', 'derya', 'toprak', 'simsek', 'ayaz'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 /** Soldaki ve sağdaki dövüşçü. */
@@ -37,6 +37,10 @@ export interface AttackConfig {
   next?: { button: 'punch' | 'kick'; attack: AttackId };
   /** Eliyle vurmak yerine ileri giden bir şey fırlatır. Yüksekliği `box` belirler. */
   projectile?: { speed: number; frames: number; halfWidth: number };
+  /** Eğilerek yapılır; vuranın kutusu da alçak kalır. */
+  low?: boolean;
+  /** Zıplarken yapılır. `recovery` yere değince başlar. */
+  air?: boolean;
 }
 
 export const ATTACKS: Record<AttackId, AttackConfig> = {
@@ -68,6 +72,36 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     lunge: 0,
     freeze: 7,
     shake: 0.45,
+  },
+  // Eğilirken tekme: bacağa süpürür. Çabuk çıkar, az can götürür; zıplayan kaçar.
+  lowKick: {
+    startup: 7,
+    active: 3,
+    recovery: 15,
+    damage: 6,
+    pushback: 0.45,
+    hitStun: 18,
+    blockStun: 11,
+    box: { from: 0.2, to: 1.05, bottom: 0, top: 0.35 },
+    lunge: 0,
+    freeze: 5,
+    shake: 0.25,
+    low: true,
+  },
+  // Zıplarken tekme: yukarıdan gelir, alçak tekmenin üstünden geçer. Boşa giderse inişte açık kalır.
+  airKick: {
+    startup: 6,
+    active: 12,
+    recovery: 10,
+    damage: 9,
+    pushback: 0.6,
+    hitStun: 22,
+    blockStun: 13,
+    box: { from: 0.1, to: 0.95, bottom: 0.25, top: 0.8 },
+    lunge: 0,
+    freeze: 6,
+    shake: 0.4,
+    air: true,
   },
   // Kombonun ikinci vuruşu: diğer elle kroşe. Yalnızca yumruk değince çıkar.
   hook: {
@@ -284,6 +318,12 @@ export interface AiConfig {
   combo: number;
   /** Dolunca ve menzildeyken özel hareket yapma: */
   special: number;
+  /** Yakındaki saldırıda alçak tekmeyi seçme: */
+  low: number;
+  /** Uygun mesafeden zıplayıp uçan tekme atma: */
+  dive: number;
+  /** Aynı hareketi tekrar edenin ne yapacağını önceden bilme: */
+  habit: number;
 }
 
 export const AI: Record<Difficulty, AiConfig> = {
@@ -298,6 +338,9 @@ export const AI: Record<Difficulty, AiConfig> = {
     advance: 0.6,
     combo: 0.1,
     special: 0.15,
+    low: 0.15,
+    dive: 0.05,
+    habit: 0,
   },
   medium: {
     reaction: 23,
@@ -310,6 +353,9 @@ export const AI: Record<Difficulty, AiConfig> = {
     advance: 0.65,
     combo: 0.2,
     special: 0.2,
+    low: 0.2,
+    dive: 0.08,
+    habit: 0.9,
   },
   hard: {
     reaction: 18,
@@ -322,5 +368,8 @@ export const AI: Record<Difficulty, AiConfig> = {
     advance: 0.75,
     combo: 0.85,
     special: 0.6,
+    low: 0.2,
+    dive: 0.1,
+    habit: 0,
   },
 };

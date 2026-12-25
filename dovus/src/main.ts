@@ -1,4 +1,5 @@
 import { cuesFor } from './audio/cues';
+import { MusicPlayer, type Track } from './audio/music';
 import { SoundPlayer } from './audio/player';
 import { AiInput } from './game/ai';
 import { FixedClock } from './game/clock';
@@ -21,6 +22,12 @@ const FOCUS: Record<Screen, Focus | null> = {
   pause: null, settings: null,
 };
 
+const MUSIC: Record<Screen, Track | null> = {
+  home: 'menu', you: 'menu', rival: 'menu', arena: 'menu', fight: 'fight',
+  // Çalan müzik sürer.
+  result: null, pause: null, settings: null,
+};
+
 const message = document.getElementById('message')!;
 const container = document.getElementById('game')!;
 
@@ -32,6 +39,7 @@ const clock = new FixedClock();
 const quality = new QualityControl();
 const fps = new FpsMeter();
 const sounds = new SoundPlayer();
+const music = new MusicPlayer();
 // Oyun sesleri beklemez; ses yüklenemezse sessiz oynanır.
 sounds.load().catch((error: unknown) => console.warn('Sesler yüklenemedi', error));
 
@@ -51,6 +59,9 @@ const menu = new Menu(container, settings, {
     // Maçtan çıkılınca dövüşçüler başlangıç yerine döner.
     if (screen === 'home' || screen === 'you') resetMatch(match, settings.pair);
     stage.focus = FOCUS[screen] ?? stage.focus;
+    // Ayarlarda müzik çalar ki sesi ayarlanırken duyulsun.
+    music.paused = screen === 'pause';
+    if (MUSIC[screen]) music.play(MUSIC[screen]);
     stage.cheer(screen === 'you' ? 0 : screen === 'rival' ? 1 : null);
   },
   onChange() {
@@ -72,6 +83,7 @@ const menu = new Menu(container, settings, {
 
 function applySettings(): void {
   sounds.volume = settings.volume;
+  music.volume = settings.music;
   stage.shake.enabled = settings.shake;
   stage.boxes.root.visible = settings.boxes;
   if (!settings.fps) hud.showFps(null);

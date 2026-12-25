@@ -22,13 +22,16 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Her saldırının startup, active, recovery, hasar ve geri itme değerleri tek bir ayar
   dosyasında durur. Bu sayıları başka yere yazma.
 - Bilgisayar rakip (`src/game/ai.ts`) yalnızca tuşlara basar ve oyuncuyu `reaction` kare gecikmeyle
-  görür. Zorluk ayarları da aynı ayar dosyasındadır. Ayar değişince `npm test` dengeyi denetler.
+  görür. Zorluk ayarları da aynı ayar dosyasındadır; `habit`
+  tekrarlanan harekete ne kadar alıştığıdır. Ayar değişince `npm test` dengeyi denetler.
 - Hitbox ve hurtbox basit kutulardır. Fizik motoru kullanma.
 - Klavye, dokunmatik ve yapay zekâ aynı girdi sistemini kullanır. Dövüş mantığı
   girdinin nereden geldiğini bilmez.
 - Dövüş, olan biteni `fight.events` ile bildirir (vuruş, savrulma, düşme). Ses, kıvılcım ve titreme
   yalnızca bunu dinler; dövüşü değiştirmez. Donma ise dövüşün parçasıdır (`fight.frozen`).
 - Sesler `public/sounds/` içindedir ve `sound/build.py` ile üretilir; WAV dosyalarını elle değiştirme.
+- Müzikler `public/music/` içindedir, `sound/music.py` ile üretilir. Döngü süreleri orada ve `src/audio/music.ts`
+  içinde aynı olmalıdır.
 - Dövüşçü modelleri, yüz resimleri, dövüş yerleri ve logo `blender/`, `arena/`, `logo/` betikleriyle üretilir.
   `public/` içindekileri elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
 - Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi), `src/ui/roster.ts`, `blender/roster.py`.

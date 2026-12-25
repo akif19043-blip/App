@@ -187,10 +187,11 @@ export class Stage {
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const height = Math.max(a.y, b.y);
 
+    // Zıplayanın başı da yerdekinin ayağı da ekranda kalır.
     let goal = {
       x: (a.x + b.x) / 2,
-      lift: height * 0.28,
-      z: Math.max(5 + height * 0.7, (Math.abs(a.x - b.x) / 2 + 1.2) / (halfHeight * camera.aspect)),
+      lift: height * 0.45,
+      z: Math.max(5 + height * 1.2, (Math.abs(a.x - b.x) / 2 + 1.2) / (halfHeight * camera.aspect)),
       aim: 1.25,
       side: 0,
     };
@@ -201,7 +202,7 @@ export class Stage {
       goal = { x, lift: -0.15, z: tall ? 5.6 : 4.1, aim: tall ? 0.45 : 1.12, side: tall ? 0 : focus === 'left' ? 0.25 : -0.25 };
     }
     if (focus === 'home') goal = { ...goal, lift: 0, z: tall ? goal.z : 5.2, aim: tall ? 0.2 : 1.15, side: tall ? 0 : -0.17 };
-    if (focus === 'place') goal = { ...goal, lift: 0, z: Math.max(goal.z, 5.6), aim: 0.45 };
+    if (focus === 'place') goal = { ...goal, lift: 0, z: Math.max(goal.z, 5.6), aim: tall ? 0.45 : 0.36 };
     const ease = look.z === 0 ? 1 : 1 - Math.exp(-(focus === 'fight' ? 8 : 5) * seconds);
     for (const key of ['x', 'lift', 'z', 'aim', 'side'] as const) look[key] += (goal[key] - look[key]) * ease;
     // Yana kaydırma bakışı döndürmez; yalnızca görüntüyü iter.

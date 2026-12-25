@@ -127,6 +127,44 @@ def kick(g):
     return [(0, g), (5, chamber), (10, strike), (13, hold), (19, fold), (26, land), (32, g)]
 
 
+def low_kick():
+    """Eğilirken tekme: çömelik kalıp sağ bacağıyla yere yakın süpürür."""
+    crouch = pose(CROUCH)
+    chamber = pose(
+        crouch, hips=(-0.02, 0.03, 0.44), hip_turn=(-20, 12, 0), chest_turn=(-30, 30, 0), head_turn=(-12, 10, 0),
+        lfoot=(0.10, 0.13, 0), lstep=(4, 30), lknee=(1, 0.5, 0.3),
+        rfoot=(0.26, -0.18, 0.10), rstep=(-14, 8), rknee=(0.8, -0.5, 0.9),
+        lhand=(0.38, 0.14, 0.92), rhand=(0.02, -0.34, 0.78), relbow=(-0.7, -0.6, -0.2),
+    )
+    strike = pose(
+        chamber, hips=(0.04, 0.05, 0.42), hip_turn=(26, -6, 0), chest_turn=(-4, 8, 4), head_turn=(-6, 6, 0),
+        lfoot=(-0.02, 0.14, 0), lstep=(26, 38), lknee=(0.9, 0.8, 0.3),
+        rfoot=(0.96, -0.02, 0.12), rstep=(4, -46), rknee=(0.2, -0.3, 1),
+        lhand=(0.32, 0.24, 0.96), rhand=(-0.36, -0.30, 0.62), relbow=(-0.8, -0.4, 0.1),
+    )
+    hold = shifted(strike, hip_turn=(6, 0, 0), rfoot=(0, 0.04, 0))
+    fold = pose(chamber, rfoot=(0.22, -0.14, 0.05), hip_turn=(-14, 14, 0))
+    return [(0, crouch), (4, chamber), (7, strike), (10, hold), (17, fold), (25, crouch)]
+
+
+def air_kick(g):
+    """Zıplarken tekme: bir dizi karnında, sağ bacağı ileri aşağı uzanır. Yere değince diz kırar."""
+    tuck = jump(g)[1][1]
+    strike = pose(
+        g, hips=(0.06, 0.03, 0.98), hip_turn=(18, -20, 6), chest_turn=(-16, -4, 6), head_turn=(-8, 10, 0),
+        rfoot=(0.98, -0.03, 0.62), rstep=(2, -22), rknee=(0.3, -0.15, 1),
+        lfoot=(-0.02, 0.10, 0.52), lstep=(4, 62), lknee=(1, 0.25, 0.4),
+        lhand=(0.32, 0.28, 1.42), rhand=(-0.34, -0.34, 1.22), relbow=(-0.8, -0.5, 0),
+    )
+    hold = shifted(strike, hips=(0.01, 0, 0), rfoot=(0, 0, -0.04), chest_turn=(2, 3, 0))
+    land = pose(
+        g, hips=(0.02, 0.01, 0.70), hip_turn=(-20, 18, 0), chest_turn=(-22, 26, 0), head_turn=(-10, 6, 0),
+        rfoot=(0.24, -0.08, 0), rstep=(-14, 0), rknee=(1, -0.3, 0.2), lfoot=(-0.24, 0.12, 0), lstep=(-6, 44), lknee=(1, 0.3, 0),
+        lhand=(0.40, 0.16, 1.08), rhand=(0.18, -0.26, 1.06),
+    )
+    return [(0, tuck), (6, strike), (18, hold), (22, land), (30, g)]
+
+
 def hook(g):
     """Kombonun ikinci vuruşu: sol kroşe. Yumruktan dönen gövdeyle başlar."""
     load = pose(
@@ -509,6 +547,8 @@ def clips(name):
         "jump": (jump(g), {}),
         "punch": (punch(g), {"strike": [5, 8]}),
         "kick": (kick(g), {"strike": [10, 14]}),
+        "lowKick": (low_kick(), {"strike": [7, 10]}),
+        "airKick": (air_kick(g), {"strike": [6, 18]}),
         "hook": (hook(g), {"strike": [6, 9]}),
         "finisher": (finisher(g), {"strike": [10, 14]}),
         "special": (special(g), {"strike": STRIKES.get(special, [18, 26])}),

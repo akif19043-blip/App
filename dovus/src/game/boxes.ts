@@ -24,7 +24,8 @@ export function contact(a: Box, b: Box): { x: number; y: number } {
 export function hurtbox(f: Fighter): Box | null {
   if (f.state === 'knockdown') return null;
   const airborne = f.y > 0;
-  const height = f.state === 'crouch' ? BODY.crouchHeight : BODY.standHeight;
+  const low = f.state === 'crouch' || (f.attack !== null && ATTACKS[f.attack].low);
+  const height = low ? BODY.crouchHeight : BODY.standHeight;
   return {
     minX: f.x - BODY.halfWidth,
     maxX: f.x + BODY.halfWidth,

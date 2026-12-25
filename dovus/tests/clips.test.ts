@@ -23,14 +23,14 @@ describe.each(models)('%s modeli', (model) => {
     expect(file(`${model}.glb`).length).toBeLessThan(2_500_000);
   });
 
-  it.each(['punch', 'kick'] as const)('%s tam ilk active karede uzanır, son karede biter', (id) => {
+  it.each(['punch', 'kick', 'lowKick'] as const)('%s tam ilk active karede uzanır, son karede biter', (id) => {
     const info = table(model)[id];
     const fight = fightAt(4);
     const player = new ClipPlayer(table(model));
     const { startup, active, recovery } = ATTACKS[id];
     const times: number[] = [];
     for (let i = 0; i < startup + active + recovery; i++) {
-      run(fight, 1, i === 0 ? [id] : []);
+      run(fight, 1, i > 0 ? [] : id === 'lowKick' ? ['down', 'kick'] : [id]);
       player.step(fight.fighters[0]);
       expect(player.clip).toBe(id);
       times.push(player.time);
@@ -43,7 +43,7 @@ describe.each(models)('%s modeli', (model) => {
     expect(player.clip).toBe('idle');
   });
 
-  it.each(['hook', 'finisher', CHARACTERS[model].special] as const)('%s vururken uzanmış olur', (id) => {
+  it.each(['airKick', 'hook', 'finisher', CHARACTERS[model].special] as const)('%s vururken uzanmış olur', (id) => {
     const f = { ...createFighter(model, 0, 1), state: 'attack' as const, attack: id };
     const info = table(model)[clipFor(f)];
     const at = (stateFrame: number) => attackClipTime({ ...f, stateFrame }, info);
@@ -95,6 +95,27 @@ describe('hareket seçimi', () => {
       if (player.step(fight.fighters[1]) && player.clip === 'hit') restarts++;
     }
     expect(restarts).toBeGreaterThanOrEqual(2);
+  });
+
+  it('uçan tekmede bacak yere inene kadar uzanmış kalır', () => {
+    const clips = table('kor');
+    const player = new ClipPlayer(clips);
+    const fight = fightAt(6);
+    const kicker = fight.fighters[0];
+    run(fight, 1, ['up']);
+    run(fight, 4);
+    run(fight, 1, ['kick']);
+    const times: number[] = [];
+    while (kicker.y > 0) {
+      player.step(kicker);
+      times.push(player.time);
+      run(fight, 1);
+    }
+    expect(player.clip).toBe('airKick');
+    expect(times.at(-1)).toBe(clips.airKick.strike![1]);
+    run(fight, 5);
+    player.step(kicker);
+    expect(player.time).toBeGreaterThan(clips.airKick.strike![1]);
   });
 
   it('döngü başa sarar, tek seferlik hareket sonda kalır', () => {

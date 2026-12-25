@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-5 onaylandı. Aşama 6 kullanıcının isteğiyle genişletildi (6 dövüşçü, 6 dövüş yeri, gerçekçi görüntü) ve yapıldı; kullanıcının telefona kurup onaylaması bekleniyor.
+**Şu anki durum:** Aşama 1-7 bitti. Aşama 7'yi kullanıcı oynayıp onaylayacak.
 
 ## Oyun
 
@@ -19,7 +19,8 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 3 | Dokunmatik tuşlar, telefon testi | Telefonda akıcı çalışıyor | Bitti |
 | 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Bitti (öne alındı) |
 | 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Bitti |
-| 6 | Menü, 6 dövüşçü, 6 yer, Android | Uygulama telefona kuruluyor | Yapıldı, oynama onayı bekliyor |
+| 6 | Menü, 6 dövüşçü, 6 yer, Android | Uygulama telefona kuruluyor | Bitti |
+| 7 | Zorluk, yeni tekmeler, yer seçimi, müzik | Yalnızca tekmeye basmak yetmiyor | Bitti (onay bekliyor) |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -47,7 +48,7 @@ Kullanıcı oyunu kurmadan, claude.ai üzerindeki özel bir sayfadan da açabili
 Esc duraklatır. Oyuncu 2 tuşları yalnızca "2 kişi oyna" seçilince çalışır.
 Hitbox kutuları ayarlardaki "Çarpışma kutuları" ile görünür.
 
-Saldırılar yalnızca ayakta yapılır; zıplarken ve eğilirken saldırı yok.
+Eğilirken Tekme alçak tekme, zıplarken Tekme uçan tekme atar. Yumruk ve özel yalnızca ayakta yapılır.
 
 ## Aşama 2: Maç
 
@@ -111,8 +112,7 @@ tekmeye dönüşür. Üçü birden 23 can götürür. İlk vuruş bloklanırsa r
 Özel, raunt başında boştur ve 7 saniyede dolar. Can çubuğunun altındaki ince çubuk sarı olunca hazırdır.
 İki özel hareket de bloklanabilir.
 
-Müzik yok. Titreme, telefonunda "hareketi azalt"
-açık olan kişide kapanır. Sesler `sound/build.py` ile üretilir.
+Titreme, telefonunda "hareketi azalt" açık olan kişide kapanır. Sesler `sound/build.py` ile üretilir.
 
 ## Aşama 6: Uygulama
 
@@ -133,10 +133,44 @@ açık olan kişide kapanır. Sesler `sound/build.py` ile üretilir.
 | Şimşek | Yıldırım | Yıldırım Tekmesi: en hızlı atılış | 13 | Blok |
 | Ayaz | Buz | Buz Kıymığı: uzun süre dondurur | 14 | Blok, eğil |
 
-Yumruk, tekme ve kombo altısında da aynıdır. Bilgisayar kendisiyle oynatıldı: her dövüşçü maçlarının
-yaklaşık yarısını kazanıyor (%41 ile %55 arası).
+Yumruk, tekme ve kombo altısında da aynıdır.
 
 APK depoya konmaz; `KURULUM.md` içindeki adımlarla yeniden derlenir. Mağazaya koymak için ayrıca imzalı
 sürüm gerekir; bu aşamada yok.
 
 Yerler: Sonbahar Ormanı, Gün Batımı Sahili, Donmuş Göl, Terk Edilmiş Avlu, Yıldızlı Çöl, Yanardağ Eteği.
+
+## Aşama 7: Zorluk, yeni tekmeler, müzik
+
+- [x] Orta zorluk: rakip aynı hareketi tekrar edene alışıyor (testi var)
+- [x] Kolay ve zorun zorluğu aynı kaldı: aynı oyuncularla ölçüldü, en büyük fark 9,5 puan
+- [x] Uçan tekme ve alçak tekme; altı dövüşçüde de animasyonu var
+- [x] Rakip üç seviyede de yeni tekmeleri kullanıyor ve savunuyor; dövüşçülerin dengesi yeniden ölçüldü
+- [x] Yer seçiminde 6 yer yatay telefonda tek satırda, dövüşçüler başından ayağına görünüyor
+- [x] Menü ve dövüş müziği; ayarlarda ayrı müzik sesi; kaynaklar `CREDITS.md` dosyasında
+- [x] Testler, yeni APK
+
+| Tekme | Nasıl yapılır | Hasar | Nasıl kaçılır |
+|---|---|---|---|
+| Uçan tekme | Zıplarken Tekme | 9 | Blok; alçak tekmenin üstünden geçer |
+| Alçak tekme | Eğilirken Tekme | 6 | Blok, üstünden zıpla; ayaktaki yumruğun altından geçer |
+
+**Alışma:** ortadaki rakip son hareketleri aklında tutar. Aynı hareket tekrarlanınca onu bekler, bloklar ve
+karşılık verir. Oyuncu hareketini değiştirince beklemeyi bırakır. Tepki süresi değişmedi.
+
+Orta zorlukta kazanma oranı, oyuncu başına 150 maç:
+
+| Oyuncu | Önce | Sonra |
+|---|---|---|
+| Yalnızca tekme (5 ayrı zamanlama) | %0 - %100 | %0 - %41 |
+| Yalnızca yumruk | %61 | %25 |
+| Yalnızca alçak tekme | yoktu | %11 |
+| Hep yumruk-yumruk-tekme | %99 | %100 |
+
+Son satır bilinen eksiktir: kombo tuşlarına hiç durmadan basan oyuncu ortayı hâlâ yeniyor.
+
+Denge: bilgisayar kendisiyle oynatıldı; her dövüşçü maçlarının %44 ile %55 arasını kazanıyor.
+
+**Müzik:** duraklatınca ve uygulamadan çıkınca susar, ayarlarda çalmaya devam eder. Dosyalar `sound/music.py` ile üretilir.
+
+Bu aşamada yok: Google Play için imzalı sürüm, her dövüşçüye ayrı yumruk ve tekme.

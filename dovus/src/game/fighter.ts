@@ -119,13 +119,14 @@ function decide(f: Fighter, { input, opponent, hasWon }: StepContext): void {
   const direction = Number(input.right) - Number(input.left);
 
   if (input.block) return stay(f, 'block');
-  if (input.down) return stay(f, 'crouch');
+  const kick = input.kick && !f.previousInput.kick;
+  if (input.down) return kick ? startAttack(f, 'lowKick') : stay(f, 'crouch');
   if (input.special && !f.previousInput.special && f.specialWait === 0) {
     f.specialWait = SPECIAL.cooldown;
     return startAttack(f, CHARACTERS[f.character].special);
   }
   if (input.punch && !f.previousInput.punch) return startAttack(f, 'punch');
-  if (input.kick && !f.previousInput.kick) return startAttack(f, 'kick');
+  if (kick) return startAttack(f, 'kick');
   if (input.up) {
     enter(f, 'jump');
     f.vx = direction * FIGHTER.jumpDrift;
@@ -151,8 +152,13 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
   },
   attack(f, context) {
     if (f.attack === null || attackPhase(f.attack, f.stateFrame) === 'done') return decide(f, context);
-    const { startup, active, lunge } = ATTACKS[f.attack];
+    const { startup, active, lunge, air } = ATTACKS[f.attack];
     const struck = f.stateFrame >= startup + active;
+    // Havadaki tekme zıplamanın yolunu değiştirmez; toparlanma yere değince başlar.
+    if (air) {
+      if (struck || f.y === 0) f.stateFrame = f.y > 0 ? startup + active : Math.max(f.stateFrame, startup + active);
+      return;
+    }
     // Kombo yalnızca değen vuruştan devam eder; boşa giden vuruş açık bırakır.
     if (struck && f.attackHasHit && f.queued.length > 0) {
       const [next, ...rest] = f.queued;
@@ -165,7 +171,8 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
     f.vx = lunging ? (f.facing * lunge) / (startup + active - start) : 0;
   },
   jump(f, context) {
-    if (f.y === 0) decide(f, context);
+    if (f.y === 0) return decide(f, context);
+    if (context.input.kick && !f.previousInput.kick) startAttack(f, 'airKick');
   },
   hit(f, context) {
     if (f.stun === 0 && f.y === 0) decide(f, context);

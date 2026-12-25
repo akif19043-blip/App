@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cuesFor } from '../src/audio/cues';
+import { TRACKS, type Track } from '../src/audio/music';
 import { SOUND_FILES } from '../src/audio/player';
 import { ATTACKS, MATCH, type AttackId } from '../src/game/config';
 import type { FightEvent } from '../src/game/fight';
@@ -37,6 +38,18 @@ describe('ses dosyaları', () => {
   it('hepsi birlikte telefon için küçük kalır', () => {
     const total = names.reduce((sum, name) => sum + readFileSync(new URL(`../public/sounds/${name}.wav`, import.meta.url)).length, 0);
     expect(total).toBeLessThan(1_300_000);
+  });
+});
+
+describe('müzik', () => {
+  it.each(Object.keys(TRACKS) as Track[])('%s müziği küçük, döngüsü dosyanın içinde kalır', (track) => {
+    const file = readFileSync(new URL(`../public/music/${track}.mp3`, import.meta.url));
+    expect(file.length).toBeLessThan(1_500_000);
+    // Dosyalar saniyede 128 kilobittir (`sound/music.py`).
+    const seconds = (file.length * 8) / 128_000;
+    const { start, length } = TRACKS[track];
+    expect(length).toBeGreaterThan(30);
+    expect(start + length).toBeLessThan(seconds);
   });
 });
 

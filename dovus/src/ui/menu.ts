@@ -186,19 +186,12 @@ export class Menu {
   }
 
   private drawSettings(panel: HTMLElement): void {
-    const { settings, events } = this;
+    const { settings } = this;
     add(panel, 'h2', '', 'Ayarlar');
     const list = add(panel, 'div', 'menu-list');
 
-    const volume = add(list, 'label', 'menu-row');
-    add(volume, 'span', '', 'Ses');
-    const slider = add(volume, 'input');
-    Object.assign(slider, { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round(settings.volume * 100)) });
-    slider.addEventListener('input', () => {
-      settings.volume = Number(slider.value) / 100;
-      events.onChange();
-    });
-
+    this.slider(list, 'Vuruş sesleri', settings.volume, (value) => (settings.volume = value));
+    this.slider(list, 'Müzik', settings.music, (value) => (settings.music = value));
     const onOff = [[true, 'Açık'], [false, 'Kapalı']] as const;
     this.options(list, 'Vuruşta ekran titresin', onOff, settings.shake, (on) => (settings.shake = on));
     this.options(list, 'Görüntü', [['auto', 'Otomatik'], ['light', 'Hızlı']] as const, settings.picture, (picture) => (settings.picture = picture));
@@ -213,7 +206,7 @@ export class Menu {
     button(panel, '', 'Baştan başla', () => this.events.onRestart());
     button(panel, '', 'Ayarlar', () => this.show('settings'));
     button(panel, '', 'Ana menü', () => this.show('home'));
-    add(panel, 'p', 'menu-about', 'Kombo: yumruk, yumruk, tekme. İnce çubuk sarı olunca Özel hazır.');
+    add(panel, 'p', 'menu-about', 'Kombo: yumruk, yumruk, tekme. Zıplarken veya eğilirken de tekme atılır. İnce çubuk sarı olunca Özel hazır.');
   }
 
   private drawResult(panel: HTMLElement): void {
@@ -222,6 +215,17 @@ export class Menu {
     button(panel, 'main', 'Tekrar oyna', () => this.events.onRestart());
     button(panel, '', 'Dövüşçü değiştir', () => this.show('you'));
     button(panel, '', 'Ana menü', () => this.show('home'));
+  }
+
+  private slider(parent: HTMLElement, title: string, value: number, set: (value: number) => void): void {
+    const row = add(parent, 'label', 'menu-row');
+    add(row, 'span', '', title);
+    const input = add(row, 'input');
+    Object.assign(input, { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round(value * 100)) });
+    input.addEventListener('input', () => {
+      set(Number(input.value) / 100);
+      this.events.onChange();
+    });
   }
 
   /** Yan yana duran seçeneklerden biri seçilir. */
