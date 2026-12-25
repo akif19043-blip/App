@@ -239,4 +239,4 @@ Yumruk hepsinde 18, tekme 32 karedir ve aynı karede değer; dövüş kuralları
 
 **Zayıf telefon:** görüntü yetişmezse önce çözünürlük düşer, sonra sallanma, en son yüz ve el hareketleri kapanır.
 
-Telefonda FPS bu aşama için henüz ölçülmedi.
+Kullanıcı bu sürümde 120 FPS gördü; hedef 60 olduğu için yeni efektlere yer var.
