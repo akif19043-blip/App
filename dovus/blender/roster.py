@@ -35,6 +35,8 @@ class Person(Fighter):
         out = []
         for kind, name, dye in (("hair", self.hair, self.dye_hair), ("eyebrows", self.brows, None), ("eyelashes", self.lashes, None)):
             piece, source = self.strands(kind, name)
+            if kind == "hair":
+                self.swinging_hair(piece)
             photo = source.get(self.hair_photo if kind == "hair" else "diffuse") or source["diffuse"]
             brow = self.beard_color * 0.75
             out.append((piece, photo, dye or (lambda texels, c=brow: np.tile(c, (len(texels), 1)))))
@@ -105,11 +107,11 @@ class Kor(Person):
         top.tuck(pants)
         sash = self.sash(waist + 0.02, 0.125, 0.012, np.vstack([top.points, pants.points]), dyed(self.gold, gain=1.05))
         clothes = [pants, top]
-        return [(self.skin(clothes), 6000), (self.eyes(), 700), (pants, 3000), (top, 1500), (sash, None)]
+        return [(self.skin(clothes), 6000), (self.eyes(), 700), (self.teeth(), 420), (pants, 3000), (top, 1500), (sash, None)]
 
 
 class Poyraz(Person):
-    name, height = "poyraz", 1.79
+    name, height, people = "poyraz", 1.79, "asian"
     targets = {
         "macrodetails/asian-male-young": 0.6, "macrodetails/caucasian-male-young": 0.4,
         "macrodetails/universal-male-young-maxmuscle-averageweight": 0.62,
@@ -132,15 +134,21 @@ class Poyraz(Person):
             trim = smoothstep(0.965, 0.985, light)
             return lerp(self.teal * (0.15 + light * 0.9)[:, None], self.lime * light[:, None], trim)
 
-        jacket = self.wear("outfits", "mindfront_kimono", coat, keep=[0], crush=1.3)
+        jacket = self.wear("outfits", "mindfront_kimono", coat, keep=[0], crush=1.3, shaded=0.55)
         self.follow_legs(jacket, waist, 0.22)
         jacket.inflate(lambda q: 0.004 + smoothstep(waist - 0.02, waist - 0.14, q[:, 2]) * (np.abs(q[:, 0]) < 0.30) * np.where(q[:, 1] > 0, 0.040, 0.024))
-        self.cut_sleeves(jacket.cut((0, 0, waist - 0.27), (0, 0, -1)), 0.80).rim(0.010)
+        self.wide_sleeves(jacket.cut((0, 0, waist - 0.27), (0, 0, -1)), 0.94, 0.62).rim(0.010)
         belt = self.wear("outfits", "mindfront_kimono", dyed(self.lime, gain=0.95), keep=[1])
+        # Hazır kuşağın uçları ceketin içine girer; yerlerine sallanan uçlar takılır.
+        belt.inflate(lambda q: np.full(len(q), 0.006))
+        q = belt.points
+        knot = min(q[q[:, 2] > np.median(q[:, 2]) - 0.02], key=lambda p: p[1])
+        belt.cut(knot - [0, 0, 0.035], (0, 0, -1), lambda c: c.y < 0 and abs(c.x) < 0.10)
+        self.tails(belt, knot + [0, 0.012, 0], np.array([0, -1, 0]), ((-0.016, 0.33, -0.12), (0.018, 0.27, 0.18)), 0.017)
         pants = self.wear("outfits", "male_elegantsuit01", dyed(self.navy, 0.30, 0.9), keep=[1])
         pants.tuck(jacket, gap=0.016)
         shoes = self.wear("shoes", "shoes04", black_shoes, photo="diffuse", rough=0.45)
-        return [(self.skin([jacket, pants, shoes]), 5200), (self.eyes(), 700), (jacket, 3000), (belt, 900),
+        return [(self.skin([jacket, pants, shoes], keep=self.in_sleeve), 5200), (self.eyes(), 700), (self.teeth(), 420), (jacket, 3000), (belt, 900),
                 (pants, 1500), (shoes, 1500)]
 
 
@@ -189,7 +197,7 @@ class Derya(Person):
         under.tuck(tunic)
         legs.tuck(tunic, gap=0.016)
         sash = self.sash(waist + 0.015, 0.085, 0.010, tunic.points, dyed(self.aqua, gain=1.0), -0.4)
-        return [(self.skin([tunic, legs, under]), 6200), (self.eyes(), 700), (tunic, 2200), (under, 900), (legs, 1500), (sash, None)]
+        return [(self.skin([tunic, legs, under]), 6200), (self.eyes(), 700), (self.teeth(), 420), (tunic, 2200), (under, 900), (legs, 1500), (sash, None)]
 
 
 class Toprak(Person):
@@ -229,12 +237,13 @@ class Toprak(Person):
         top = self.wear("outfits", "male_worksuit01", shirt, keep=[1])
         buttons = self.wear("outfits", "male_worksuit01", None, keep=[2, 3], photo="diffuse", rough=0.35, loose=0.004)
         boots = self.wear("shoes", "shoes01", None, photo="diffuse", rough=0.5)
-        return [(self.skin([overall, top, boots]), 5200), (self.eyes(), 700), (overall, 3300), (top, 1500),
-                (buttons, None), (boots, 1500)]
+        rag = self.pocket_rag(overall, 105, self.j.Hips[2] + 0.02, dyed(rgb("B9A37E")))
+        return [(self.skin([overall, top, boots]), 5200), (self.eyes(), 700), (self.teeth(), 420), (overall, 3300), (top, 1500),
+                (buttons, None), (boots, 1500), (rag, None)]
 
 
 class Simsek(Person):
-    name, height = "simsek", 1.70
+    name, height, people = "simsek", 1.70, "african"
     targets = {
         "macrodetails/african-female-young": 1.0,
         "macrodetails/universal-female-young-maxmuscle-averageweight": 0.5,
@@ -270,7 +279,10 @@ class Simsek(Person):
         shirt.tuck(jacket)
         legs.tuck(jacket)
         shoes = self.wear("shoes", "shoes04", black_shoes, photo="diffuse", rough=0.45)
-        return [(self.skin([jacket, shirt, legs, shoes]), 5200), (self.eyes(), 700), (jacket, 3000), (shirt, 1100),
+        skin = self.skin([jacket, shirt, legs, shoes])
+        shirt.drop_covered([jacket])
+        legs.drop_covered([jacket])
+        return [(skin, 5200), (self.eyes(), 700), (self.teeth(), 420), (jacket, 3000), (shirt, 900),
                 (legs, 1300), (shoes, 1400)]
 
 
@@ -306,10 +318,10 @@ class Ayaz(Person):
         jacket = self.wear("outfits", name, suit, keep=[0], photo="diffuse", rough=0.6)
         self.follow_legs(jacket, self.j.Hips[2] + 0.04, 0.16)
         pants = self.wear("outfits", name, trousers, keep=[1], photo="diffuse", rough=0.7)
-        pants.tuck(jacket)
+        pants.tuck(jacket, gap=0.016)
         details = self.wear("outfits", name, suit, keep=range(2, 16), photo="diffuse", rough=0.6)
         shoes = self.wear("shoes", "shoes04", black_shoes, photo="diffuse", rough=0.3)
-        return [(self.skin([jacket, pants, shoes, details]), 4600), (self.eyes(), 700), (jacket, 3200), (pants, 1400),
+        return [(self.skin([jacket, pants, shoes, details]), 4600), (self.eyes(), 700), (self.teeth(), 420), (jacket, 3200), (pants, 1400),
                 (details, 1300), (shoes, 1400)]
 
 

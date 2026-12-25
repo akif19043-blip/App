@@ -32,6 +32,8 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Yakın plan, kararma ve ağır çekim `src/render/cinema.ts` içindedir ve yalnızca maçın o anki karesinden hesaplanır.
   Ağır çekim yalnızca raunt bittikten sonra olur; dövüş sürerken hız hiç değişmez.
   Telefonda "hareketi azalt" açıksa kamera hareketi hep kapalıdır.
+- Yüz (`src/render/face.ts`), sallanan kumaş (`src/render/sway.ts`) ve yorgun duruş yalnızca görünüştür.
+  Dövüşçülerin duruşu ve vuruşu farklı görünür, ama vuruş kareleri ve süreleri `blender/motion.py` içinde hepsinde aynıdır.
 - Sesler `public/sounds/` içindedir ve `sound/build.py` ile üretilir; WAV dosyalarını elle değiştirme.
 - Müzikler `public/music/` içindedir, `sound/music.py` ile üretilir. Döngü süreleri orada ve `src/audio/music.ts`
   içinde aynı olmalıdır.

@@ -3,6 +3,7 @@
 
 Yönler: f = rakibe doğru, l = dövüşçünün solu, u = yukarı. Kamera sağ taraftadır.
 Açılar derece: yaw + sola döner, lean + öne eğilir, tilt + sola yatar.
+open: sol ve sağ elin açıklığı; 0 yumruk, 1 açık el.
 """
 import copy
 
@@ -63,7 +64,7 @@ GUARD = dict(
     lhand=(0.40, 0.07, 1.37), rhand=(0.21, -0.12, 1.39),
     lelbow=(0.1, 0.35, -1), relbow=(-0.2, -0.45, -1), lpalm=(-1, -0.15, 0), rpalm=(-1, 0.35, 0),
     lfoot=(0.27, 0.09, 0), rfoot=(-0.24, -0.13, 0), lstep=(-14, 0), rstep=(-58, 14),
-    lknee=(1, -0.12, 0.1), rknee=(0.8, -0.75, 0.1), shrug=(6, 6),
+    lknee=(1, -0.12, 0.1), rknee=(0.8, -0.75, 0.1), shrug=(6, 6), open=(0, 0),
 )
 
 
@@ -89,47 +90,188 @@ CROUCH = dict(
 BLOCK = dict(
     GUARD, hips=(-0.03, 0, 0.875), hip_turn=(-42, 4, 0), chest_turn=(-26, 13, 0), head_turn=(-10, 16, 0),
     lhand=(0.27, 0.045, 1.56), rhand=(0.25, -0.085, 1.54), lelbow=(0.35, 0.25, -1), relbow=(0.35, -0.3, -1),
-    lpalm=(-1, 0, 0), rpalm=(-1, 0, 0), shrug=(14, 14),
+    lpalm=(1, -0.4, 0), rpalm=(1, 0.4, 0), shrug=(14, 14), open=(0.9, 0.9),
 )
 
-SPAR = dict(  # Poyraz'ın daha yan ve alçak duruşu
-    GUARD, hips=(-0.02, 0, 0.87), hip_turn=(-60, 2, 0), chest_turn=(-54, 5, 0), head_turn=(-16, 4, 0),
-    lhand=(0.46, 0.05, 1.27), rhand=(0.12, -0.17, 1.24), lfoot=(0.33, 0.07, 0), rfoot=(-0.29, -0.11, 0),
+PARRY = dict(  # Avuçlar rakibe dönük, vuruşu karşılar.
+    BLOCK, hip_turn=(-52, 2, 0), chest_turn=(-40, 4, 0), head_turn=(-14, 9, 0),
+    lhand=(0.43, 0.05, 1.47), rhand=(0.33, -0.12, 1.29), lelbow=(0.1, 0.4, -1), relbow=(0, -0.5, -1),
+    lpalm=(1, -0.2, 0.1), rpalm=(1, 0.2, 0.1), shrug=(10, 8), open=(1, 1),
 )
 
 
-def punch(g):
-    windup = shifted(g, hips=(-0.03, 0, -0.01), hip_turn=(-8, 0, 0), chest_turn=(-12, -2, 0), rhand=(-0.09, -0.05, -0.05))
-    strike = pose(
-        g, hips=(0.15, 0.02, 0.875), hip_turn=(6, 8, 0), chest_turn=(34, 15, 0), head_turn=(-4, 8, 0),
-        rhand=(0.92, 0.02, 1.40), relbow=(0, -0.7, -0.7), rpalm=(0, 0, -1), shrug=(4, 20),
-        lhand=(0.33, 0.13, 1.40), rstep=(-22, 34), rknee=(1, -0.3, 0.1), lknee=(1, 0, 0.1),
-    )
+# --- Yumruklar. Hepsi 5. karede uzanır, 7. karede çekilir; yalnızca görünüşleri ayrıdır. ---
+
+
+def punch(g, windup, strike, back=None):
+    """`windup`: gerilme, `strike`: elin uzandığı poz, `back`: toparlanma."""
+    strike = pose(g, **strike)
     hold = shifted(strike, hips=(0.012, 0, 0), chest_turn=(3, 1, 0))
+    return [(0, g), (2, windup), (5, strike), (7, hold), (12, back or between_poses(strike, g, 0.6)), (18, g)]
+
+
+def between_poses(a, b, t):
+    return {name: a[name] + (b[name] - a[name]) * t for name in a}
+
+
+def punch_cross(g):
+    """Kor: bütün gövdesiyle dönerek attığı ağır düz yumruk."""
+    windup = shifted(g, hips=(-0.03, 0, -0.01), hip_turn=(-8, 0, 0), chest_turn=(-12, -2, 0), rhand=(-0.09, -0.05, -0.05))
     back = pose(shifted(g, hips=(0.05, 0, -0.01), chest_turn=(18, 2, 0)), rhand=(0.46, -0.10, 1.37))
-    return [(0, g), (2, windup), (5, strike), (7, hold), (12, back), (18, g)]
+    return punch(g, windup, dict(
+        hips=(0.15, 0.02, 0.86), hip_turn=(8, 9, 0), chest_turn=(38, 18, 0), head_turn=(-4, 8, 0),
+        rhand=(0.92, 0.02, 1.40), relbow=(0, -0.7, -0.7), rpalm=(0, 0, -1), shrug=(4, 22),
+        lhand=(0.33, 0.13, 1.40), rstep=(-22, 34), rknee=(1, -0.3, 0.1), lknee=(1, 0, 0.1),
+    ), back)
 
 
-def kick(g):
-    chamber = pose(
-        g, hips=(0.05, 0.03, 0.905), hip_turn=(-6, -8, 0), chest_turn=(-22, 4, 0), head_turn=(-10, 6, 0),
-        rfoot=(0.24, -0.08, 0.50), rstep=(-8, 42), rknee=(1, -0.15, 0.75), lstep=(12, 0),
-        lhand=(0.36, 0.12, 1.36), rhand=(0.17, -0.20, 1.27),
-    )
-    strike = pose(
-        g, hips=(0.13, 0.05, 0.905), hip_turn=(18, -24, 0), chest_turn=(-8, -17, 0), head_turn=(-8, 0, 0),
-        rfoot=(1.12, -0.02, 0.96), rstep=(0, -28), rknee=(0.2, -0.15, 1), lstep=(26, 8),
-        lhand=(0.28, 0.20, 1.36), rhand=(-0.12, -0.33, 1.12), relbow=(-0.6, -0.6, -0.6),
-    )
-    hold = shifted(strike, hips=(0.01, 0, 0), rfoot=(0.01, 0, 0.01))
-    fold = pose(chamber, rfoot=(0.34, -0.06, 0.46), rstep=(-6, 30))
-    land = pose(shifted(g, hips=(0.02, 0, -0.02)), rfoot=(-0.05, -0.11, 0.05), rstep=(-40, 12))
+def punch_palm(g):
+    """Poyraz: öndeki elini beline çekerken açık avcunu iter; gövdesi dik kalır."""
+    windup = shifted(g, hips=(-0.04, 0, -0.01), hip_turn=(-6, 0, 0), chest_turn=(-10, 0, 0), rhand=(-0.14, -0.10, -0.02))
+    return punch(g, windup, dict(
+        hips=(0.13, 0.02, 0.845), hip_turn=(-8, 4, 0), chest_turn=(24, 6, 0), head_turn=(-6, 4, 0),
+        rhand=(0.88, 0.01, 1.40), relbow=(0, -0.6, -0.8), rpalm=(1, 0, 0.1), shrug=(0, 14),
+        lhand=(0.02, 0.26, 1.06), lelbow=(-0.9, 0.4, -0.3), lpalm=(0, 0, 1), open=(0, 1),
+        lfoot=(0.40, 0.07, 0), rstep=(-30, 26), rknee=(1, -0.4, 0.1),
+    ))
+
+
+def punch_whip(g):
+    """Derya: elini aşağıdan su savurur gibi kaldırır, tersiyle vurur."""
+    windup = pose(shifted(g, hips=(-0.03, 0, -0.05), chest_turn=(-20, 12, -4)), rhand=(-0.04, -0.34, 0.92), relbow=(-0.7, -0.7, -0.2))
+    return punch(g, windup, dict(
+        hips=(0.14, 0.03, 0.88), hip_turn=(2, 2, 0), chest_turn=(32, 2, 6), head_turn=(-6, 2, 4),
+        rhand=(0.90, 0.02, 1.44), relbow=(0, -0.8, -0.6), rpalm=(-0.5, -0.2, 1), shrug=(0, 16),
+        lhand=(0.10, 0.34, 1.12), lelbow=(-0.5, 0.9, -0.2), lpalm=(0, 0.3, -1), open=(1, 1),
+        rstep=(-20, 40), rknee=(1, -0.3, 0.1),
+    ))
+
+
+def punch_hammer(g):
+    """Toprak: yumruğunu balyoz gibi yukarıdan indirir."""
+    windup = pose(shifted(g, hips=(-0.03, 0, 0.02), chest_turn=(-14, -10, 0)), rhand=(0.10, -0.30, 1.80), relbow=(0.3, -1, 0.1), shrug=(6, 30))
+    return punch(g, windup, dict(
+        hips=(0.14, 0.01, 0.83), hip_turn=(-2, 14, 0), chest_turn=(28, 28, 0), head_turn=(-4, 10, 0),
+        rhand=(0.88, 0.00, 1.34), relbow=(0.1, -1, 0.2), rpalm=(0, 1, 0), shrug=(4, 14),
+        lhand=(0.26, 0.24, 1.22), rstep=(-26, 30), rknee=(1, -0.4, 0.1), lknee=(1, 0.1, 0.1),
+    ))
+
+
+def punch_jab(g):
+    """Şimşek: öndeki sol eliyle çakar, sağ eli çenesini korur."""
+    windup = shifted(g, hips=(-0.02, 0, -0.02), chest_turn=(12, 2, 0), lhand=(-0.08, 0.03, -0.03))
+    return punch(g, windup, dict(
+        hips=(0.17, 0, 0.885), hip_turn=(-58, 5, 0), chest_turn=(-72, 9, 0), head_turn=(-12, 6, 0),
+        lhand=(0.94, 0.02, 1.42), lelbow=(0, 0.7, -0.7), lpalm=(0, 0, -1), shrug=(20, 4),
+        rhand=(0.22, -0.16, 1.44), lfoot=(0.38, 0.08, 0), lstep=(-14, -8), rstep=(-50, 36), lknee=(1, 0, 0.1),
+    ))
+
+
+def punch_blade(g):
+    """Ayaz: arkasındaki elini kılıç gibi düz uzatır, öbürünü arkasına alır."""
+    windup = shifted(g, hips=(-0.02, 0, 0), chest_turn=(-8, -2, 0), lhand=(-0.06, 0, 0.02))
+    return punch(g, windup, dict(
+        hips=(0.12, 0.02, 0.905), hip_turn=(-4, 2, 0), chest_turn=(38, 4, 0), head_turn=(-2, 0, 0),
+        rhand=(0.92, 0.00, 1.44), relbow=(0, -0.7, -0.7), rpalm=(0, 1, 0), shrug=(0, 14),
+        lhand=(-0.16, 0.14, 1.02), lelbow=(-0.6, 1, -0.1), lpalm=(-1, 0, 0), open=(0.5, 1),
+        rstep=(-30, 28), rknee=(1, -0.3, 0.1),
+    ))
+
+
+# --- Tekmeler. Hepsi 10. karede uzanır, 13. karede çekilir. ---
+
+
+def kick(g, chamber, strike, fold=None):
+    chamber, strike = pose(g, **chamber), pose(g, **strike)
+    foot = "rfoot" if strike["rfoot"][0] > 0.8 else "lfoot"
+    hold = shifted(strike, hips=(0.01, 0, 0), **{foot: (0.01, 0, 0.01)})
+    fold = pose(chamber, **(fold or {}))
+    resting = {"rfoot": dict(rfoot=(-0.05, -0.11, 0.05), rstep=(-40, 12)), "lfoot": dict(lfoot=(0.20, 0.09, 0.05), lstep=(-18, 12))}[foot]
+    land = pose(shifted(g, hips=(0.02, 0, -0.02)), **resting)
     return [(0, g), (5, chamber), (10, strike), (13, hold), (19, fold), (26, land), (32, g)]
 
 
-def low_kick():
+def kick_push(g):
+    """Kor: dizini kaldırıp ayağını öne saplar."""
+    return kick(g, dict(
+        hips=(0.05, 0.03, 0.905), hip_turn=(-6, -8, 0), chest_turn=(-22, 4, 0), head_turn=(-10, 6, 0),
+        rfoot=(0.24, -0.08, 0.50), rstep=(-8, 42), rknee=(1, -0.15, 0.75), lstep=(12, 0),
+        lhand=(0.36, 0.12, 1.36), rhand=(0.17, -0.20, 1.27),
+    ), dict(
+        hips=(0.07, 0.05, 0.905), hip_turn=(18, -24, 0), chest_turn=(-8, -17, 0), head_turn=(-8, 0, 0),
+        rfoot=(1.12, -0.02, 0.96), rstep=(0, -28), rknee=(0.2, -0.15, 1), lstep=(26, 8),
+        lhand=(0.28, 0.20, 1.36), rhand=(-0.12, -0.33, 1.12), relbow=(-0.6, -0.6, -0.6),
+    ), dict(rfoot=(0.34, -0.06, 0.46), rstep=(-6, 30)))
+
+
+def kick_side(g):
+    """Poyraz: yan döner, öndeki bacağını yandan uzatır; gövdesi geriye yatar."""
+    return kick(g, dict(
+        hips=(0.02, 0, 0.90), hip_turn=(-84, 0, -10), chest_turn=(-80, 0, -12), head_turn=(-18, 4, 0),
+        lfoot=(0.30, 0.04, 0.62), lstep=(-80, 0), lknee=(0.7, 0.1, 1), rstep=(-88, 0), rknee=(0.6, -1, 0.1),
+        lhand=(0.34, 0.06, 1.34), rhand=(0.04, -0.22, 1.24), open=(0.8, 0.8),
+    ), dict(
+        hips=(0.17, -0.02, 0.90), hip_turn=(-92, 0, -30), chest_turn=(-86, 0, -32), head_turn=(-20, 2, -6),
+        lfoot=(1.12, 0.00, 0.94), lstep=(-88, 0), lknee=(0.2, -0.4, 1), rstep=(-104, 0), rknee=(0.3, -1, 0.1),
+        lhand=(0.32, 0.05, 1.26), lelbow=(0.1, 0.9, -0.5), rhand=(-0.30, -0.24, 1.12), relbow=(0.1, 0.5, 0.8), open=(0.8, 0.8),
+    ))
+
+
+def kick_arc(g):
+    """Derya: bacağını geniş bir yay çizerek yandan savurur."""
+    return kick(g, dict(
+        hips=(0.04, 0.05, 0.90), hip_turn=(-12, -4, 14), chest_turn=(-40, 2, 12), head_turn=(-12, 4, 4),
+        rfoot=(0.20, -0.62, 0.62), rstep=(-40, -10), rknee=(0.6, -0.9, 0.6), lstep=(14, 4),
+        lhand=(0.42, 0.18, 1.30), rhand=(-0.08, -0.42, 1.30), relbow=(-0.6, -0.8, -0.2), open=(1, 1),
+    ), dict(
+        hips=(0.07, 0.07, 0.905), hip_turn=(40, -10, 24), chest_turn=(-22, -8, 20), head_turn=(-8, 0, 8),
+        rfoot=(1.12, 0.02, 0.98), rstep=(34, -48), rknee=(0.3, -0.7, 0.8), lstep=(46, 10), lknee=(0.9, 0.5, 0.1),
+        lhand=(0.10, 0.42, 1.42), lelbow=(-0.4, 1, -0.2), rhand=(0.28, -0.46, 1.36), relbow=(-0.2, -1, -0.2), open=(1, 1),
+    ), dict(rfoot=(0.36, 0.02, 0.44), rstep=(14, 10), hip_turn=(16, -4, 8)))
+
+
+def kick_stomp(g):
+    """Toprak: kapı kırar gibi topuğuyla iter."""
+    return kick(g, dict(
+        hips=(0.00, 0.06, 0.89), hip_turn=(-22, -8, 6), chest_turn=(-30, 6, 2), head_turn=(-12, 8, 0),
+        rfoot=(0.26, -0.14, 0.62), rstep=(-14, 0), rknee=(1, -0.5, 0.9), lstep=(6, 0),
+        lhand=(0.40, 0.34, 1.20), rhand=(0.12, -0.44, 1.18), lelbow=(0, 1, -0.3), relbow=(-0.4, -1, -0.3),
+    ), dict(
+        hips=(0.10, 0.06, 0.86), hip_turn=(6, -12, 2), chest_turn=(-16, 2, 0), head_turn=(-8, 6, 0),
+        rfoot=(1.12, -0.04, 0.88), rstep=(-4, -62), rknee=(0.4, -0.5, 1), lstep=(18, 12), lknee=(1, 0.3, 0.1),
+        lhand=(0.24, 0.46, 1.16), rhand=(-0.10, -0.52, 1.10), lelbow=(-0.3, 1, 0), relbow=(-0.6, -1, 0),
+    ))
+
+
+def kick_snap(g):
+    """Şimşek: kırbaç gibi yandan çakar, hemen geri çeker."""
+    return kick(g, dict(
+        hips=(0.06, 0.04, 0.92), hip_turn=(6, -6, 12), chest_turn=(-30, 4, 10), head_turn=(-12, 6, 4),
+        rfoot=(0.12, -0.34, 0.80), rstep=(0, 60), rknee=(1, -0.6, 0.8), lstep=(20, 20),
+        lhand=(0.32, 0.12, 1.42), rhand=(0.18, -0.20, 1.38),
+    ), dict(
+        hips=(0.07, 0.06, 0.93), hip_turn=(44, -14, 24), chest_turn=(4, -12, 20), head_turn=(-6, 0, 8),
+        rfoot=(1.12, -0.01, 1.02), rstep=(36, -52), rknee=(0.3, -0.6, 0.9), lstep=(50, 26), lknee=(0.9, 0.6, 0.1),
+        lhand=(0.28, 0.22, 1.42), rhand=(-0.26, -0.34, 1.10), relbow=(-0.8, -0.5, -0.3),
+    ))
+
+
+def kick_straight(g):
+    """Ayaz: elleri arkasında, dimdik dururken bacağını düz kaldırır."""
+    behind = dict(lhand=(-0.15, 0.10, 0.99), lelbow=(-0.4, 1, 0), lpalm=(-1, 0, 0), rhand=(-0.17, -0.02, 1.02),
+                  relbow=(-1, -0.6, 0), rpalm=(-1, 0, 0), open=(0.5, 0.5))
+    return kick(g, dict(
+        hips=(0.03, 0.03, 0.93), hip_turn=(-14, -6, 0), chest_turn=(-24, -4, 0), head_turn=(-10, 0, 0),
+        rfoot=(0.34, -0.08, 0.40), rstep=(-10, 24), rknee=(1, -0.2, 0.6), lstep=(8, 0), **behind,
+    ), dict(
+        hips=(0.05, 0.04, 0.93), hip_turn=(14, -20, 0), chest_turn=(-6, -12, 0), head_turn=(-6, -4, 0),
+        rfoot=(1.12, -0.02, 1.00), rstep=(0, -38), rknee=(0.2, -0.2, 1), lstep=(24, 6), **behind,
+    ))
+
+
+def low_kick(crouch):
     """Eğilirken tekme: çömelik kalıp sağ bacağıyla yere yakın süpürür."""
-    crouch = pose(CROUCH)
+    crouch = pose(crouch)
     chamber = pose(
         crouch, hips=(-0.02, 0.03, 0.44), hip_turn=(-20, 12, 0), chest_turn=(-30, 30, 0), head_turn=(-12, 10, 0),
         lfoot=(0.10, 0.13, 0), lstep=(4, 30), lknee=(1, 0.5, 0.3),
@@ -231,16 +373,16 @@ def ember(g):
 
 
 def gale(g):
-    """Poyraz'ın özel hareketi: rüzgârı belinde toplar, iki yumruğuyla ileri iter."""
+    """Poyraz'ın özel hareketi: rüzgârı belinde toplar, iki avcuyla ileri iter."""
     gather = pose(
         g, hips=(-0.12, 0, 0.80), hip_turn=(-72, 6, 0), chest_turn=(-90, 10, -4), head_turn=(-18, 6, 0),
         lhand=(0.12, -0.26, 1.06), lelbow=(0.5, 0.3, -0.8), lpalm=(-0.2, -0.3, -1),
-        rhand=(-0.12, -0.36, 0.98), relbow=(-0.9, -0.3, -0.2), rpalm=(0.2, 0.2, 1), rfoot=(-0.34, -0.12, 0), rstep=(-66, 0),
+        rhand=(-0.12, -0.36, 0.98), relbow=(-0.9, -0.3, -0.2), rpalm=(0.2, 0.2, 1), rfoot=(-0.34, -0.12, 0), rstep=(-66, 0), open=(1, 1),
     )
     strike = pose(
         g, hips=(0.13, 0.02, 0.80), hip_turn=(-10, 10, 0), chest_turn=(-2, 15, 0), head_turn=(-6, 4, 0),
-        lhand=(0.80, 0.11, 1.24), lelbow=(0, 0.6, -0.8), lpalm=(0, -1, 0),
-        rhand=(0.80, -0.10, 1.20), relbow=(0, -0.6, -0.8), rpalm=(0, 1, 0), shrug=(14, 14),
+        lhand=(0.80, 0.11, 1.24), lelbow=(0, 0.6, -0.8), lpalm=(1, -0.2, 0.2),
+        rhand=(0.80, -0.10, 1.20), relbow=(0, -0.6, -0.8), rpalm=(1, 0.2, 0.2), shrug=(14, 14), open=(1, 1),
         lfoot=(0.46, 0.09, 0), rfoot=(-0.42, -0.12, 0), rstep=(-30, 34), rknee=(1, -0.4, 0.1), lknee=(1, 0.05, 0.1),
     )
     hold = shifted(strike, hips=(0.02, 0, 0), chest_turn=(0, 2, 0))
@@ -255,14 +397,14 @@ def tide(g):
         g, hips=(-0.14, 0, 0.70), hip_turn=(-78, 14, 0), chest_turn=(-104, 22, -8), head_turn=(-20, 6, 0),
         lhand=(-0.12, -0.34, 0.72), lelbow=(0.4, 0.2, -1), lpalm=(0.3, 0, 1),
         rhand=(-0.38, -0.42, 0.78), relbow=(-0.8, -0.4, -0.2), rpalm=(0.3, 0, 1),
-        lfoot=(0.34, 0.10, 0), rfoot=(-0.38, -0.14, 0), rstep=(-72, 0), lknee=(1, 0.2, 0.2), rknee=(0.7, -1, 0.1),
+        lfoot=(0.34, 0.10, 0), rfoot=(-0.38, -0.14, 0), rstep=(-72, 0), lknee=(1, 0.2, 0.2), rknee=(0.7, -1, 0.1), open=(1, 1),
     )
     scoop = pose(gather, hips=(0.02, 0, 0.62), chest_turn=(-50, 40, -4), lhand=(0.36, -0.10, 0.36), rhand=(0.18, -0.34, 0.34))
     strike = pose(
         g, hips=(0.16, 0.02, 0.66), hip_turn=(-10, 18, 0), chest_turn=(6, 26, 0), head_turn=(-4, 0, 0),
         lhand=(0.78, 0.18, 1.02), lelbow=(0, 0.7, -0.7), lpalm=(0.5, 0, 1),
         rhand=(0.82, -0.12, 0.96), relbow=(0, -0.7, -0.7), rpalm=(0.5, 0, 1), shrug=(10, 10),
-        lfoot=(0.50, 0.10, 0), rfoot=(-0.50, -0.14, 0), rstep=(-34, 40), lknee=(1, 0.1, 0.1), rknee=(1, -0.4, 0),
+        lfoot=(0.50, 0.10, 0), rfoot=(-0.50, -0.14, 0), rstep=(-34, 40), lknee=(1, 0.1, 0.1), rknee=(1, -0.4, 0), open=(1, 1),
     )
     lift = shifted(strike, hips=(0.01, 0, 0.03), chest_turn=(0, -8, 0), lhand=(-0.02, 0.06, 0.20), rhand=(-0.02, -0.04, 0.20))
     back = pose(shifted(g, hips=(0.05, 0, -0.06), chest_turn=(20, 5, 0)), lhand=(0.54, 0.12, 1.22), rhand=(0.42, -0.14, 1.18))
@@ -323,14 +465,14 @@ def frost(g):
     gather = pose(
         g, hips=(-0.08, 0, 0.88), hip_turn=(-66, 0, 0), chest_turn=(-78, -2, 0), head_turn=(-18, 0, 0),
         lhand=(0.40, 0.02, 1.36), lelbow=(0, 0.6, -0.9), lpalm=(-0.4, -1, 0),
-        rhand=(-0.02, -0.34, 1.44), relbow=(-0.9, -0.5, -0.4), rpalm=(0.2, 1, 0.3), shrug=(4, 14), rstep=(-64, 4),
+        rhand=(-0.02, -0.34, 1.44), relbow=(-0.9, -0.5, -0.4), rpalm=(0.2, 1, 0.3), shrug=(4, 14), rstep=(-64, 4), open=(0.3, 0.7),
     )
     curl = shifted(gather, rhand=(0.03, 0.10, -0.12), chest_turn=(-8, 0, 0), hips=(-0.02, 0, -0.02))
     strike = pose(
         g, hips=(0.12, 0.02, 0.885), hip_turn=(-6, 4, 0), chest_turn=(28, 6, 0), head_turn=(-4, 2, 0),
         rhand=(0.88, 0.00, 1.42), relbow=(0, -0.7, -0.7), rpalm=(1, 0, 0.3), shrug=(0, 18),
         lhand=(-0.16, 0.16, 1.02), lelbow=(-0.6, 1, -0.1), lpalm=(-1, 0, 0),
-        lfoot=(0.34, 0.08, 0), rstep=(-30, 32), rknee=(1, -0.3, 0.1),
+        lfoot=(0.34, 0.08, 0), rstep=(-30, 32), rknee=(1, -0.3, 0.1), open=(0.5, 1),
     )
     hold = shifted(strike, hips=(0.01, 0, 0), rhand=(0.01, 0, 0.02))
     back = pose(shifted(g, hips=(0.04, 0, -0.01), chest_turn=(18, 1, 0)), rhand=(0.48, -0.10, 1.34), lhand=(0.20, 0.14, 1.20))
@@ -342,7 +484,7 @@ def hit_head(g):
     snap = pose(
         g, hips=(-0.09, 0, 0.885), hip_turn=(-56, -6, 0), chest_turn=(-66, -20, 6), head_turn=(-46, -30, 6),
         lhand=(0.30, 0.20, 1.16), rhand=(0.00, -0.38, 1.10), relbow=(-0.8, -0.6, -0.3), lelbow=(0.2, 0.8, -0.6),
-        rstep=(-55, 4),
+        rstep=(-55, 4), open=(0.6, 0.6),
     )
     bend = pose(shifted(g, hips=(-0.05, 0, -0.03), chest_turn=(-8, 6, 0), head_turn=(-8, 8, 0)),
                 lhand=(0.33, 0.14, 1.20), rhand=(0.12, -0.24, 1.18))
@@ -354,7 +496,7 @@ def hit_body(g):
     snap = pose(
         g, hips=(-0.17, 0, 0.835), hip_turn=(-50, 26, 0), chest_turn=(-44, 52, 0), head_turn=(-20, 40, 0),
         lhand=(0.22, 0.10, 0.98), rhand=(0.16, -0.10, 0.94), lelbow=(-0.2, 0.9, -0.3), relbow=(-0.5, -0.8, -0.2),
-        lpalm=(-1, 0, 0), rpalm=(-1, 0, 0), rstep=(-52, 24), shrug=(14, 14),
+        lpalm=(-1, 0, 0), rpalm=(-1, 0, 0), rstep=(-52, 24), shrug=(14, 14), open=(0.8, 0.8),
     )
     sink = shifted(snap, hips=(-0.02, 0, -0.035), chest_turn=(2, 7, 0), head_turn=(4, 12, 0))
     rise = pose(shifted(g, hips=(-0.07, 0, -0.03), hip_turn=(0, 8, 0), chest_turn=(-2, 20, 0), head_turn=(0, 10, 0)),
@@ -367,7 +509,7 @@ def hit_leg(g):
     snap = pose(
         g, hips=(-0.03, -0.05, 0.76), hip_turn=(-58, 14, -12), chest_turn=(-52, 30, 8), head_turn=(-22, 26, 6),
         lfoot=(0.02, 0.20, 0.10), lstep=(-34, 44), lknee=(0.9, 0.7, 0.1), rstep=(-58, 26), rknee=(0.8, -0.8, 0.1),
-        lhand=(0.38, 0.36, 0.98), rhand=(0.04, -0.48, 0.98), lelbow=(0.1, 0.9, -0.4), relbow=(-0.4, -0.7, -0.6),
+        lhand=(0.38, 0.36, 0.98), rhand=(0.04, -0.48, 0.98), lelbow=(0.1, 0.9, -0.4), relbow=(-0.4, -0.7, -0.6), open=(0.8, 0.8),
     )
     sink = shifted(snap, hips=(0.01, -0.01, -0.05), chest_turn=(0, 6, 2), lfoot=(0.03, 0, -0.06), rhand=(0, 0, -0.03))
     step = pose(shifted(g, hips=(-0.02, -0.02, -0.07), hip_turn=(0, 8, -4), chest_turn=(-4, 12, 3)),
@@ -375,9 +517,9 @@ def hit_leg(g):
     return [(0, g), (3, snap), (8, sink), (16, step), (24, g)]
 
 
-def block_hit(g):
-    guard = pose(BLOCK)
-    jolt = shifted(BLOCK, hips=(-0.055, 0, -0.02), chest_turn=(-6, -7, 0), head_turn=(0, 6, 0),
+def block_hit(guard):
+    guard = pose(guard)
+    jolt = shifted(guard, hips=(-0.055, 0, -0.02), chest_turn=(-6, -7, 0), head_turn=(0, 6, 0),
                    lhand=(-0.07, 0, -0.02), rhand=(-0.07, 0, -0.02))
     return [(0, guard), (2, jolt), (6, shifted(jolt, hips=(0.01, 0, 0))), (14, guard)]
 
@@ -389,7 +531,7 @@ def lying_down(g):
         lhand=(-0.48, 0.52, 0.09), rhand=(-0.42, -0.58, 0.09), lelbow=(-0.2, 0.9, 0.1), relbow=(-0.3, -0.9, 0.1),
         lpalm=(0, 0, 1), rpalm=(0, 0, 1),
         lfoot=(0.36, 0.17, 0.00), rfoot=(0.71, -0.20, 0.17), lstep=(8, 0), rstep=(-34, -66),
-        lknee=(0.35, 0.1, 1), rknee=(0.1, -0.5, 1), shrug=(0, 0),
+        lknee=(0.35, 0.1, 1), rknee=(0.1, -0.5, 1), shrug=(0, 0), open=(0.7, 0.7),
     )
 
 
@@ -399,7 +541,7 @@ def knockdown(g):
         g, hips=(-0.24, 0, 0.66), hip_turn=(-40, -42, 0), chest_turn=(-40, -58, 0), head_turn=(-30, -44, 0),
         lhand=(0.10, 0.42, 1.10), rhand=(0.02, -0.52, 1.02), lelbow=(-0.4, 0.8, -0.4), relbow=(-0.4, -0.8, -0.4),
         lfoot=(0.40, 0.10, 0.16), rfoot=(0.30, -0.14, 0.04), lstep=(-10, -34), rstep=(-30, -24),
-        lknee=(0.6, 0.1, 0.8), rknee=(0.6, -0.3, 0.8), shrug=(0, 0),
+        lknee=(0.6, 0.1, 0.8), rknee=(0.6, -0.3, 0.8), shrug=(0, 0), open=(1, 1),
     )
     lying = lying_down(g)
     impact = shifted(lying, hips=(0, 0, 0.02), lfoot=(0.10, 0, 0.18), rfoot=(-0.04, 0, 0.16), head_turn=(0, 14, 0),
@@ -415,12 +557,12 @@ def rise(g):
         g, hips=(-0.17, 0, 0.17), hip_turn=(-24, -34, 0), chest_turn=(-30, 4, 0), head_turn=(-18, 16, 0),
         lhand=(0.30, 0.22, 0.62), rhand=(-0.44, -0.34, 0.07), lelbow=(0.2, 0.8, -0.5), relbow=(-0.9, -0.5, 0.2),
         rpalm=(0, 0, -1), lfoot=(0.34, 0.14, 0), rfoot=(0.36, -0.22, 0.02), lstep=(-6, 0), rstep=(-40, -10),
-        lknee=(0.4, 0.2, 1), rknee=(0.3, -0.7, 0.9), shrug=(4, 14),
+        lknee=(0.4, 0.2, 1), rknee=(0.3, -0.7, 0.9), shrug=(4, 14), open=(0.5, 1),
     )
     lift = pose(
         g, hips=(-0.02, 0, 0.40), hip_turn=(-40, 30, 0), chest_turn=(-44, 48, 0), head_turn=(-16, 18, 0),
         lhand=(0.38, 0.12, 0.76), rhand=(-0.16, -0.34, 0.20), relbow=(-0.9, -0.5, 0), rpalm=(-0.3, 0, -1),
-        lfoot=(0.26, 0.12, 0), rfoot=(-0.18, -0.16, 0), lstep=(-12, 10), rstep=(-46, 44), lknee=(1, 0.2, 0.4), rknee=(1, -0.7, 0),
+        lfoot=(0.26, 0.12, 0), rfoot=(-0.18, -0.16, 0), lstep=(-12, 10), rstep=(-46, 44), lknee=(1, 0.2, 0.4), rknee=(1, -0.7, 0), open=(0.2, 1),
     )
     stand = pose(shifted(g, hips=(0.01, 0, -0.10), chest_turn=(0, 12, 0)), lhand=(0.40, 0.10, 1.20), rhand=(0.18, -0.18, 1.18))
     return [(0, lying), (9, sit), (17, lift), (23, stand), (28, g)]
@@ -449,6 +591,65 @@ def idle(g, seconds=1.6):
     breathe = shifted(g, hips=(0.006, 0, -0.018), chest_turn=(2, 1.6, 0), lhand=(0.012, 0, -0.022),
                       rhand=(-0.006, 0, -0.018), shrug=(3, 3))
     return [(0, g), (n // 2, breathe), (n, g)]
+
+
+# --- Bekleyişler: `t` döngüde 0'dan 2 pi'ye gider, duruşa eklenecek kaymayı verir. ---
+
+
+def swaying(g, frames, motion):
+    return [(i, shifted(g, **motion(2 * np.pi * i / frames))) for i in range(0, frames + 1, 4)]
+
+
+def idle_weave(t):
+    """Kor: yumrukları yanağında, omuzlarını sağa sola sallar."""
+    s, c, d = np.sin(t), np.cos(t), np.cos(2 * t)
+    return dict(hips=(0.012 * s, 0.022 * s, 0.012 * d - 0.014), chest_turn=(6 * s, 2 * d, 4 * s), head_turn=(0, 0, 3 * s),
+                lhand=(0.022 * c, 0.02 * s, 0.018 * d), rhand=(-0.02 * c, 0.02 * s, -0.018 * d), shrug=(3 * s, -3 * s))
+
+
+def idle_breeze(t):
+    """Poyraz: öndeki açık eli havada yavaşça daire çizer."""
+    s, c = np.sin(t), np.cos(t)
+    return dict(hips=(0.016 * s, 0, 0.01 * c - 0.01), chest_turn=(3 * s, 1.5 * s, 0), lhand=(0.045 * c - 0.045, 0.02 * s, 0.055 * s),
+                rhand=(0.02 - 0.02 * c, 0, -0.03 * s))
+
+
+def idle_wave(t):
+    """Derya: ağırlığını bir ayağından öbürüne geçirir, elleri dalga gibi iner çıkar."""
+    s, late = np.sin(t), np.sin(t + 2.4)
+    return dict(hips=(0.03 * s, 0.01 * s, 0.014 * np.cos(2 * t) - 0.02), hip_turn=(4 * s, 0, 0), chest_turn=(8 * s, 2 * s, 4 * np.cos(t)),
+                lhand=(0.04 * s, 0.03 * np.cos(t), 0.07 * s), rhand=(0.03 * late, 0.03 * np.cos(t + 2.4), 0.07 * late))
+
+
+def idle_heave(t):
+    """Toprak: ağır ağır, omuzlarını kaldırarak soluk alır."""
+    s = np.sin(t)
+    return dict(hips=(0, 0.008 * np.cos(t), 0.012 * s - 0.012), chest_turn=(1.5 * s, -3 * s, 0), head_turn=(0, 2 * s, 0),
+                lhand=(0.01 * s, 0.015 * s, 0.03 * s), rhand=(0.01 * s, -0.015 * s, 0.03 * s), shrug=(8 * s, 8 * s))
+
+
+def idle_bounce(t):
+    """Şimşek: yerinde duramaz, parmak uçlarında seker."""
+    s, hop, up = np.sin(t), np.sin(2 * t), max(0, np.sin(2 * t))
+    return dict(hips=(0.014 * s, 0.012 * s, 0.024 * hop), chest_turn=(4 * s, 1.5 * hop, 0), lfoot=(0, 0, 0.03 * up), rfoot=(0, 0, 0.034 * up),
+                lstep=(0, 12 * up), rstep=(0, 10 * up), lhand=(0.02 * s, 0, 0.022 * hop), rhand=(-0.02 * s, 0, 0.022 * hop))
+
+
+def idle_still(t):
+    """Ayaz: neredeyse kıpırdamaz; yalnızca öndeki eli hafifçe yükselir."""
+    s = np.sin(t)
+    return dict(hips=(0, 0, 0.004 * s - 0.004), chest_turn=(1.2 * s, -1.2 * s, 0), head_turn=(2 * s, 0, 1.5 * s),
+                lhand=(0.008 * s, 0, 0.022 * s), shrug=(1.5 * s, 1.5 * s))
+
+
+def tired(g):
+    """Canı azalınca: öne çöker, kolları düşer, derin derin solur."""
+    slump = pose(shifted(g, hips=(-0.03, 0, -0.10), hip_turn=(0, 12, 0), chest_turn=(4, 30, 0), head_turn=(0, 14, 0)),
+                 lhand=(0.36, 0.14, 0.98), rhand=(0.20, -0.18, 0.90), lelbow=(0, 0.6, -1), relbow=(-0.4, -0.7, -1),
+                 lpalm=(-1, -0.3, 0), rpalm=(-1, 0.3, 0), open=(0.45, 0.45), shrug=(-6, -6))
+    gulp = shifted(slump, hips=(0.006, 0, 0.022), chest_turn=(0, -9, 0), head_turn=(0, -7, 0), shrug=(19, 19),
+                   lhand=(0.01, 0.01, 0.035), rhand=(0.01, -0.01, 0.035))
+    return [(0, slump), (20, gulp), (54, slump)]
 
 
 def walk(g, frames, stride, direction):
@@ -490,18 +691,18 @@ def win_roar(g):
     up = pose(
         down, hips=(0, 0, 0.945), chest_turn=(-66, -9, 0), head_turn=(-54, -14, 0),
         rhand=(-0.27, -0.30, 1.76), relbow=(-0.9, -0.6, -0.6), rpalm=(-0.6, 0.8, 0), shrug=(4, 10),
-        lhand=(0.22, 0.30, 1.02), lelbow=(0.6, 0.8, -0.2), lpalm=(-0.6, -0.6, 0.5),
+        lhand=(0.22, 0.30, 1.02), lelbow=(0.6, 0.8, -0.2), lpalm=(-0.6, -0.6, 0.5), open=(0.7, 0),
     )
     return [(0, g), (14, down), (26, up), (56, shifted(up, chest_turn=(0, 2, 0), rhand=(0, 0, -0.03))), (86, up)], 26
 
 
 def win_salute(g):
-    """Poyraz: yumruklarını göğsünde birleştirip selam verir."""
+    """Poyraz: yumruğunu açık avcuna yaslayıp selam verir."""
     stand = pose(
         g, hips=(0, 0, 0.945), hip_turn=(-62, 0, 0), chest_turn=(-62, 0, 0), head_turn=(-48, 0, 0),
-        lhand=(0.24, -0.19, 1.24), rhand=(0.06, -0.31, 1.24), lelbow=(0.7, 0.5, -0.5), relbow=(-0.7, -0.4, -0.5),
+        lhand=(0.28, -0.21, 1.24), rhand=(0.10, -0.33, 1.24), lelbow=(0.7, 0.5, -0.5), relbow=(-0.7, -0.4, -0.5),
         lpalm=(-0.6, 0.6, 0), rpalm=(0.6, 0.6, 0),
-        lfoot=(0.12, 0.06, 0), rfoot=(-0.13, -0.05, 0), rstep=(-82, 0), lstep=(-44, 0),
+        lfoot=(0.12, 0.06, 0), rfoot=(-0.13, -0.05, 0), rstep=(-82, 0), lstep=(-44, 0), open=(1, 0),
     )
     bow = shifted(stand, chest_turn=(0, 17, 0), head_turn=(0, 20, 0), hip_turn=(0, 6, 0), hips=(-0.03, 0, -0.006),
                   lhand=(0.05, -0.03, -0.05), rhand=(0.05, -0.03, -0.05))
@@ -514,7 +715,7 @@ def turned_out(g, **changes):
     base = dict(
         hips=(0, 0, 0.94), hip_turn=(-60, 0, 0), chest_turn=(-62, 0, 0), head_turn=(-50, 0, 0),
         lhand=(0.22, 0.30, 0.92), rhand=(0.06, -0.40, 0.92), lfoot=(0.17, 0.11, 0), rfoot=(-0.17, -0.09, 0),
-        rstep=(-76, 0), lstep=(-38, 0),
+        rstep=(-76, 0), lstep=(-38, 0), open=(0.5, 0.5),
     )
     return pose(g, **{**base, **changes})
 
@@ -522,17 +723,17 @@ def turned_out(g, **changes):
 def win_flow(g):
     """Derya: bir eli belinde, diğeriyle suyu savurur gibi yana açılır."""
     sweep = turned_out(g, chest_turn=(-84, 6, 4), rhand=(-0.30, -0.36, 1.06), relbow=(-0.8, -0.5, -0.3),
-                       lhand=(0.12, 0.17, 1.02), lelbow=(0.3, 1, 0.1), lpalm=(-0.2, -1, 0))
+                       lhand=(0.12, 0.17, 1.02), lelbow=(0.3, 1, 0.1), lpalm=(-0.2, -1, 0), open=(0.7, 1))
     done = turned_out(g, hips=(0.02, 0.02, 0.935), hip_turn=(-62, 0, 5), chest_turn=(-54, -5, -4), head_turn=(-46, -8, -4),
                       rhand=(0.46, -0.52, 1.30), relbow=(-0.2, -0.8, -0.5), rpalm=(0, 0, 1),
-                      lhand=(0.12, 0.17, 1.02), lelbow=(0.3, 1, 0.1), lpalm=(-0.2, -1, 0))
+                      lhand=(0.12, 0.17, 1.02), lelbow=(0.3, 1, 0.1), lpalm=(-0.2, -1, 0), open=(0.7, 1))
     return [(0, g), (16, sweep), (34, done), (64, shifted(done, chest_turn=(0, 2, 0), rhand=(0, 0, -0.02))), (94, done)], 34
 
 
 def win_stand(g):
     """Toprak: ellerini birbirine çırpar, sonra göğsünde kavuşturur."""
-    open_up = turned_out(g, lhand=(0.40, 0.14, 1.20), rhand=(0.26, -0.44, 1.20), lpalm=(-0.5, -1, 0), rpalm=(0.3, 1, 0))
-    clap = turned_out(g, lhand=(0.36, -0.16, 1.20), rhand=(0.31, -0.24, 1.20), lpalm=(-0.5, -1, 0), rpalm=(0.5, 1, 0))
+    open_up = turned_out(g, lhand=(0.40, 0.14, 1.20), rhand=(0.26, -0.44, 1.20), lpalm=(-0.5, -1, 0), rpalm=(0.3, 1, 0), open=(1, 1))
+    clap = turned_out(g, lhand=(0.36, -0.16, 1.20), rhand=(0.31, -0.24, 1.20), lpalm=(-0.5, -1, 0), rpalm=(0.5, 1, 0), open=(1, 1))
     folded = turned_out(g, hips=(0, 0, 0.945), chest_turn=(-64, -6, 0), head_turn=(-50, -8, 0),
                         lhand=(0.10, -0.36, 1.22), lelbow=(1, 0.5, -0.5), lpalm=(-0.6, -0.6, 0),
                         rhand=(0.26, 0.00, 1.15), relbow=(0.4, -1, -0.5), rpalm=(-0.6, 0.6, 0), shrug=(6, 6))
@@ -541,13 +742,13 @@ def win_stand(g):
 
 
 def win_point(g):
-    """Şimşek: iki kez zıplar, parmağıyla göğü gösterir."""
+    """Şimşek: iki kez zıplar, açık elini göğe uzatır."""
     down = turned_out(g, hips=(0, 0, 0.82), chest_turn=(-60, 14, 0), lhand=(0.26, 0.34, 0.98), rhand=(0.06, -0.42, 0.98))
     air = turned_out(g, hips=(0, 0, 1.06), lfoot=(0.14, 0.10, 0.16), rfoot=(-0.14, -0.09, 0.16), lstep=(-38, 40), rstep=(-70, 40),
-                     lhand=(0.28, 0.38, 1.42), rhand=(0.02, -0.46, 1.46))
+                     lhand=(0.28, 0.38, 1.42), rhand=(0.02, -0.46, 1.46), open=(0, 0))
     done = turned_out(g, hips=(0.01, 0, 0.93), hip_turn=(-58, 0, -5), chest_turn=(-60, -8, 5), head_turn=(-52, -10, 6),
                       rhand=(-0.04, -0.34, 2.00), relbow=(-0.5, -0.9, 0), rpalm=(0.4, 1, 0), shrug=(0, 30),
-                      lhand=(0.12, 0.17, 1.01), lelbow=(0.3, 1, 0.1), lpalm=(-0.2, -1, 0), lfoot=(0.24, 0.16, 0))
+                      lhand=(0.12, 0.17, 1.01), lelbow=(0.3, 1, 0.1), lpalm=(-0.2, -1, 0), lfoot=(0.24, 0.16, 0), open=(0.6, 1))
     return [(0, g), (9, down), (17, air), (25, down), (33, air), (42, down), (56, done),
             (86, shifted(done, chest_turn=(0, 2, 0), rhand=(0, 0, -0.02))), (116, done)], 56
 
@@ -568,47 +769,47 @@ def win_cuffs(g):
 
 def enter_fists(g):
     """Kor: yumruğunu iki kez avucuna vurur, eliyle rakibini çağırır."""
-    open_up = turned_out(g, chest_turn=(-54, 6, 0), lhand=(0.38, 0.08, 1.24), rhand=(0.16, -0.40, 1.20), lpalm=(-0.6, -1, 0), rpalm=(0, 1, 0))
+    open_up = turned_out(g, chest_turn=(-54, 6, 0), lhand=(0.38, 0.08, 1.24), rhand=(0.16, -0.40, 1.20), lpalm=(-0.6, -1, 0), rpalm=(0, 1, 0), open=(1, 0))
     smack = turned_out(g, chest_turn=(-48, 10, 0), head_turn=(-42, 6, 0), lhand=(0.36, -0.06, 1.22), rhand=(0.31, -0.15, 1.22),
-                       lpalm=(-0.6, -1, 0), rpalm=(0.5, 1, 0))
+                       lpalm=(-0.6, -1, 0), rpalm=(0.5, 1, 0), open=(0.8, 0))
     call = pose(shifted(g, hips=(-0.03, 0, 0.02), chest_turn=(4, -6, 0), head_turn=(4, -8, 0)),
-                lhand=(0.56, 0.05, 1.28), lpalm=(-0.3, 0, 1), rhand=(0.10, -0.34, 1.02), relbow=(-0.8, -0.7, -0.4))
-    curl = pose(call, lhand=(0.40, 0.06, 1.42), lpalm=(-1, 0, 0.2))
+                lhand=(0.56, 0.05, 1.28), lpalm=(-0.3, 0, 1), rhand=(0.10, -0.34, 1.02), relbow=(-0.8, -0.7, -0.4), open=(1, 0))
+    curl = pose(call, lhand=(0.40, 0.06, 1.42), lpalm=(-1, 0, 0.2), open=(0.25, 0))
     return [(0, open_up), (9, open_up), (14, smack), (23, open_up), (28, smack), (36, smack), (48, call), (55, curl), (61, call),
             (67, curl), (84, g)]
 
 
 def enter_breath(g):
     """Poyraz: ellerini bel hizasında geniş bir daireyle açar, göğsünde birleştirip nefesini aşağı indirir."""
-    calm = turned_out(g, lhand=(0.22, 0.06, 0.98), rhand=(0.18, -0.20, 0.98), lpalm=(0, 0, 1), rpalm=(0, 0, 1))
-    wide = turned_out(g, hips=(0, 0, 0.90), chest_turn=(-62, -5, 0), head_turn=(-50, -5, 0), lhand=(0.36, 0.50, 1.08), rhand=(-0.12, -0.60, 1.08),
+    calm = turned_out(g, open=(1, 1), lhand=(0.22, 0.06, 0.98), rhand=(0.18, -0.20, 0.98), lpalm=(0, 0, 1), rpalm=(0, 0, 1))
+    wide = turned_out(g, open=(1, 1), hips=(0, 0, 0.90), chest_turn=(-62, -5, 0), head_turn=(-50, -5, 0), lhand=(0.36, 0.50, 1.08), rhand=(-0.12, -0.60, 1.08),
                       lelbow=(-0.1, 0.4, -1), relbow=(-0.3, -0.4, -1), lpalm=(0.3, 0.3, 1), rpalm=(0.3, -0.3, 1))
-    joined = turned_out(g, hips=(0, 0, 0.93), chest_turn=(-62, 2, 0), lhand=(0.28, -0.14, 1.20), rhand=(0.24, -0.20, 1.20),
+    joined = turned_out(g, open=(1, 1), hips=(0, 0, 0.93), chest_turn=(-62, 2, 0), lhand=(0.28, -0.14, 1.20), rhand=(0.24, -0.20, 1.20),
                         lelbow=(0.4, 0.8, -0.8), relbow=(-0.4, -0.8, -0.8), lpalm=(-0.4, -1, 0), rpalm=(0.4, 1, 0))
-    press = turned_out(g, hips=(0, 0, 0.86), chest_turn=(-60, 5, 0), lhand=(0.32, 0.10, 0.94), rhand=(0.20, -0.28, 0.94),
+    press = turned_out(g, open=(1, 1), hips=(0, 0, 0.86), chest_turn=(-60, 5, 0), lhand=(0.32, 0.10, 0.94), rhand=(0.20, -0.28, 0.94),
                        lelbow=(-0.1, 0.9, -0.4), relbow=(-0.4, -0.9, -0.4), lpalm=(0, 0, -1), rpalm=(0, 0, -1))
     return [(0, calm), (8, calm), (24, wide), (40, joined), (47, joined), (60, press), (68, press), (84, g)]
 
 
 def enter_wave(g):
     """Derya: kollarını dalga gibi bir yandan öbür yana geçirir."""
-    left = turned_out(g, hips=(0.03, 0.02, 0.90), hip_turn=(-56, 0, 4), chest_turn=(-40, 4, 6),
+    left = turned_out(g, open=(1, 1), hips=(0.03, 0.02, 0.90), hip_turn=(-56, 0, 4), chest_turn=(-40, 4, 6),
                       lhand=(0.60, 0.26, 1.40), rhand=(0.42, 0.00, 1.22), lpalm=(0.2, 0, -1), rpalm=(0.2, 0, 1))
-    dip = turned_out(g, hips=(0, 0, 0.82), chest_turn=(-58, 16, 0), lhand=(0.38, 0.06, 0.92), rhand=(0.24, -0.22, 0.88),
+    dip = turned_out(g, open=(1, 1), hips=(0, 0, 0.82), chest_turn=(-58, 16, 0), lhand=(0.38, 0.06, 0.92), rhand=(0.24, -0.22, 0.88),
                      lpalm=(0, 0, 1), rpalm=(0, 0, 1))
-    right = turned_out(g, hips=(-0.03, -0.02, 0.90), hip_turn=(-66, 0, -4), chest_turn=(-86, 2, -6), head_turn=(-56, 0, 0),
+    right = turned_out(g, open=(1, 1), hips=(-0.03, -0.02, 0.90), hip_turn=(-66, 0, -4), chest_turn=(-86, 2, -6), head_turn=(-56, 0, 0),
                        lhand=(0.16, -0.26, 1.26), rhand=(-0.16, -0.56, 1.46), relbow=(-0.5, -0.6, -0.6), lpalm=(0, 0, 1), rpalm=(0, 0, -1))
     return [(0, left), (8, left), (22, dip), (36, right), (42, right), (54, dip), (66, shifted(left, hips=(0, 0, -0.02))), (84, g)]
 
 
 def enter_stomp(g):
     """Toprak: ayağını yere vurur, boynunu iki yana kütletir."""
-    stand = turned_out(g, hips=(0, 0, 0.93), lhand=(0.26, 0.34, 0.98), rhand=(0.02, -0.44, 0.98), lfoot=(0.20, 0.16, 0), rfoot=(-0.20, -0.14, 0))
+    stand = turned_out(g, open=(0, 0), hips=(0, 0, 0.93), lhand=(0.26, 0.34, 0.98), rhand=(0.02, -0.44, 0.98), lfoot=(0.20, 0.16, 0), rfoot=(-0.20, -0.14, 0))
     raised = pose(stand, hips=(0.02, 0.07, 0.94), hip_turn=(-56, -6, 6), chest_turn=(-58, -6, 0),
                   rfoot=(-0.04, -0.20, 0.42), rstep=(-60, 14), rknee=(1, -0.5, 0.8), lhand=(0.34, 0.40, 1.24), rhand=(-0.02, -0.52, 1.24))
     stomp = pose(stand, hips=(-0.01, 0, 0.80), chest_turn=(-58, 18, 0), head_turn=(-48, 12, 0), lfoot=(0.24, 0.18, 0), rfoot=(-0.24, -0.20, 0),
                  lhand=(0.36, 0.34, 0.94), rhand=(0.08, -0.48, 0.92), lelbow=(-0.1, 1, 0), relbow=(-0.5, -1, 0), lknee=(1, 0.4, 0.1), rknee=(0.8, -0.9, 0.1))
-    crack = lambda tilt: turned_out(g, hips=(0, 0, 0.91), lhand=(0.26, 0.34, 0.94), rhand=(0.02, -0.44, 0.94), head_turn=(-50, 2, tilt),
+    crack = lambda tilt: turned_out(g, open=(0.4, 0.4), hips=(0, 0, 0.91), lhand=(0.26, 0.34, 0.94), rhand=(0.02, -0.44, 0.94), head_turn=(-50, 2, tilt),
                                     lfoot=(0.24, 0.18, 0), rfoot=(-0.24, -0.20, 0), shrug=(10, 10))
     return [(0, stand), (6, stand), (17, raised), (23, stomp), (32, stomp), (44, crack(26)), (50, crack(26)), (59, crack(-26)),
             (65, crack(-26)), (84, g)]
@@ -617,61 +818,82 @@ def enter_stomp(g):
 def enter_hop(g):
     """Şimşek: yerinde hoplayarak ellerini silkeler, iki hızlı yumruk savurur."""
     low = pose(shifted(g, hips=(0, 0, -0.05)), lhand=(0.34, 0.20, 1.04), rhand=(0.10, -0.32, 1.04), lpalm=(0, 0, -1), rpalm=(0, 0, -1),
-               lstep=(-14, 20), rstep=(-46, 30))
+               lstep=(-14, 20), rstep=(-46, 30), open=(0.9, 0.9))
     high = pose(shifted(low, hips=(0, 0, 0.13), lhand=(0.02, 0.03, 0.12), rhand=(-0.02, -0.03, 0.12)),
                 lfoot=(0.22, 0.09, 0.10), rfoot=(-0.20, -0.13, 0.10), lstep=(-14, 46), rstep=(-46, 50))
     left = pose(shifted(g, hips=(0.04, 0, -0.02), chest_turn=(-14, 4, 0)), lhand=(0.80, 0.02, 1.40), lpalm=(0, 0, -1), lelbow=(0, 0.7, -0.7))
-    right = punch(g)[2][1]
+    right = punch_cross(g)[2][1]
     return [(0, low), (7, high), (14, low), (21, high), (28, low), (35, high), (42, low), (50, g), (54, left), (59, g), (64, right),
             (70, shifted(g, chest_turn=(10, 2, 0))), (84, g)]
 
 
 def enter_bow(g):
     """Ayaz: eli göğsünde kısa bir reverans yapar, sonra duruşunu alır."""
-    still = turned_out(g, hips=(0, 0, 0.95), lhand=(-0.14, 0.08, 0.96), lelbow=(-0.3, 1, 0), lpalm=(-1, 0, 0),
+    still = turned_out(g, open=(0.6, 0.9), hips=(0, 0, 0.95), lhand=(-0.14, 0.08, 0.96), lelbow=(-0.3, 1, 0), lpalm=(-1, 0, 0),
                        rhand=(0.18, -0.10, 1.24), relbow=(0.1, -1, -0.5), rpalm=(-1, 0.3, 0), lfoot=(0.12, 0.07, 0), rfoot=(-0.12, -0.05, 0))
     bow = shifted(still, hips=(-0.05, 0, -0.02), hip_turn=(6, 16, 0), chest_turn=(12, 38, 0), head_turn=(14, 34, 0), rhand=(0.10, 0.03, -0.17),
                   lhand=(0, 0, 0.02))
-    offer = turned_out(g, hips=(0.01, 0, 0.94), chest_turn=(-50, 0, 0), head_turn=(-34, -4, 0), lhand=(-0.12, 0.10, 0.98), lelbow=(-0.3, 1, 0),
+    offer = turned_out(g, open=(0.6, 1), hips=(0.01, 0, 0.94), chest_turn=(-50, 0, 0), head_turn=(-34, -4, 0), lhand=(-0.12, 0.10, 0.98), lelbow=(-0.3, 1, 0),
                        rhand=(0.56, -0.16, 1.14), relbow=(-0.2, -0.8, -0.6), rpalm=(0, 0.2, 1), lfoot=(0.14, 0.07, 0), rfoot=(-0.14, -0.06, 0))
     return [(0, still), (10, still), (26, bow), (36, bow), (50, still), (60, offer), (68, offer), (84, g)]
 
 
-HEAVY = dict(  # Toprak'ın geniş ve ağır duruşu
-    GUARD, hips=(-0.01, 0, 0.875), hip_turn=(-40, 6, 0), chest_turn=(-32, 14, 0),
-    lhand=(0.42, 0.12, 1.30), rhand=(0.25, -0.18, 1.30), lfoot=(0.28, 0.14, 0), rfoot=(-0.27, -0.18, 0),
+HEAVY = dict(  # Toprak: geniş, ağır
+    GUARD, hips=(-0.01, 0, 0.865), hip_turn=(-36, 7, 0), chest_turn=(-28, 16, 0), head_turn=(-12, 10, 0),
+    lhand=(0.42, 0.20, 1.22), rhand=(0.26, -0.26, 1.20), lelbow=(0, 0.8, -0.7), relbow=(-0.3, -0.9, -0.7),
+    lfoot=(0.28, 0.16, 0), rfoot=(-0.27, -0.20, 0),
+)
+BREEZE = dict(  # Poyraz: yan ve alçak, eller açık
+    GUARD, hips=(-0.03, 0, 0.855), hip_turn=(-62, 2, 0), chest_turn=(-56, 4, 0), head_turn=(-16, 4, 0),
+    lhand=(0.52, 0.05, 1.32), rhand=(0.14, -0.18, 1.18), lpalm=(0.5, -1, 0.1), rpalm=(0.3, 0.8, 0.5), open=(1, 1),
+    lfoot=(0.35, 0.07, 0), rfoot=(-0.30, -0.11, 0),
+)
+WAVE = dict(  # Derya: ağırlık arkada, bir eli alçakta bir eli yüksekte
+    GUARD, hips=(-0.06, 0, 0.87), hip_turn=(-56, 2, 0), chest_turn=(-56, 2, -3), head_turn=(-16, 4, 0),
+    lhand=(0.48, 0.10, 1.14), rhand=(0.10, -0.26, 1.46), lelbow=(0.1, 0.5, -1), relbow=(-0.5, -0.8, -0.5),
+    lpalm=(0.4, -0.2, 1), rpalm=(0.8, 0.3, -0.6), open=(1, 1), lfoot=(0.30, 0.07, 0), rfoot=(-0.27, -0.11, 0), lstep=(-14, 8),
+)
+SPRING = dict(  # Şimşek: dik, dar, topukları havada
+    GUARD, hips=(0.01, 0, 0.91), hip_turn=(-50, 3, 0), chest_turn=(-46, 7, 0), head_turn=(-14, 5, 0),
+    lhand=(0.37, 0.08, 1.42), rhand=(0.23, -0.13, 1.40), lfoot=(0.22, 0.08, 0), rfoot=(-0.18, -0.11, 0), lstep=(-14, 10), rstep=(-50, 28),
+)
+PRIDE = dict(  # Ayaz: dimdik, bir eli arkasında
+    GUARD, hips=(-0.01, 0, 0.93), hip_turn=(-58, -1, 0), chest_turn=(-56, -3, 0), head_turn=(-18, -2, 0),
+    lhand=(0.50, 0.06, 1.24), lelbow=(0.1, 0.4, -1), lpalm=(0.5, -0.3, 0.8), rhand=(-0.17, -0.05, 1.02), relbow=(-1, -0.7, 0),
+    rpalm=(-1, 0, 0), open=(1, 0.5), lfoot=(0.24, 0.07, 0), rfoot=(-0.20, -0.09, 0), rstep=(-66, 6),
 )
 
 # Özel hareketin kolun veya bacağın uzandığı kareleri.
 STRIKES = {quake: [22, 30], bolt: [13, 20]}
 
+# Dövüş duruşu, blok, bekleyiş (süresi kare), yumruk, tekme, özel hareket, zafer, tanıtım.
 STYLES = {
-    "kor": (GUARD, ember, win_roar, enter_fists),
-    "poyraz": (SPAR, gale, win_salute, enter_breath),
-    "derya": (SPAR, tide, win_flow, enter_wave),
-    "toprak": (HEAVY, quake, win_stand, enter_stomp),
-    "simsek": (GUARD, bolt, win_point, enter_hop),
-    "ayaz": (SPAR, frost, win_cuffs, enter_bow),
+    "kor": (GUARD, BLOCK, (idle_weave, 92), punch_cross, kick_push, ember, win_roar, enter_fists),
+    "poyraz": (BREEZE, PARRY, (idle_breeze, 128), punch_palm, kick_side, gale, win_salute, enter_breath),
+    "derya": (WAVE, PARRY, (idle_wave, 136), punch_whip, kick_arc, tide, win_flow, enter_wave),
+    "toprak": (HEAVY, BLOCK, (idle_heave, 148), punch_hammer, kick_stomp, quake, win_stand, enter_stomp),
+    "simsek": (SPRING, BLOCK, (idle_bounce, 48), punch_jab, kick_snap, bolt, win_point, enter_hop),
+    "ayaz": (PRIDE, PARRY, (idle_still, 160), punch_blade, kick_straight, frost, win_cuffs, enter_bow),
 }
 
 
 def clips(name):
     """Hareket adı -> (kareler, bilgi). Bilgi oyuna public/models/*.json olarak gider."""
-    guard, special, cheer, entrance = STYLES[name]
-    g = pose(guard)
+    guard, block, (waiting, frames), punching, kicking, special, cheer, entrance = STYLES[name]
+    g, crouch = pose(guard), pose(CROUCH, open=guard["open"])
     win, win_loop = cheer(g)
-    breathe = lambda base: idle(pose(base))
     return {
-        "idle": (idle(g), {"loop": 0}),
+        "idle": (swaying(g, frames, waiting), {"loop": 0}),
+        "tired": (tired(g), {"loop": 0}),
         "walk": (walk(g, 26, 1.17, 1), {"loop": 0, "stride": 1.17}),
         "back": (walk(g, 28, 0.98, -1), {"loop": 0, "stride": 0.98}),
-        "crouch": (breathe(CROUCH), {"loop": 0}),
-        "block": (breathe(BLOCK), {"loop": 0}),
-        "blockHit": (block_hit(g), {"snap": 2}),
+        "crouch": (idle(crouch), {"loop": 0}),
+        "block": (idle(pose(block)), {"loop": 0}),
+        "blockHit": (block_hit(block), {"snap": 2}),
         "jump": (jump(g), {}),
-        "punch": (punch(g), {"strike": [5, 8]}),
-        "kick": (kick(g), {"strike": [10, 14]}),
-        "lowKick": (low_kick(), {"strike": [7, 10]}),
+        "punch": (punching(g), {"strike": [5, 8]}),
+        "kick": (kicking(g), {"strike": [10, 14]}),
+        "lowKick": (low_kick(crouch), {"strike": [7, 10]}),
         "airKick": (air_kick(g), {"strike": [6, 18]}),
         "hook": (hook(g), {"strike": [6, 9]}),
         "finisher": (finisher(g), {"strike": [10, 14]}),

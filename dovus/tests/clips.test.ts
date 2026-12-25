@@ -4,6 +4,7 @@ import { ATTACKS, CHARACTER_IDS, CHARACTERS, FIGHTER } from '../src/game/config'
 import { createFighter } from '../src/game/fighter';
 import { attackClipTime, BLEND_FRAMES, clipFor, ClipPlayer, hitClip, wrapClipTime, type ClipName, type ClipTable } from '../src/render/clips';
 import { MATCH, type AttackId } from '../src/game/config';
+import { BREATH } from '../src/render/face';
 import type { Button } from '../src/game/input';
 import { fightAt, run } from './helpers';
 
@@ -130,6 +131,28 @@ describe('hareket seçimi', () => {
 
   it('tanıtım duruşu, dövüşçünün sırası geçmeden biter', () => {
     for (const model of models) expect(table(model).entrance.frames).toBeLessThanOrEqual(MATCH.entranceFrames);
+  });
+
+  it('canı dörtte birin altına inen dövüşçü yalnızca beklerken yorgun durur', () => {
+    const f = createFighter('kor', 0, 1);
+    f.health = FIGHTER.maxHealth * FIGHTER.tiredShare;
+    expect(clipFor(f)).toBe('idle');
+    f.health--;
+    expect(clipFor(f)).toBe('tired');
+    f.state = 'block';
+    expect(clipFor(f)).toBe('block');
+  });
+
+  it('yorgunken gövde ve ağız birlikte solur', () => {
+    for (const model of models) expect(table(model).tired.frames).toBe(BREATH);
+  });
+
+  it('her dövüşçünün bekleyişi kendine aittir; yumruk ve tekme süresi hepsinde aynıdır', () => {
+    const tables = models.map(table);
+    expect(new Set(tables.map((clips) => clips.idle.frames)).size).toBe(models.length);
+    for (const id of ['punch', 'kick'] as const) {
+      for (const clips of tables) expect([clips[id].frames, clips[id].strike]).toEqual([tables[0][id].frames, tables[0][id].strike]);
+    }
   });
 
   it('gösterilmesi istenen hareket dövüştekinin önüne geçer', () => {

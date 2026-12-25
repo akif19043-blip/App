@@ -258,6 +258,8 @@ export const BLOCK = {
 
 export const FIGHTER = {
   maxHealth: 100,
+  /** Can bu payın altına inince dövüşçü yorgun görünür. Gücü değişmez. */
+  tiredShare: 0.25,
   walkForward: 0.045,
   walkBack: 0.035,
   jumpVelocity: 0.191,

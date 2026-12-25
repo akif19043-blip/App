@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-8 yapıldı. Aşama 8 kullanıcının denemesini bekliyor. Sırada Aşama 9 (canlı görünüş) ve Aşama 10 (bitiriş hareketleri) var; ikisi için de önce plan gösterilecek.
+**Şu anki durum:** Aşama 1-9 yapıldı. Aşama 9 kullanıcının denemesini bekliyor. Sırada Aşama 10 (gerçekçi görünüş) ve Aşama 11 (bitiriş hareketleri) var; ikisi için de önce plan gösterilecek.
 
 ## Oyun
 
@@ -21,7 +21,10 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Bitti |
 | 6 | Menü, 6 dövüşçü, 6 yer, Android | Uygulama telefona kuruluyor | Bitti |
 | 7 | Zorluk, yeni tekmeler, yer seçimi, müzik | Yalnızca tekmeye basmak yetmiyor | Bitti |
-| 8 | Sinema ve darbe: K.O., özel, tanıtım, düşüp kalkma | Vuruşlar ve K.O. film gibi görünüyor | Yapıldı, denenecek |
+| 8 | Sinema ve darbe: K.O., özel, tanıtım, düşüp kalkma | Vuruşlar ve K.O. film gibi görünüyor | Bitti |
+| 9 | Canlı dövüşçüler ve joystick | Dövüşçüler canlı duruyor, her biri kendi stiliyle dövüşüyor | Yapıldı, denenecek |
+| 10 | Gerçekçi görünüş: cilt, kumaş, özel hareketin ışığı, düşüşte toz ve kar, ek kıyafet renkleri | Dövüşçüler daha gerçek görünüyor | Bekliyor |
+| 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | Bekliyor |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -210,4 +213,30 @@ basan oyuncu ortayı hâlâ yeniyor.
 
 Denge: bilgisayar kendisiyle oynatıldı; her dövüşçü maçlarının %44 ile %54 arasını kazanıyor.
 
-Telefonda FPS henüz ölçülmedi. Yeni efektler yeni çizim eklemez: kamera yaklaşır, arka plan fotoğrafı karartılır.
+Kullanıcı telefonda 60 FPS'in üstünü gördü. Yeni efektler yeni çizim eklemez: kamera yaklaşır, arka plan fotoğrafı karartılır.
+
+## Aşama 9: Canlı dövüşçüler ve joystick
+
+- [x] Ayarlarda "Hareket: Oklar / Joystick"; joystick parmağın değdiği yerde çıkar
+- [x] Yüz: göz kırpma, vurulunca acı, saldırırken sert bakış, kazanınca gülümseme
+- [x] Eller: blokta, tanıtımda, kazanınca ve bazı vuruşlarda parmaklar açılır
+- [x] Kuşak, saç, etek ve geniş kollar hareketle sallanır (fizik motoru yok); Poyraz'ın kol hatası düzeldi
+- [x] Her dövüşçünün bekleyişi, yumruğu ve tekmesi kendine ait; süre ve hasar aynı
+- [x] Can %25'in altına inince yorgun duruş ve nefes nefese yüz; dövüşçünün gücü değişmez
+- [x] Zayıf telefonda kademe kademe kapanma
+- [x] Testler, yeni APK
+
+| Dövüşçü | Bekleyiş | Yumruk | Tekme |
+|---|---|---|---|
+| Kor | Omuzlarını sallar | Ağır düz yumruk | Öne saplama |
+| Poyraz | Açık eliyle havada daire çizer | Avuç darbesi | Yan tekme |
+| Derya | Elleri dalga gibi iner çıkar | Alttan savrulan el tersi | Yay çizen tekme |
+| Toprak | Ağır ağır soluk alır | Yukarıdan inen balyoz | Topukla itme |
+| Şimşek | Parmak uçlarında seker | Öndeki elle hızlı çakma | Kırbaç gibi yan tekme |
+| Ayaz | Bir eli arkasında, kıpırdamaz | Kılıç gibi düz el | Eller arkada düz tekme |
+
+Yumruk hepsinde 18, tekme 32 karedir ve aynı karede değer; dövüş kuralları ve bilgisayar rakip değişmedi.
+
+**Zayıf telefon:** görüntü yetişmezse önce çözünürlük düşer, sonra sallanma, en son yüz ve el hareketleri kapanır.
+
+Telefonda FPS bu aşama için henüz ölçülmedi.

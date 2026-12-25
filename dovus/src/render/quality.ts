@@ -2,14 +2,18 @@ export interface QualityLevel {
   /** Ekranın her noktasına en çok kaç piksel çizileceği. */
   pixelRatio: number;
   shadowSize: number;
+  /** Yüz ifadeleri ve açılan eller. */
+  expressions: boolean;
+  /** Sallanan kuşak, saç ve kol uçları. */
+  cloth: boolean;
 }
 
 /** En güzelden en hafife. */
 export const QUALITY_LEVELS: readonly QualityLevel[] = [
-  { pixelRatio: 2, shadowSize: 1024 },
-  { pixelRatio: 1.5, shadowSize: 1024 },
-  { pixelRatio: 1.2, shadowSize: 512 },
-  { pixelRatio: 1, shadowSize: 512 },
+  { pixelRatio: 2, shadowSize: 1024, expressions: true, cloth: true },
+  { pixelRatio: 1.5, shadowSize: 1024, expressions: true, cloth: true },
+  { pixelRatio: 1.2, shadowSize: 512, expressions: true, cloth: false },
+  { pixelRatio: 1, shadowSize: 512, expressions: false, cloth: false },
 ];
 
 const SMOOTH_FPS = 52;

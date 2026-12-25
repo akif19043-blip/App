@@ -7,6 +7,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fighters import EYE, SKIN  # noqa: E402
+from geometry import MORPH  # noqa: E402
 from makehuman import HumanData  # noqa: E402
 from rig import armature, bake, export  # noqa: E402
 from roster import ALL  # noqa: E402
@@ -47,6 +48,13 @@ def arrays(mesh):
     normals = np.empty(len(mesh.vertices) * 3)
     mesh.vertex_normals.foreach_get("vector", normals)
     return points.reshape(-1, 3), normals.reshape(-1, 3), verts.reshape(-1, 3), region_of[regions], uv
+
+
+def moved(mesh, name):
+    """Bir biçimin köşeleri ne kadar kaydırdığı."""
+    shift = np.empty(len(mesh.vertices) * 3)
+    mesh.attributes[MORPH + name].data.foreach_get("vector", shift)
+    return shift.reshape(-1, 3)
 
 
 def in_mouth(uv):
@@ -156,11 +164,13 @@ def shrink(image, size):
 def paint(obj, fighter, folder):
     """Fotoğrafları yeni yerleşime taşır; gölge, kırışık ve boya ekler."""
     points, normals, triangles, regions, uv = arrays(obj.data)
-    shade = occlusion(points, normals, triangles)
+    # Avuç içi yumrukta kapkara boyanmasın: gölge kapalı ve açık elin ortalamasıdır.
+    opened = points + sum(moved(obj.data, name) for name in ("open_left", "open_right"))
+    shade = (occlusion(points, normals, triangles) + occlusion(opened, normals, triangles)) / 2
     curve = curvature(points, normals, triangles)
     source, target = uv("SourceUV"), uv("UVMap")
     values = np.concatenate([points[triangles], normals[triangles], source,
-                             shade[triangles][..., None], curve[triangles][..., None]], axis=2)
+                             shade[triangles][..., None], curve[triangles][..., None], opened[triangles]], axis=2)
     size = COLOR_SIZE
     texels, owner = rasterize(target, values, size)
     mask = owner >= 0
@@ -175,11 +185,11 @@ def paint(obj, fighter, folder):
         if not here.any():
             continue
         t = texels[here].astype(float)
-        p, n, st = t[:, 0:3], t[:, 3:6], t[:, 6:8]
+        p, st = t[:, 0:3], t[:, 6:8]
         cavity = np.clip(t[:, 9], -0.35, 0.35)
         light = 0.45 + 0.55 * np.clip(t[:, 8], 0, 1)
         if region == SKIN:
-            c, r, h = fighter.paint_skin(p, n, sample(images.image(fighter.skin_photo), st)[:, :3])
+            c, r, h = fighter.paint_skin(p, t[:, 10:13], sample(images.image(fighter.skin_photo), st)[:, :3])
             light = light * (1 + 0.45 * cavity)
         elif region == EYE:
             c = sample(images.image(fighter.eye_photo), st)[:, :3]
@@ -190,7 +200,7 @@ def paint(obj, fighter, folder):
             layer = fighter.layers[region]
             photo = np.full((len(p), 3), 0.85) if layer.photo == "flat" else sample(images.image(layer.photo), st)[:, :3]
             c, r, h = fighter.paint_cloth(layer, p, st, photo)
-            light = light * (1 + 0.30 * cavity)
+            light = 1 + (light * (1 + 0.30 * cavity) - 1) * layer.shaded
             if layer.normal:
                 slope = (sample(images.image(layer.normal), st)[:, :2] * 2 - 1) * layer.crush
                 bend[here] = turned(slope, source, target, owner[here])
@@ -267,6 +277,20 @@ def material(name, images=None, hair=None):
     return m
 
 
+def shape_keys(obj):
+    """Köşelerde taşınan biçimleri (yüz ifadesi, açık el) Blender'ın biçim anahtarına çevirir."""
+    mesh = obj.data
+    rest = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get("co", rest)
+    obj.shape_key_add(name="Basis")
+    for name in [a.name.removeprefix(MORPH) for a in mesh.attributes if a.name.startswith(MORPH)]:
+        shift = moved(mesh, name)
+        mesh.attributes.remove(mesh.attributes[MORPH + name])
+        key = obj.shape_key_add(name=name)
+        key.data.foreach_set("co", rest + shift.ravel())
+        key.value = 0
+
+
 def build_model(fighter, folder):
     body = join([p.to_object(f"{fighter.name}_{i}", budget) for i, (p, budget) in enumerate(fighter.pieces())])
     unwrap(body, fighter)
@@ -279,8 +303,10 @@ def build_model(fighter, folder):
         obj.data.polygons.foreach_set("material_index", np.zeros(len(obj.data.polygons), int))
         obj.data.materials.append(mat)
         obj.data.uv_layers.remove(obj.data.uv_layers["SourceUV"])
+        shape_keys(obj)
     print(fighter.name, "üçgen:", [sum(len(p.vertices) - 2 for p in o.data.polygons) for o in (body, hair)])
-    body.name, hair.name = "Body", "Hair"
+    for obj, name in ((body, "Body"), (hair, "Hair")):
+        obj.name = obj.data.name = name
     return body, hair
 
 

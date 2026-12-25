@@ -3,6 +3,7 @@ import { attackPhase, type Fighter } from '../game/fighter';
 
 export type ClipName =
   | 'idle'
+  | 'tired'
   | 'walk'
   | 'back'
   | 'crouch'
@@ -50,6 +51,8 @@ export interface ClipInfo {
   snap?: number;
   /** Sırtın yere değdiği kare. */
   impact?: number;
+  /** Sol ve sağ elin kare kare açıklığı: 0 yumruk, 1 açık el. Yoksa iki el de yumruktur. */
+  open?: [number[], number[]];
 }
 
 export type ClipTable = Record<ClipName, ClipInfo>;
@@ -57,6 +60,7 @@ export type ClipTable = Record<ClipName, ClipInfo>;
 /** Yeni harekete kaç karede geçileceği. Saldırı ve darbe ani olmalı. */
 export const BLEND_FRAMES: Record<ClipName, number> = {
   idle: 8,
+  tired: 14,
   walk: 6,
   back: 6,
   crouch: 7,
@@ -85,6 +89,11 @@ function attackClip(f: Fighter): ClipName {
   return f.attack === CHARACTERS[f.character].special ? 'special' : (f.attack as Exclude<AttackId, SpecialId>);
 }
 
+/** Canı azalan dövüşçü yorgun durur. Yalnızca görünüştür; gücü ve hızı değişmez. */
+export function isTired(f: Fighter): boolean {
+  return f.health > 0 && f.health < FIGHTER.maxHealth * FIGHTER.tiredShare;
+}
+
 export function clipFor(f: Fighter, hit: HitClip = 'hitHead'): ClipName {
   switch (f.state) {
     case 'hit':
@@ -95,6 +104,8 @@ export function clipFor(f: Fighter, hit: HitClip = 'hitHead'): ClipName {
       return f.vx * f.facing >= 0 ? 'walk' : 'back';
     case 'block':
       return f.stun > 0 ? 'blockHit' : 'block';
+    case 'idle':
+      return isTired(f) ? 'tired' : 'idle';
     default:
       return f.state;
   }
@@ -124,6 +135,15 @@ export function attackClipTime(f: Fighter, info: ClipInfo): number {
 export function jumpClipTime(f: Fighter, info: ClipInfo): number {
   const done = (FIGHTER.jumpVelocity - f.vy) / (2 * FIGHTER.jumpVelocity);
   return Math.max(0, Math.min(1, f.y > 0 ? done : 1)) * info.frames;
+}
+
+/** Elin hareketin bu karesindeki açıklığı. */
+export function openHand(info: ClipInfo, side: 0 | 1, frame: number): number {
+  const track = info.open?.[side];
+  if (!track) return 0;
+  const at = Math.floor(frame);
+  const now = track[at] ?? track[track.length - 1];
+  return now + ((track[at + 1] ?? now) - now) * (frame - at);
 }
 
 /** Döngülü hareketleri başa sarar, diğerlerini son karede tutar. */

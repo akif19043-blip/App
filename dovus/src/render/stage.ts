@@ -114,6 +114,7 @@ export class Stage {
     // Aynı dövüşçü öbür taraftaysa önce oradan kalkar; iki yerde birden duramaz.
     for (const place of [0, 1] as const) if (place === side || this.models[place] === model) this.remove(place);
     const view = new FighterView(this.fight.fighters[side], model);
+    this.enliven(view);
     view.show = this.shown?.side === side ? this.shown.clip : null;
     this.views[side] = view;
     this.models[side] = model;
@@ -194,7 +195,13 @@ export class Stage {
     shadow.mapSize.setScalar(this.quality.shadowSize);
     shadow.map?.dispose();
     shadow.map = null;
+    for (const view of this.views) if (view) this.enliven(view);
     this.resize();
+  }
+
+  private enliven(view: FighterView): void {
+    view.expressions = this.quality.expressions;
+    view.cloth = this.quality.cloth;
   }
 
   /** Dövüşün her sabit adımından sonra çağrılır. */
@@ -212,7 +219,7 @@ export class Stage {
 
   /** `flow` ağır çekimde `seconds`tan azdır; parçacıklar da onunla yavaşlar. `dusk` arka planın kararmasıdır. */
   draw(alpha: number, seconds: number, flow = seconds, shot: Shot | null = null, dusk = 0): void {
-    for (const view of this.views) view?.draw(alpha);
+    for (const view of this.views) view?.draw(alpha, flow);
     this.effects.draw(this.fight, this.views, alpha, flow);
     this.boxes.draw(this.fight);
     this.follow(seconds, this.lively ? shot : null);

@@ -34,9 +34,10 @@ for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovu
 |---|---|
 | `roster.py` | Altı dövüşçü: vücut, yüz, saç, kıyafet, renk |
 | `wardrobe.py` | Kıyafet ve saç parçalarını vücuda giydirme |
-| `motion.py` | Animasyonların pozları ve süreleri |
+| `motion.py` | Animasyonların pozları ve süreleri; her dövüşçünün stili `STYLES` içinde |
+| `hands.py` | Parmakları yumruk yapma ve açma |
 | `makehuman.py` | İnsan verisini okuma |
-| `fighters.py`, `geometry.py`, `texture.py`, `rig.py` | Dövüşçü temeli; ağ, doku ve iskelet araçları |
+| `fighters.py`, `geometry.py`, `texture.py`, `rig.py` | Dövüşçü temeli, yüz ifadeleri (`FACES`), sallanan kemikler; ağ, doku ve iskelet araçları |
 | `build.py` | Hepsini birleştirip GLB yazma |
 | `portraits.py` | Seçim ekranındaki yüz resimleri |
 | `../arena/render.py` | Yıldızlı Çöl ve Yanardağ Eteği sahneleri |

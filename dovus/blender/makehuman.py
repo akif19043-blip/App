@@ -48,14 +48,23 @@ class HumanData:
                     offsets[int(parts[0])] = [float(v) for v in parts[1:]]
         return offsets
 
+    def _offsets(self, targets):
+        x, y, z = sum(self._target(name) * amount for name, amount in targets.items()).T
+        return np.stack([x, -z, y], axis=1)
+
     def shape(self, targets, height):
-        """Hedefleri uygular, boyu `height` metreye getirir ve ayakları yere koyar."""
-        points = self.verts + sum(self._target(name) * amount for name, amount in targets.items())
-        points = np.stack([points[:, 0], -points[:, 2], points[:, 1]], axis=1)
+        """Hedefleri uygular, boyu `height` metreye getirir ve ayakları yere koyar. Ölçeği de döndürür."""
+        x, y, z = self.verts.T
+        points = np.stack([x, -z, y], axis=1) + self._offsets(targets)
         body = points[:BODY_VERTS]
         low, high = body[:, 2].min(), body[:, 2].max()
         points[:, 2] -= low
-        return points * (height / (high - low))
+        scale = height / (high - low)
+        return points * scale, scale
+
+    def expression(self, people, units, scale):
+        """Yüz ifadesi: her köşenin kaç metre kayacağı. `units`: MakeHuman'ın yüz kası hedefleri."""
+        return self._offsets({f"expression/units/{people}/{name}": amount for name, amount in units.items()}) * scale
 
     def joints(self, points):
         """Her kemiğin baş ve uç noktası."""

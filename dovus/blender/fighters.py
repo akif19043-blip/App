@@ -7,15 +7,28 @@ from types import SimpleNamespace
 
 import bmesh
 import numpy as np
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 
-from geometry import Noise, Piece, bump, smoothstep
+from geometry import Noise, Piece, bump, nowhere, smoothstep
+from hands import CURL, OPEN, bend_fingers
 
 SKIN, EYE = 0, 1
 SIDES = (("Left", 1), ("Right", -1))
 
-FINGERS = ("Index", "Middle", "Ring", "Pinky")
+
+def pair(name, amount):
+    return {name.format(side): amount for side in ("left", "right")}
+
+
+# Yüz ifadeleri: MakeHuman'ın yüz kası hedefleri ve payları. Oyunda birbirine karıştırılır.
+FACES = {
+    "blink": pair("eye-{}-closure", 1.0),
+    "pain": {**pair("eye-{}-closure", 0.62), **pair("eyebrows-{}-down", 0.75), **pair("nose-{}-elevation", 0.7),
+             "mouth-open": 0.35, "mouth-upward-retraction": 0.75, "mouth-retraction": 0.35},
+    "fierce": {**pair("eye-{}-slit", 0.35), **pair("eyebrows-{}-down", 1.0), **pair("nose-{}-elevation", 0.6),
+               "mouth-parling": 1.0, "mouth-retraction": 0.6, "mouth-upward-retraction": 0.45},
+    "smile": {**pair("eye-{}-slit", 0.3), **pair("eyebrows-{}-up", 0.2), "mouth-corner-puller": 0.9, "mouth-part-later": 0.35},
+    "gasp": {**pair("eye-{}-slit", 0.3), **pair("eyebrows-{}-inner-up", 0.8), "mouth-open": 0.55},
+}
 
 
 def rgb(hex_color):
@@ -26,33 +39,29 @@ def lerp(a, b, t):
     return a + (b - a) * np.asarray(t)[..., None]
 
 
-def unit(v):
-    return v / np.linalg.norm(v)
-
-
-def rotation(axis, angle):
-    x, y, z = axis
-    k = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
-    return np.eye(3) + np.sin(angle) * k + (1 - np.cos(angle)) * k @ k
-
-
 class Fighter:
     name = ""
     height = 1.8
     targets = {}
+    people = "caucasian"  # Yüz ifadelerinin hangi yüz tipine göre okunacağı.
 
     def __init__(self, human, wardrobe):
         self.human = human
         self.wardrobe = wardrobe
         self.layers = [None, None]  # Deri ve göz ayrı boyanır; kıyafetler 2'den başlar.
-        points = human.shape(self.targets, self.height)
+        points, scale = human.shape(self.targets, self.height)
         joints = human.joints(points)
         self.noise = Noise(sum(map(ord, self.name)))
         weights, names = self._weights(human)
-        self.palms = {}
-        points = self._make_fists(points, joints, weights, names)
+        # Parmaklar yumruk halinde sabitlenir: kemik sayısı yarıdan aza iner. Açık el, yüz ifadeleri
+        # gibi bir biçimdir; oyun yumrukla arasını karıştırır.
+        self.faces = {name: human.expression(self.people, units, scale) for name, units in FACES.items()}
+        fists, self.palms = bend_fingers(points, joints, weights, names, CURL)
+        opened, _ = bend_fingers(points, joints, weights, names, OPEN)
+        side = {"left": points[:, 0] > 0, "right": points[:, 0] <= 0}
+        self.morphs = {**self.faces, **{f"open_{s}": (opened - fists) * here[:, None] for s, here in side.items()}}
+        points = fists
 
-        # Parmaklar yumruk halinde sabitlenir: kemik sayısı yarıdan aza iner.
         self.bones = [n for n in names if not ("Hand" in n and not n.endswith("Hand"))]
         self.weights = np.zeros((len(points), len(self.bones)))
         for i, n in enumerate(names):
@@ -78,42 +87,6 @@ class Fighter:
             for vertex, weight in human.weights.get(name, ()):
                 weights[vertex, i] = weight
         return weights, names
-
-    def _make_fists(self, points, joints, weights, names):
-        out = points.copy()
-        for side, _ in SIDES:
-            def bone(finger, k):
-                return f"mixamorig:{side}Hand{finger}{k}"
-
-            wrist = joints[f"mixamorig:{side}Hand"][0]
-            knuckles = {f: joints[bone(f, 1)][0] for f in FINGERS}
-            palm = unit(np.cross(knuckles["Index"] - wrist, knuckles["Pinky"] - wrist))
-            if palm @ (joints[bone("Thumb", 3)][1] - knuckles["Middle"]) < 0:
-                palm = -palm
-            self.palms[side] = palm
-            across = unit(knuckles["Pinky"] - knuckles["Index"])
-            forward = unit(knuckles["Middle"] - wrist)
-            chains = {f: (78, 100, 62) for f in FINGERS} | {"Thumb": (
-                # Başparmak bükülen parmakların önüne kapanır.
-                forward * 0.75 + palm * 0.70 - across * 0.12,
-                forward * 0.45 + palm * 0.45 + across * 0.70,
-                forward * -0.05 + palm * 0.05 + across * 1.0)}
-            for finger, angles in chains.items():
-                matrix, offset = np.eye(3), np.zeros(3)
-                for k, angle in enumerate(angles, 1):
-                    head, tail, _ = joints[bone(finger, k)]
-                    along = unit(tail - head)
-                    if finger == "Thumb":
-                        now, goal = matrix @ along, unit(angle)
-                        swing = rotation(unit(np.cross(now, goal)), np.arccos(np.clip(now @ goal, -1, 1)))
-                        turn = matrix.T @ swing @ matrix
-                    else:
-                        turn = rotation(unit(np.cross(along, palm)), np.radians(angle))
-                    offset = matrix @ (head - turn @ head) + offset
-                    matrix = matrix @ turn
-                    w = weights[:, names.index(bone(finger, k))][:, None]
-                    out += w * (points @ matrix.T + offset - points)
-        return out
 
     # --- Bölge ölçüleri ---------------------------------------------------
 
@@ -141,6 +114,14 @@ class Fighter:
         return Piece.from_human(self.human, self.points if points is None else points,
                                 self.weights, groups, self.bones, region, keep)
 
+    def sway_bone(self, name, head, tail, parent):
+        """Kuşak ucu, saç, geniş kol gibi sallanan kısmın kemiği. Hareketlerde yeri yoktur; oyun sallar (`sway.ts`)."""
+        bone = f"mixamorig:Sway{name}"
+        self.bones.append(bone)
+        self.weights = np.pad(self.weights, ((0, 0), (0, 1)))
+        self.joints[bone] = (np.asarray(head), np.asarray(tail), f"mixamorig:{parent}")
+        return len(self.bones) - 1
+
     def bone_weights(self, **amounts):
         w = np.zeros(len(self.bones))
         for name, amount in amounts.items():
@@ -149,22 +130,23 @@ class Fighter:
 
     # --- Giydirme ---------------------------------------------------------
 
-    def layer(self, photo, dye=None, normal=None, folds=0.0, rough=0.85, crush=1.0):
+    def layer(self, photo, dye=None, normal=None, folds=0.0, rough=0.85, crush=1.0, shaded=1.0):
         """Yeni bir kumaş katmanı tanımlar, bölge numarasını döndürür.
 
         dye: (fotoğraf parlaklığı ve rengi, konum, UV) -> renk. crush: kırışık gücü.
+        shaded: girinti gölgesinin gücü. Sallanan geniş kumaşta azdır; gölge kumaşla birlikte gezmesin.
         """
-        self.layers.append(SimpleNamespace(photo=photo, dye=dye, normal=normal, folds=folds, rough=rough, crush=crush))
+        self.layers.append(SimpleNamespace(photo=photo, dye=dye, normal=normal, folds=folds, rough=rough, crush=crush, shaded=shaded))
         return len(self.layers) - 1
 
-    def wear(self, kind, name, dye, keep=None, photo="dye", rough=0.85, crush=1.0, loose=0.0):
+    def wear(self, kind, name, dye, keep=None, photo="dye", rough=0.85, crush=1.0, loose=0.0, shaded=1.0):
         """Gardıroptan bir giysiyi bedene oturtur. keep: alınacak parçaların sırası (hepsi: None)."""
         garment = self.wardrobe.item(kind, name)
         groups = garment.components()
         parts = None if keep is None else (lambda q: [i for k in keep for i in groups[k]])
         source = garment.material
         photo = "flat" if photo == "flat" else source.get(photo) or source["diffuse"]
-        region = self.layer(photo, dye, source.get("normal"), rough=rough, crush=crush)
+        region = self.layer(photo, dye, source.get("normal"), rough=rough, crush=crush, shaded=shaded)
         points = garment.fit(self.points)
         weights = garment.skinning(self.weights)
         piece = Piece.from_garment(garment, points, weights, self.bones, region, parts)
@@ -190,48 +172,72 @@ class Fighter:
         piece.points = q
         return piece
 
-    def skin(self, clothes, always=lambda q: np.zeros(len(q), bool)):
-        """Kıyafetin altında kalan ten yüzeyleri hiç üretilmez."""
-        body = Piece.from_human(self.human, self.points, self.weights, ["body"], self.bones, SKIN)
-        surfaces = [c.surface() for c in clothes]
+    def in_sleeve(self, q):
+        """Geniş kol ağzının içinden görünen üst kol; teni üretilsin diye."""
+        seen = np.zeros(len(q), bool)
+        for side, sign in SIDES:
+            a, b = getattr(self.j, side + "Arm"), getattr(self.j, side + "ForeArm")
+            seen |= ((q - a) @ (b - a) / ((b - a) @ (b - a)) > 0.60) & (q[:, 0] * sign > abs(a[0]) + 0.02)
+        return seen
+
+    def skin(self, clothes, always=nowhere, keep=nowhere):
+        """Kıyafetin altında kalan ten yüzeyleri hiç üretilmez. `always`: örtülü sayılır, `keep`: örtülü de olsa üretilir."""
+        body = Piece.from_human(self.human, self.points, self.weights, ["body"], self.bones, SKIN, morphs=self.morphs)
         neck = self.j.Neck[2] + 0.03
-        covered = {}
-        for v in body.bm.verts:
-            if v.co.z > neck:
-                covered[v] = False
-                continue
-            start = v.co - v.normal * 0.016
-            hits = (s.ray_cast(start, v.normal, 0.09) for s in surfaces)
-            covered[v] = any(normal is not None and normal.dot(v.normal) > 0.2 for _, normal, _, _ in hits)
-        points = body.points
-        forced = always(points)
-        for v, f in zip(body.bm.verts, forced):
-            covered[v] = covered[v] or bool(f)
-        # Kenarda iki sıra ten bırakılır; eklem bükülünce boşluk görünmesin.
-        for _ in range(2):
-            open_verts = {v for v, c in covered.items() if not c}
-            for v in open_verts:
-                for e in v.link_edges:
-                    other = e.other_vert(v)
-                    if not forced[other.index]:
-                        covered[other] = False
-        drop = [f for f in body.bm.faces if all(covered[v] for v in f.verts)]
-        bmesh.ops.delete(body.bm, geom=drop, context="FACES")
-        body.bm.verts.index_update()
-        return body
+        return body.drop_covered(clothes, always, lambda q: q[:, 2] > neck, keep)
 
     def eyes(self):
         """Parlak kornea ayrı bir kabuktur; parlaklık pürüzsüzlükten geldiği için atılır."""
         garment = self.wardrobe.item("eyeMesh", "eyes")
         keep = [i for i, f in enumerate(garment.face_uvs) if not (garment.uvs[f][:, 0].min() > 0.86 and garment.uvs[f][:, 1].max() < 0.14)]
         weights = np.tile(self.bone_weights(Head=1), (len(garment.refs), 1))
-        return Piece.from_garment(garment, garment.fit(self.points), weights, self.bones, EYE, lambda q: keep)
+        # Kapak kapanırken göz biraz geri çekilir; kapağın içinden dışarı taşmaz.
+        back = np.tile([0, 0.0035, 0], (len(garment.refs), 1))
+        return Piece.from_garment(garment, garment.fit(self.points), weights, self.bones, EYE, lambda q: keep,
+                                  {"blink": back, "pain": back * 0.7})
 
     def strands(self, kind, name):
         """Saç, kaş, kirpik: başa bağlı, saydam kenarlı yüzeyler."""
         garment = self.wardrobe.item(kind, name)
+        return self.on_head(garment, 0), garment.material
+
+    def on_head(self, garment, region, keep=None):
+        """Başa bağlı parça. Yüz ifadesini yüzle birlikte yapar."""
         weights = np.tile(self.bone_weights(Head=1), (len(garment.refs), 1))
-        return Piece.from_garment(garment, garment.fit(self.points), weights, self.bones, 0), garment.material
+        faces = {name: garment.follow(shift) for name, shift in self.faces.items()}
+        return Piece.from_garment(garment, garment.fit(self.points), weights, self.bones, region, keep, faces)
+
+    def teeth(self):
+        """Ağız açılınca görünen dişler."""
+        garment = self.wardrobe.item("teeth", "teeth_base")
+        gum = rgb("5A2624")
+        dye = lambda photo, p, uv: lerp(gum, photo * [0.86, 0.82, 0.76], smoothstep(0.25, 0.5, photo.mean(1)))
+        return self.on_head(garment, self.layer(garment.material["diffuse"], dye, rough=0.85, shaded=0))
+
+    def swinging_hair(self, piece):
+        """Saçın kafadan uzak kısmı sallanır: kısa saçın tepesi, topuzun tamamı."""
+        middle = np.array([0, self.j.Head[1], self.eye["l"][2]])
+        far = piece.points[np.argmax(np.linalg.norm(piece.points - middle, axis=1) * (piece.points[:, 2] > middle[2]))]
+        sway = self.sway_bone("Hair", middle, far, "Head")
+        head = self.bones.index("mixamorig:Head")
+        scalp = Piece.from_human(self.human, self.points, self.weights, ["body"], self.bones, SKIN).surface()
+        for v in piece.bm.verts:
+            w = float(smoothstep(0.012, 0.055, scalp.find_nearest(v.co)[3])) * 0.9
+            v[piece.deform][head], v[piece.deform][sway] = 1 - w, w
+        return piece
+
+    def swinging_hem(self, piece, waist, drop):
+        """Ceketin ve eteğin ucu, bacakları izlerken biraz da geriden gelir."""
+        layer = piece.deform
+        for side, sign in SIDES:
+            hip = getattr(self.j, side + "UpLeg")
+            sway = self.sway_bone(f"Hem{side}", hip, hip - [0, 0, drop + 0.08], side + "UpLeg")
+            leg = self.bones.index(f"mixamorig:{side}UpLeg")
+            for v in piece.bm.verts:
+                share = v[layer].get(leg, 0)
+                if share > 0 and v.co.z < waist and abs(v.co.x) < 0.30:
+                    loose = share * 0.75 * float(smoothstep(waist - drop * 0.3, waist - drop, v.co.z))
+                    v[layer][leg], v[layer][sway] = share - loose, loose
 
     def follow_legs(self, piece, waist, drop):
         """Etek ucu bacakları yarı yarıya izler, beli kalçadan kopmaz."""
@@ -247,6 +253,51 @@ class Fighter:
             v[layer][hips] = 1 - t
             v[layer][legs[0]] = t * (1 - right)
             v[layer][legs[1]] = t * right
+        self.swinging_hem(piece, waist, drop)
+
+    def wide_sleeves(self, piece, length, width):
+        """Kimono kolu: koltuk altında gövdeye, gerisinde üst kola bağlıdır; sarkan kısmı sallanır.
+
+        Dirseğe bağlanmaz: dirsek bükülünce bol kumaş dişli dişli açılır.
+
+        length: omuzdan dirseğe olan boyun katı. width: kumaşın ne kadar sarkacağı (1: olduğu gibi).
+        """
+        layer = piece.deform
+        for side, sign in SIDES:
+            shoulder, elbow = getattr(self.j, side + "Arm"), getattr(self.j, side + "ForeArm")
+            size = np.linalg.norm(elbow - shoulder)
+            way = (elbow - shoulder) / size
+            down = np.cross(way, [0, sign, 0])  # Dinlenirken kumaşın sarktığı yön: koldan gövdeye ve aşağı.
+            down *= -np.sign(down[2]) / np.linalg.norm(down)
+            sway = self.sway_bone(f"Sleeve{side}", elbow, elbow + down * 0.2, side + "Arm")
+            torso = abs(shoulder[0]) * 0.86
+            bone = lambda name, side=side: self.bones.index(f"mixamorig:{side}{name}")
+            piece.cut(shoulder + way * size * length, way, lambda c, s=sign: c.x * s > torso + 0.02 and c.z > self.waist - 0.14)
+            ends = piece.distances([v for v in piece.bm.verts if v.is_boundary and abs((np.array(v.co) - shoulder) @ way - size * length) < 1e-3])
+            places = []
+            for v in piece.bm.verts:
+                p = np.array(v.co)
+                along = (p - shoulder) @ way
+                off = p - shoulder - way * along
+                out = p[0] * sign - torso
+                if out <= 0 or p[2] < self.waist - 0.14:
+                    continue
+                arm = float(smoothstep(0, 1, out / (out + max(np.linalg.norm(off) - 0.04, 0.012))))
+                # Sarkan kumaş gövdeye yakındır ama kolundur; kol ağzına kumaş üstünden uzaklığı bunu gösterir.
+                arm = max(arm, 1 - float(smoothstep(0.05, 0.13, ends.get(v, 1))))
+                droop = max(off @ down, 0) * width
+                hang = arm * 0.85 * float(smoothstep(0.03, 0.12, droop))
+                high = float(smoothstep(shoulder[2] - 0.22, shoulder[2] - 0.04, p[2]))
+                fresh = {bone("Arm"): arm - hang, sway: hang, bone("Shoulder"): (1 - arm) * high,
+                         self.bones.index("mixamorig:Spine2"): (1 - arm) * (1 - high)}
+                mix, old = float(smoothstep(0, 0.03, out)), dict(v[layer])
+                v[layer].clear()
+                for index in {*old, *fresh}:
+                    v[layer][index] = old.get(index, 0) * (1 - mix) + fresh.get(index, 0) * mix
+                places.append((v, p + down * (droop - max(off @ down, 0)) * arm))
+            for v, p in places:
+                v.co = p
+        return piece
 
     def cut_sleeves(self, piece, amount, fitted=False):
         """Kolu omuzdan dirseğe `amount` oranında bırakır. `fitted`: kola yapışan, dar kol."""
@@ -288,7 +339,7 @@ class Fighter:
         weights = self.bone_weights(Hips=0.6, Spine=0.4)
         p.add_strip(rings, weights)
 
-        # Düğüm ve sarkan uçlar, önde hafif yanda.
+        # Düğüm önde, hafif yandadır.
         a = -np.pi / 2 + knot_side
         k = int(round(a % (2 * np.pi) / (2 * np.pi) * around)) % around
         out = np.array([np.cos(a), np.sin(a), 0])
@@ -298,19 +349,39 @@ class Fighter:
         blob = [base + out * (0.004 + 0.022 * np.sin(v)) + (np.outer(np.cos(turn), side) * 0.034
                 + np.outer(np.sin(turn), [0, 0, 1]) * tall * 0.5) * np.cos(v) for v in np.linspace(0, 1.45, 4)]
         p.add_strip(blob, self.bone_weights(Hips=1))
-        leg = "Left" if knot_side > 0 else "Right"
-        for shift, length, lean in ((-0.018, 0.30, -0.10), (0.022, 0.24, 0.16)):
-            strip = []
-            for t in np.linspace(0, 1, 6):
-                middle = base + side * (shift + lean * t * length) - np.array([0, 0, length * t]) + out * (
-                    0.012 + 0.03 * np.sin(t * 2.4))
-                w, d = 0.027 + 0.008 * t, 0.004
-                strip.append([middle - side * w + out * d, middle + side * w + out * d,
-                              middle + side * w - out * d, middle - side * w - out * d])
-            grade = [np.tile(self.bone_weights(Hips=1 - 0.5 * t, **{leg + "UpLeg": 0.5 * t}), (4, 1))
-                     for t in np.linspace(0, 1, 6)]
-            p.add_strip(strip, np.array(grade))
+        self.tails(p, base, out, ((-0.018, 0.30, -0.10), (0.022, 0.24, 0.16)))
         return p
+
+    def pocket_rag(self, garment, angle, z, dye):
+        """Arka cepten sarkan bez. angle: önden arkaya, dövüşçünün sağından dolanan açı (derece)."""
+        out = np.array([-np.sin(np.radians(angle)), -np.cos(np.radians(angle)), 0])
+        inside = np.array([0, self.j.Hips[1], z])
+        spot, *_ = garment.surface().ray_cast(inside + out * 0.4, -out)
+        piece = Piece(self.bones, self.layer(photo="flat", dye=dye, folds=0.002))
+        self.tails(piece, np.array(spot) - out * 0.008, out, ((-0.012, 0.30, -0.06), (0.020, 0.23, 0.10)))
+        return piece
+
+    def tails(self, piece, base, out, shapes, width=0.027):
+        """Belden sarkan, sallanan kumaş uçları. shapes: her uç için (yana kayma, boy, eğim)."""
+        side = np.array([-out[1], out[0], 0])
+        for number, (shift, length, lean) in enumerate(shapes, 1):
+            def middle(t):
+                return (base + side * (shift + lean * t * length) - np.array([0, 0, length * t])
+                        + out * (0.012 + 0.03 * np.sin(t * 2.4)))
+
+            upper = self.sway_bone(f"Tail{number}Up", middle(0), middle(0.5), "Hips")
+            lower = self.sway_bone(f"Tail{number}Low", middle(0.5), middle(1), f"SwayTail{number}Up")
+            hips = self.bones.index("mixamorig:Hips")
+            strip, grade = [], []
+            for t in np.linspace(0, 1, 7):
+                w, d = width * (1 + 0.3 * t), 0.004
+                strip.append([middle(t) - side * w + out * d, middle(t) + side * w + out * d,
+                              middle(t) + side * w - out * d, middle(t) - side * w - out * d])
+                row = np.zeros(len(self.bones))
+                loose, late = smoothstep(0, 0.3, t), smoothstep(0.3, 0.7, t)
+                row[[hips, upper, lower]] = 1 - loose, loose * (1 - late), loose * late
+                grade.append(np.tile(row, (4, 1)))
+            piece.add_strip(strip, np.array(grade))
 
     def hairline(self, p):
         """Saç bölgesinin içinde artı değer (metre)."""
@@ -332,8 +403,8 @@ class Fighter:
     wrap_range = None  # Ön kolda bandajın başı ve sonu; yoksa bandaj yok.
     ankle_wraps = False
 
-    def paint_skin(self, p, n, photo):
-        """Gerçek deri fotoğrafı; sakal ve bandaj üstüne eklenir."""
+    def paint_skin(self, p, opened, photo):
+        """Gerçek deri fotoğrafı; sakal ve bandaj üstüne eklenir. `opened`: el açıkken aynı noktaların yeri."""
         color = photo * np.array(self.skin_tint)
         light = photo.mean(1)
         # Gözenek ve kıl gibi ince ayrıntılar yüksekliğe de geçer.
@@ -356,7 +427,7 @@ class Fighter:
             color = lerp(color, shade, np.clip(amount * grain, 0, 1) * self.beard)
             height = height + 0.0007 * amount * strand
             rough = rough + 0.25 * amount
-        return self._paint_wraps(p, color, rough, height)
+        return self._paint_wraps(opened, color, rough, height)
 
     @property
     def beard_color(self):

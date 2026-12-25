@@ -42,6 +42,10 @@ class Garment:
         x, y, z = (self.offsets * size).T
         return (points[self.refs] * self.blend[..., None]).sum(1) + np.stack([x, -z, y], axis=1)
 
+    def follow(self, shift):
+        """Vücut köşeleri `shift` kadar kayınca giysinin köşelerinin kayması."""
+        return (shift[self.refs] * self.blend[..., None]).sum(1)
+
     def components(self):
         """Birbirine değmeyen parçaların yüz listeleri, büyükten küçüğe."""
         parent = list(range(len(self.refs)))

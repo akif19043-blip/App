@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ClipName } from './clips';
+import { Sway } from './sway';
 
 const FPS = 60;
 
@@ -23,7 +24,7 @@ export class SkeletonPose {
     const byTrack = new Map<string, Joint>();
     for (const [name, clip] of clips) {
       for (const track of clip.tracks) {
-        if (track.name.endsWith('.scale')) continue;
+        if (track.name.endsWith('.scale') || Sway.owns(track.name)) continue;
         let joint = byTrack.get(track.name);
         if (!joint) {
           const dot = track.name.lastIndexOf('.');

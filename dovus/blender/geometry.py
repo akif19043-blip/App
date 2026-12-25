@@ -1,4 +1,6 @@
 """Vücuttan parça kesme, kıyafet şişirme ve saç yapma yardımcıları."""
+import heapq
+
 import bmesh
 import bpy
 import numpy as np
@@ -13,6 +15,10 @@ def smoothstep(a, b, x):
 
 def bump(x, center, width):
     return np.exp(-(((np.asarray(x, dtype=float) - center) / width) ** 2))
+
+
+def nowhere(q):
+    return np.zeros(len(q), bool)
 
 
 class Noise:
@@ -47,6 +53,9 @@ class Noise:
         return out
 
 
+MORPH = "morph_"  # Yüz ve el biçimleri, ağ sadeleşirken bu adla köşelerde taşınır.
+
+
 class Piece:
     """Tek bir parça (ten, pantolon, kuşak...). Ağırlık ve UV'yi korur."""
 
@@ -59,8 +68,10 @@ class Piece:
         self.deform = self.bm.verts.layers.deform.verify()
 
     @classmethod
-    def from_human(cls, human, points, weights, groups, bones, region, keep=None):
+    def from_human(cls, human, points, weights, groups, bones, region, keep=None, morphs={}):
+        """morphs: biçim adı -> her köşenin kayması (metre)."""
         piece = cls(bones, region)
+        layers = piece.morph_layers(morphs)
         bm, made = piece.bm, {}
         faces = [f for g in groups for f in human.groups[g]]
         if keep is not None:
@@ -71,6 +82,8 @@ class Piece:
                     made[v] = bm.verts.new(points[v])
                     for bone in np.nonzero(weights[v])[0]:
                         made[v][piece.deform][int(bone)] = float(weights[v, bone])
+                    for layer, shift in layers:
+                        made[v][layer] = shift[v]
             f = bm.faces.new([made[v] for v in face])
             f.smooth = True
             for loop, t in zip(f.loops, uvs):
@@ -80,9 +93,10 @@ class Piece:
         return piece
 
     @classmethod
-    def from_garment(cls, garment, points, weights, bones, region, parts=None):
+    def from_garment(cls, garment, points, weights, bones, region, parts=None, morphs={}):
         """parts: köşe konumlarını alıp kalacak yüzlerin sırasını döndürür."""
         piece = cls(bones, region)
+        layers = piece.morph_layers(morphs)
         bm, made = piece.bm, {}
         for i in (range(len(garment.faces)) if parts is None else parts(points)):
             face, uvs = garment.faces[i], garment.face_uvs[i]
@@ -91,6 +105,8 @@ class Piece:
                     made[v] = bm.verts.new(points[v])
                     for bone in np.nonzero(weights[v] > 1e-3)[0]:
                         made[v][piece.deform][int(bone)] = float(weights[v, bone])
+                    for layer, shift in layers:
+                        made[v][layer] = shift[v]
             corners = list(dict.fromkeys(made[v] for v in face))
             if len(corners) < 3 or bm.faces.get(corners):
                 continue
@@ -101,6 +117,9 @@ class Piece:
                 loop[piece.source_uv].uv = garment.uvs[t]
         bm.normal_update()
         return piece
+
+    def morph_layers(self, morphs):
+        return [(self.bm.verts.layers.float_vector.new(MORPH + name), shift) for name, shift in morphs.items()]
 
     @property
     def points(self):
@@ -160,6 +179,51 @@ class Piece:
                 v.co = near - normal * gap
         self.bm.normal_update()
         return self
+
+    def drop_covered(self, outers, always=nowhere, bare=nowhere, keep=nowhere, sink=0.007):
+        """Üstüne giyilenlerin altında kalan yüzeyi siler; hareket ederken dışarı taşmaz.
+
+        always: örtülü sayılır, bare: açık sayılır, keep: örtülü de olsa silinmez.
+        Silinmeyen örtülü yüzey `sink` metre içeri çekilir.
+        """
+        surfaces = [o.surface() for o in outers]
+        points = self.points
+        forced = always(points)
+        hidden, covered = {}, {}
+        for v, f, b, k in zip(self.bm.verts, forced, bare(points), keep(points)):
+            hits = (s.ray_cast(v.co - v.normal * 0.016, v.normal, 0.09) for s in surfaces)
+            hidden[v] = not b and bool(f or any(normal is not None and normal.dot(v.normal) > 0.2 for _, normal, _, _ in hits))
+            covered[v] = hidden[v] and not k
+        # Kenarda iki sıra bırakılır; eklem bükülünce boşluk görünmesin.
+        for _ in range(2):
+            for v in {v for v, c in covered.items() if not c}:
+                for e in v.link_edges:
+                    other = e.other_vert(v)
+                    if not forced[other.index]:
+                        covered[other] = False
+        for v, normal in [(v, v.normal.copy()) for v, h in hidden.items() if h]:
+            v.co -= normal * sink
+        bmesh.ops.delete(self.bm, geom=[f for f in self.bm.faces if all(covered[v] for v in f.verts)], context="FACES")
+        self.bm.normal_update()
+        self.bm.verts.index_update()
+        return self
+
+    def distances(self, starts):
+        """Her köşenin `starts` köşelerine yüzey üstünden uzaklığı."""
+        self.bm.verts.index_update()
+        found = {v: 0.0 for v in starts}
+        queue = [(0.0, v.index, v) for v in starts]
+        heapq.heapify(queue)
+        while queue:
+            far, _, v = heapq.heappop(queue)
+            if far > found[v]:
+                continue
+            for e in v.link_edges:
+                other, there = e.other_vert(v), far + e.calc_length()
+                if there < found.get(other, np.inf):
+                    found[other] = there
+                    heapq.heappush(queue, (there, other.index, other))
+        return found
 
     def rim(self, depth=0.012):
         """Açık kenarları içe kıvırır; kumaş kâğıt gibi ince görünmesin."""

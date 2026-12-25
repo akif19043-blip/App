@@ -32,7 +32,7 @@ def bake(fighter, rig):
     bpy.context.scene.render.fps = FPS
     solver = Solver(fighter)
     rest = {b.name: b.matrix_local.to_3x3() for b in rig.data.bones}
-    order = [b.name for b in rig.data.bones]
+    order = [b.name for b in rig.data.bones if ":Sway" not in b.name]
     order.sort(key=lambda n: len(rig.data.bones[n].parent_recursive))
     for bone in rig.pose.bones:
         bone.rotation_mode = "QUATERNION"
@@ -44,6 +44,9 @@ def bake(fighter, rig):
         solver.missed = 0
         frames = sample(keys)
         last = {}
+        hands = np.round([p["open"] for p in frames], 2)
+        if hands.any():
+            meta["open"] = hands.T.tolist()
         for frame, p in enumerate(frames):
             turns, places = solver.solve(p)
             world = {n: Matrix(turns[n.split(":")[1]].tolist()) @ rest[n] for n in order}
@@ -83,8 +86,9 @@ def export(fighter, folder, info):
         filepath=path, export_format="GLB", export_animation_mode="NLA_TRACKS",
         export_force_sampling=True, export_optimize_animation_size=True, export_image_format="WEBP",
         export_image_quality=86, export_yup=True, export_skins=True, export_def_bones=False,
-        export_tangents=False, export_influence_nb=4)
+        export_tangents=False, export_influence_nb=4, export_morph_animation=False)
     with open(os.path.join(folder, f"{fighter.name}.json"), "w") as f:
-        json.dump(info, f, indent=2)
+        # Kısa kalsın diye her hareket bir satır.
+        f.write("{\n" + ",\n".join(f'  "{clip}": {json.dumps(about)}' for clip, about in info.items()) + "\n}")
         f.write("\n")
     print(fighter.name, f"{os.path.getsize(path) / 1e6:.2f} MB")

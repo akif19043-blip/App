@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import type { Fighter } from '../game/fighter';
-import { BLEND_FRAMES, ClipPlayer, hitClip, wrapClipTime, type ClipName } from './clips';
+import { BLEND_FRAMES, clipFor, ClipPlayer, hitClip, openHand, wrapClipTime, type ClipName } from './clips';
 import { ContactShadow } from './contactShadow';
+import { EXPRESSIONS, Face, lookFor } from './face';
 import type { FighterModel } from './models';
+import { Morphs } from './morphs';
 import { SkeletonPose } from './skeletonPose';
+import { Sway } from './sway';
 
 const HIT_FLASH = new THREE.Color(0xffd9c0);
 const FROST = new THREE.Color(0x4aa8e8);
@@ -33,6 +36,14 @@ export class FighterView {
   private readonly materials: THREE.MeshStandardMaterial[] = [];
   private readonly player: ClipPlayer;
   private readonly pose: SkeletonPose;
+  private readonly morphs: Morphs;
+  private readonly face = new Face();
+  private readonly sway: Sway;
+  /** Sol ve sağ elin açıklığı: son çizimde ve başlamış geçişten önce. */
+  private readonly hands: [number, number] = [0, 0];
+  private handsFrom: [number, number] = [0, 0];
+  private expressive = true;
+  private swaying = true;
 
   private readonly previousPosition = new THREE.Vector2();
   private readonly position = new THREE.Vector2();
@@ -79,6 +90,8 @@ export class FighterView {
 
     this.player = new ClipPlayer(model.table);
     this.pose = new SkeletonPose(model.scene, model.clips);
+    this.morphs = new Morphs(model.scene);
+    this.sway = new Sway(model.scene);
     this.turn = this.previousTurn = fighter.facing === 1 ? 0 : 1;
     this.lastHealth = fighter.health;
     this.position.set(fighter.x, fighter.y);
@@ -95,12 +108,26 @@ export class FighterView {
     this.chill = 1;
   }
 
+  /** Yüz ifadeleri ve açılan eller. Yavaş telefonda kapanır. */
+  set expressions(on: boolean) {
+    this.expressive = on;
+    if (!on) this.morphs.reset();
+  }
+
+  /** Sallanan kuşak, saç ve kol uçları. Yavaş telefonda kapanır. */
+  set cloth(on: boolean) {
+    this.swaying = on;
+    if (!on) this.sway.reset();
+  }
+
   /** Dövüşün her sabit adımından sonra çağrılır. `frozen`: bu adımda kimse kımıldamadı. */
   step(f: Fighter, frozen: boolean): void {
     this.previousPosition.copy(this.position);
     this.position.set(f.x, f.y);
     this.previousTurn = this.turn;
     this.flash = Math.max(0, this.flash - 0.12);
+    // Vuruş anında dövüş donsa da yüz tepki verir.
+    this.face.step(lookFor(f, this.show ?? clipFor(f, this.player.hit)));
     if (frozen) {
       const struck = f.stun > 0 || f.state === 'knockdown';
       this.shiver = struck ? (this.shiver > 0 ? -SHIVER : SHIVER) : 0;
@@ -112,7 +139,10 @@ export class FighterView {
     const goal = f.facing === 1 ? 0 : 1;
     this.turn += THREE.MathUtils.clamp(goal - this.turn, -TURN_SPEED, TURN_SPEED);
 
-    if (this.player.step(f, this.show)) this.pose.remember();
+    if (this.player.step(f, this.show)) {
+      this.pose.remember();
+      this.handsFrom = [...this.hands];
+    }
 
     if (f.health < this.lastHealth) {
       this.flash = 1;
@@ -121,8 +151,8 @@ export class FighterView {
     this.lastHealth = f.health;
   }
 
-  /** Her çizimde çağrılır; son iki adımın arasını yumuşatır. */
-  draw(alpha: number): void {
+  /** Her çizimde çağrılır; son iki adımın arasını yumuşatır. `flow`: oyunda geçen süre (saniye). */
+  draw(alpha: number, flow: number): void {
     const { x, y } = this.drawn.lerpVectors(this.previousPosition, this.position, alpha);
     this.root.position.set(x + this.shiver, y, 0);
 
@@ -133,9 +163,20 @@ export class FighterView {
     this.body.scale.z = turn < 0.5 ? 1 : -1;
 
     const { clip, previousTime, time, age } = this.player;
-    const frame = wrapClipTime(THREE.MathUtils.lerp(previousTime, time, alpha), this.model.table[clip]);
+    const info = this.model.table[clip];
+    const frame = wrapClipTime(THREE.MathUtils.lerp(previousTime, time, alpha), info);
     const blend = THREE.MathUtils.smoothstep(age + alpha, 0, BLEND_FRAMES[clip]);
     this.pose.apply(clip, frame, blend);
+    for (const side of [0, 1] as const) this.hands[side] = THREE.MathUtils.lerp(this.handsFrom[side], openHand(info, side, frame), blend);
+    if (this.expressive) {
+      this.morphs.set('open_left', this.hands[0]);
+      this.morphs.set('open_right', this.hands[1]);
+      for (const name of EXPRESSIONS) this.morphs.set(name, this.face.weights[name]);
+    }
+    if (this.swaying) {
+      this.root.updateMatrixWorld(true);
+      this.sway.draw(flow);
+    }
     this.hand.getWorldPosition(this.fist);
     this.toe.getWorldPosition(this.foot);
 
