@@ -265,29 +265,32 @@ export const THROW = {
   apart: { push: 0.55, stun: 14 },
 };
 
-export type ThrowKind = 'shoulder';
+export type ThrowKind = 'shoulder' | 'pinwheel' | 'breaker' | 'boulder' | 'flash' | 'glide';
 
 export interface ThrowConfig {
   kind: ThrowKind;
   /** Rakibin ayağı bu karede yerden kesilir. */
   lift: number;
-  /** Atanın öbür yana döndüğü kare. Dönmediği atışta yazılmaz. */
+  /** Atanın öbür yana döndüğü kare, rakip yere çarpmadan önce. Önüne attığında yazılmaz. */
   turn?: number;
   /** Rakibin düştüğü yer, atanın önünden (metre). Eksi değer arkasıdır. */
   to: number;
 }
 
-/** Kor: arkasını dönüp rakibi omzunun üstünden yere atar. Kareler `blender/motion.py` içindeki THROWS ile aynıdır. */
-const SHOULDER: ThrowConfig = { kind: 'shoulder', lift: 16, turn: 16, to: -1.5 };
-
-// Öbür beşinin kendi atışı daha yapılmadı; şimdilik Kor'unkini yaparlar.
+/** Kareler `blender/motion.py` içindeki THROWS ile aynıdır. Rakip hepsinde aynı uzaklığa düşer. */
 export const THROWS: Record<CharacterId, ThrowConfig> = {
-  kor: SHOULDER,
-  poyraz: SHOULDER,
-  derya: SHOULDER,
-  toprak: SHOULDER,
-  simsek: SHOULDER,
-  ayaz: SHOULDER,
+  // Omuzdan Aşırma: arkasını dönüp rakibi omzunun üstünden yere atar.
+  kor: { kind: 'shoulder', lift: 16, turn: 16, to: -1.5 },
+  // Rüzgâr Gülü: bileğinden tutup yanından geçirir, rakip havada pervane gibi döner.
+  poyraz: { kind: 'pinwheel', lift: 16, turn: 18, to: -1.5 },
+  // Aşan Dalga: geriye yatar, ayağıyla rakibi üstünden arkasına aşırır.
+  derya: { kind: 'breaker', lift: 16, turn: 28, to: -1.5 },
+  // Kaya: başının üstüne kaldırır, önüne çarpar.
+  toprak: { kind: 'boulder', lift: 16, to: 1.5 },
+  // Çakan Çelme: yere çöküp döner, rakibin ayaklarını yerden keser.
+  simsek: { kind: 'flash', lift: 16, to: 1.5 },
+  // Tek El: bir eli arkasında, tek eli ve bacağıyla devirir.
+  ayaz: { kind: 'glide', lift: 16, to: 1.5 },
 };
 
 /** Atılma: aynı yöne iki kez hızlı basınca. */

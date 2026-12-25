@@ -28,6 +28,11 @@ const LOOKS: Partial<Record<ClipName, Look>> = {
   grab: FIERCE,
   throw: FIERCE,
   shoulder: { gasp: 1 },
+  pinwheel: { gasp: 1 },
+  breaker: { gasp: 1 },
+  boulder: { gasp: 1 },
+  flash: { gasp: 1 },
+  glide: { gasp: 1 },
   // Özel harekette bağırır.
   special: { fierce: 0.8, gasp: 0.7 },
   entrance: { fierce: 0.5 },

@@ -32,10 +32,11 @@ describe.each(models)('%s modeli', (model) => {
 
   it('fırlatmanın kareleri ayarlardakiyle aynıdır; atan ile tutulan birlikte biter', () => {
     const clips = table(model);
-    const { kind, lift, turn } = THROWS[model];
+    const { lift, turn } = THROWS[model];
     expect(clips.throw).toMatchObject({ frames: THROW.end, moments: { lift, land: THROW.land } });
     expect(clips.throw.mirror).toBe(turn);
-    expect(clips[kind].frames).toBe(THROW.land);
+    // Herkes herkese atılabilir: her dövüşçüde altı atışın da karşılığı vardır.
+    for (const { kind } of Object.values(THROWS)) expect(clips[kind].frames, kind).toBe(THROW.land);
   });
 
   it('bitirişlerde kaybedenin hareketi, durumu bitmeden tükenmez', () => {

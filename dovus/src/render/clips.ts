@@ -99,6 +99,11 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
   grab: 2,
   throw: 3,
   shoulder: 3,
+  pinwheel: 3,
+  breaker: 3,
+  boulder: 3,
+  flash: 3,
+  glide: 3,
   special: 4,
   hitHead: 2,
   hitBody: 2,
@@ -264,6 +269,11 @@ export class ClipPlayer {
       // Atan ile tutulan aynı kareyi oynar.
       case 'throw':
       case 'shoulder':
+      case 'pinwheel':
+      case 'breaker':
+      case 'boulder':
+      case 'flash':
+      case 'glide':
         return f.stateFrame;
       case 'dash':
         return (f.stateFrame / DASH.forward.frames) * info.frames;

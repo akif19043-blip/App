@@ -161,6 +161,14 @@ describe.each(CHARACTER_IDS)('%s fırlatırken', (id) => {
     expect(me.facing).toBe(rival.x > me.x ? 1 : -1);
     expect(config.lift).toBeGreaterThanOrEqual(THROW.escape);
   });
+
+  it('kendi atışını yapar; rakibin düştüğü uzaklık herkeste aynıdır', () => {
+    expect(CHARACTER_IDS.filter((other) => THROWS[other].kind === config.kind)).toEqual([id]);
+    expect(Math.abs(config.to)).toBe(Math.abs(THROWS.kor.to));
+    // Arkasına atan döner, önüne atan dönmez; dönüş rakip yere çarpmadan biter.
+    expect(config.turn !== undefined).toBe(config.to < 0);
+    expect(config.turn ?? 0).toBeLessThan(THROW.land);
+  });
 });
 
 describe('fırlatarak kazanma', () => {

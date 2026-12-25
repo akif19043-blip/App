@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-11 bitti. Aşama 12'nin ilk yarısı yapıldı: tutma, fırlatma ve atılma. Kor'un fırlatması kullanıcının onayını bekliyor; onaydan sonra öbür 5'i yapılacak.
+**Şu anki durum:** Aşama 1-11 bitti. Aşama 12 yapıldı: tutma, atılma ve 6 dövüşçünün kendi fırlatması. Kullanıcının telefonda denemesi bekleniyor. Yeni aşama kararlaştırılmadı.
 
 ## Oyun
 
@@ -25,7 +25,7 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 9 | Canlı dövüşçüler ve joystick | Dövüşçüler canlı duruyor, her biri kendi stiliyle dövüşüyor | Bitti |
 | 10 | Gerçekçi görünüş: cilt, kumaş, özel hareketin ışığı, düşüşte toz ve kar, ek kıyafet renkleri | Dövüşçüler daha gerçek görünüyor | Bitti |
 | 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | Bitti |
-| 12 | Tutma, fırlatma ve atılma | Blokta bekleyen rakip fırlatılabiliyor; kombo tuşlarına ezbere basmak ortada yetmiyor | Kor'un fırlatması onay bekliyor |
+| 12 | Tutma, fırlatma ve atılma | Blokta bekleyen rakip fırlatılabiliyor; kombo tuşlarına ezbere basmak ortada yetmiyor | Yapıldı, denenecek |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -306,18 +306,29 @@ Telefon yetişemezse görüntü kendiliğinden sadeleşir. Telefondaki FPS'e kul
 
 - [x] Fırlatma, yeni Tut düğmesi ve klavye tuşları
 - [x] İleri ve geri atılma; oklarla, joystick'le ve klavyeyle
-- [x] Kor'un fırlatması: Omuzdan Aşırma
+- [x] Kor'un fırlatması; kullanıcı beğendi
+- [x] Öbür 5 dövüşçünün kendi fırlatması
 - [x] Bilgisayar rakip fırlatıyor, atılıyor ve fırlatılmaktan kurtulmaya çalışıyor; kolayda çok az
 - [x] Denge: kombo tuşlarına hiç durmadan basan oyuncu ortada maçların en çok yarısını kazanıyor (testi var)
 - [x] Testler, yeni APK
-- [ ] Kullanıcı Kor'un fırlatmasını denedi ve beğendi
-- [ ] Öbür 5 dövüşçünün kendi fırlatması (o zamana kadar hepsi Kor'unkini kullanıyor)
+- [ ] Kullanıcı 6 fırlatmayı telefonda denedi ve beğendi
 
 | Hareket | Nasıl yapılır | Ne olur? |
 |---|---|---|
 | Fırlatma | Yakındayken Tut | 12 hasar; blok durdurmaz. Boşa giderse kısa süre açıkta kalınır |
 | Kurtulma | Tutulunca çeyrek saniye içinde Tut | İkisi de geri itilir, hasar olmaz |
 | Atılma | Aynı yöne iki kez hızlı basmak | İleri 1,25 metre, geri 1,1 metre. Sırasında vurulabilir |
+
+Süre, hasar ve rakibin düştüğü uzaklık altısında da aynıdır; yalnızca görünüş ve yön değişir:
+
+| Dövüşçü | Fırlatma | Ne olur? | Rakip nereye düşer? |
+|---|---|---|---|
+| Kor | Omuzdan Aşırma | Sırtını döner, rakibi omzunun üstünden yere vurur. | Arkasına |
+| Poyraz | Rüzgâr Gülü | Bileğinden tutup yol verir; rakip havada pervane gibi döner. | Arkasına |
+| Derya | Aşan Dalga | Geriye yatar, ayağıyla rakibi üstünden aşırır. | Arkasına |
+| Toprak | Kaya | Rakibi başının üstüne kaldırır, bir an tutar, yere çarpar. | Önüne |
+| Şimşek | Çakan Çelme | Yere çöküp döner, ayaklarını yerden keser; rakip havada geriye takla atar. | Önüne |
+| Ayaz | Tek El | Bir eli arkasında, tek eliyle ve bir bacağıyla devirir. | Önüne |
 
 **Fırlatmayı ne durdurur?** Zıplamak, geri atılmak veya daha önce başlamış bir vuruş. Vurulan, düşen veya
 kalkan rakip tutulamaz. Fırlatarak da K.O. yapılır: rakip kalkar, sallanır ve bitiriş yapılabilir.
@@ -338,7 +349,7 @@ Orta zorlukta kazanma oranı. "Önce" sütunu oyuncu başına 60, "Sonra" sütun
 Kolay ve zor için alışma ayarı değişmedi; aynı oyuncularla ölçülen en büyük fark 11 puan. Bilinen eksik: kombo tuşlarına
 hiç durmadan basan oyuncu **zorda** hâlâ çok kazanıyor (%45 - %95). Değiştirmek kullanıcının kararıdır.
 
-Denge: bilgisayar kendisiyle oynatıldı (1200 maç); her dövüşçü maçlarının %48 ile %52 arasını kazanıyor.
+Denge: 6 fırlatma da yapıldıktan sonra bilgisayar kendisiyle oynatıldı (3000 maç); her dövüşçü maçlarının %47 ile %55 arasını kazanıyor.
 
 Eski vuruşların hasarı ve süresi, bitirişler ve dövüş yerleri değişmedi. Yeni ağır efekt eklenmedi.
 
