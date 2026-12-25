@@ -1,5 +1,5 @@
 import { ARENA, ATTACKS, BODY, FIGHTER, FIRST_PAIR, IMPACT, type AttackId, type Pair } from './config';
-import { contact, hitbox, hurtbox, overlaps, type Box } from './boxes';
+import { bodybox, contact, hitbox, hurtbox, overlaps, type Box } from './boxes';
 import { createFighter, listen, stepFighter, takeHit, type Fighter } from './fighter';
 import { NO_INPUT, type InputFrame } from './input';
 
@@ -20,6 +20,8 @@ export type FightEvent =
       direction: 1 | -1;
       x: number;
       y: number;
+      /** Gövdenin neresine değdi? 0 ayak, 1 baş. */
+      height: number;
     }
   | { type: 'jump' | 'land' | 'fall'; fighter: 0 | 1 };
 
@@ -68,8 +70,8 @@ export function endFight(fight: Fight): void {
 
 /** İç içe geçen karakterleri ayırır. Duvardaki karakterin payını diğeri üstlenir. */
 function separate(a: Fighter, b: Fighter): void {
-  const boxA = hurtbox(a);
-  const boxB = hurtbox(b);
+  const boxA = bodybox(a);
+  const boxB = bodybox(b);
   if (!boxA || !boxB || !overlaps(boxA, boxB)) return;
 
   const aIsLeft = a.x < b.x || (a.x === b.x && a.facing === 1);
@@ -117,7 +119,13 @@ interface Strike {
   target: 0 | 1;
   attack: AttackId;
   direction: 1 | -1;
-  point: { x: number; y: number };
+  point: { x: number; y: number; height: number };
+}
+
+/** Vuruşun değdiği nokta ve gövdedeki yüksekliği. */
+function touch(strike: Box, body: Box): Strike['point'] {
+  const { x, y } = contact(strike, body);
+  return { x, y, height: (y - body.minY) / (body.maxY - body.minY) };
 }
 
 /** Bu karede değen bütün vuruşlar. Uygulanmadan önce toplanır; iki taraf aynı karede vurabilir. */
@@ -131,12 +139,12 @@ function findStrikes(fight: Fight): Strike[] {
     if (attacker.attack && fist && overlaps(fist, body)) {
       attacker.attackHasHit = true;
       const { attack, facing: direction } = attacker;
-      strikes.push({ target, attack, direction, point: contact(fist, body) });
+      strikes.push({ target, attack, direction, point: touch(fist, body) });
     }
     fight.projectiles = fight.projectiles.filter((p) => {
       const box = projectileBox(p);
       if (p.owner === target || !overlaps(box, body)) return true;
-      strikes.push({ target, attack: p.attack, direction: p.direction, point: contact(box, body) });
+      strikes.push({ target, attack: p.attack, direction: p.direction, point: touch(box, body) });
       return false;
     });
   }

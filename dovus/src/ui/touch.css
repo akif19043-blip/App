@@ -1,6 +1,9 @@
 /* Düğmeler yalnızca dokunmatik ekranda görünür. */
 .touch-zone { position: fixed; bottom: 0; width: 46%; height: 72%; display: none; touch-action: none; }
 :root.touch .touch-zone { display: block; }
+/* Tanıtımda ve raunt bitince basılacak bir şey yoktur; düğmeler görüntüyü kapatmasın. */
+.touch-zone { transition: opacity 0.2s; }
+#game:is(.entrance, .over) ~ .touch-zone { opacity: 0; }
 .touch-left { left: 0; }
 .touch-right { right: 0; }
 

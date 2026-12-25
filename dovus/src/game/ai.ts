@@ -13,6 +13,8 @@ function reach(id: AttackId): number {
 }
 /** Yumruk eğilenin üstünden geçer; ona alçak tekme atılır. */
 const crouched = ({ state, attack }: View) => state === 'crouch' || (attack !== null && ATTACKS[attack].low === true);
+/** Yere düşmüş veya kalkmakta. */
+const grounded = ({ state }: View) => state === 'knockdown' || state === 'rise';
 const PRESS: Record<'punch' | 'kick' | 'lowKick', Button[]> = { punch: ['punch'], kick: ['kick'], lowKick: ['down', 'kick'] };
 /** Vuruş menzilinin bu kadar dışındaki rakip bir iki adımda menzile girer. */
 const LUNGE = 0.45;
@@ -37,6 +39,8 @@ const FORGET = 240;
 const PATIENCE = 90;
 /** Hazırladığı karşılığı komboya çevirme olasılığı. */
 const READY_COMBO = 0.5;
+/** Yerde yatana bundan fazla sokulmaz (metre). */
+const BESIDE = 1.5;
 /** Kombonun devamı ayrı bir hareket sayılmaz. */
 const FOLLOW_UPS = new Set(Object.values(ATTACKS).map(({ next }) => next?.attack));
 
@@ -93,7 +97,8 @@ export class AiInput implements InputSource {
     const attackStarted =
       seen.state === 'attack' && (this.lastSeen?.state !== 'attack' || seen.stateFrame === 0);
     if (attackStarted) this.wait = Math.min(this.wait, this.between(0, this.config.hesitation));
-    this.remember(attackStarted ? seen.attack : null);
+    // Yerde geçen süre sayılmaz; kalkınca aynı harekete devam edeni unutmaz.
+    if (!grounded(seen)) this.remember(attackStarted ? seen.attack : null);
     this.lastSeen = seen;
     // Kendisine değen vuruşu görmesi gerekmez, hemen hisseder.
     if (me.stun > this.lastStun) this.wait = 0;
@@ -136,6 +141,7 @@ export class AiInput implements InputSource {
     const { guard, attack, advance, misjudge, reaction, hesitation } = this.config;
     if (me.state === 'attack') return this.followUp(me);
     if (me.state === 'jump') return this.fall(me, distance);
+    if (grounded(me)) return this.recover(me);
     if (me.stun > 0) {
       // Vuruş değerken yapabileceği tek şey, sonrası için blokta kalmak.
       const blocked = me.state === 'block';
@@ -153,6 +159,7 @@ export class AiInput implements InputSource {
     const airborne = this.expected !== null && ATTACKS[this.expected].air;
     if (this.expected && !airborne && this.counter(seen, gap, this.expected, forward)) return;
     this.opening = 0;
+    if (grounded(seen)) return this.stalk(gap, forward);
 
     // Aynı tuşa basıp duran birine alışır: önce blok yapar, sonra boşluğa vurur.
     const alert = Math.max(0, Math.min(1, (this.pressure - 0.25) * 2.5));
@@ -217,6 +224,19 @@ export class AiInput implements InputSource {
     if (this.chance(guard)) return this.hold(['block'], this.pause());
     if (this.chance(0.5)) return this.hold([back], this.between(8, 18));
     this.hold(this.chance(0.25) ? ['down'] : [], this.pause());
+  }
+
+  /** Yerdeyken: kalkana kadar bekler, bir an duraksayıp yeniden karar verir. */
+  private recover(me: Fighter): void {
+    const left = me.state === 'rise' ? FIGHTER.riseFrames : FIGHTER.downFrames + FIGHTER.riseFrames;
+    this.hold([], Math.max(1, left - me.stateFrame) + this.between(0, this.config.hesitation));
+  }
+
+  /** Yerdekine vurulamaz: yanına kadar yürür, kalkmasını bekler. */
+  private stalk(gap: number, forward: Button): void {
+    this.lunging = false;
+    if (gap > BESIDE) return this.hold([forward], Math.min(12, Math.ceil((gap - BESIDE) / FIGHTER.walkForward)));
+    this.hold(this.chance(this.config.guard * 0.9) ? ['block'] : [], this.between(4, 10));
   }
 
   private dive(forward: Button): void {

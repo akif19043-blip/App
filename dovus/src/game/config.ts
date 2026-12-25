@@ -41,6 +41,8 @@ export interface AttackConfig {
   low?: boolean;
   /** Zıplarken yapılır. `recovery` yere değince başlar. */
   air?: boolean;
+  /** Bloklanmazsa rakibi yere düşürür; `hitStun` yerine düşme ve kalkma süresi geçer. */
+  fells?: boolean;
 }
 
 export const ATTACKS: Record<AttackId, AttackConfig> = {
@@ -118,7 +120,7 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     shake: 0.35,
     next: { button: 'kick', attack: 'finisher' },
   },
-  // Kombonun son vuruşu: yüksek döner tekme. Bloklanırsa vuran uzun süre açık kalır.
+  // Kombonun son vuruşu: yüksek döner tekme, yere düşürür. Bloklanırsa vuran uzun süre açık kalır.
   finisher: {
     startup: 10,
     active: 4,
@@ -131,6 +133,7 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     lunge: 0.45,
     freeze: 10,
     shake: 0.8,
+    fells: true,
   },
   // Kor'un özel hareketi: yanan yumrukla uzaktan atılır.
   ember: {
@@ -262,8 +265,12 @@ export const FIGHTER = {
   gravity: 0.0087,
   /** Geri itme hızının her karede korunan kısmı. */
   pushFriction: 0.8,
-  /** Canı biten karakterin sırtının yere değdiği kare. Yere düşme animasyonuyla aynıdır. */
+  /** Düşen karakterin sırtının yere değdiği kare. Yere düşme animasyonuyla aynıdır. */
   fallFrames: 17,
+  /** Canı kalan, düşmeye başladıktan bu kadar kare sonra kalkmaya başlar. */
+  downFrames: 38,
+  /** Kalkma süresi. Yerdeyken ve kalkarken vurulamaz. */
+  riseFrames: 28,
 };
 
 /** Hurtbox ölçüleri. Karakterlerin birbirini itmesi de aynı kutuyla hesaplanır. */
@@ -271,6 +278,8 @@ export const BODY = {
   halfWidth: 0.3,
   standHeight: 1.8,
   crouchHeight: 1.1,
+  /** Yerde yatanın üstünden zıplanır, içinden yürünmez. */
+  lyingHeight: 0.5,
   /** Havada bacaklar toplanır, kutu yukarı çekilir. */
   airBottom: 0.3,
   airTop: 1.7,
@@ -289,6 +298,8 @@ export const MATCH = {
   winsNeeded: 2,
   /** Raunt süresi: 99 saniye. */
   roundFrames: 99 * 60,
+  /** Maç başında bir dövüşçünün tanıtım süresi. */
+  entranceFrames: 90,
   /** Raunt başlarken "1. Raunt" ve "Dövüş!" yazılarının süresi. */
   introFrames: 110,
   /** Raunt bittikten sonra K.O. ve kazanan yazılarının süresi. */
@@ -355,7 +366,7 @@ export const AI: Record<Difficulty, AiConfig> = {
     special: 0.2,
     low: 0.2,
     dive: 0.08,
-    habit: 0.9,
+    habit: 0.85,
   },
   hard: {
     reaction: 18,

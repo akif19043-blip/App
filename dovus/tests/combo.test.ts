@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA, ATTACKS, BODY, FIGHTER, IMPACT, SPECIAL, type AttackId } from '../src/game/config';
-import { createFight, stepFight, type Fight, type FightEvent } from '../src/game/fight';
+import { hurtbox } from '../src/game/boxes';
+import { createFight, endFight, stepFight, type Fight, type FightEvent } from '../src/game/fight';
 import type { Button } from '../src/game/input';
 import { fightAt, press, run } from './helpers';
 
@@ -86,6 +87,91 @@ describe('3 vuruşluk kombo', () => {
       const { active, recovery, blockStun } = ATTACKS[id];
       expect(active + recovery - blockStun).toBeGreaterThan(ATTACKS.punch.startup);
     }
+  });
+});
+
+/** Komboyu değdirir; son vuruşun değdiği anda durur. */
+function felled(defender: Button[] = []): Fight {
+  const fight = fightAt(1);
+  for (let frame = 0; frame < 120; frame++) {
+    const button = frame < 27 && frame % 9 < 4 ? COMBO[Math.floor(frame / 9)] : null;
+    stepFight(fight, [button ? press(button) : press(), press(...defender)]);
+    if (fight.events.some((event) => event.type === 'hit' && event.attack === 'finisher')) return fight;
+  }
+  throw new Error('Son vuruş değmedi');
+}
+const DOWN = FIGHTER.downFrames + FIGHTER.riseFrames;
+
+describe('yere düşme', () => {
+  it('kombonun son vuruşu düşürür; rakip yaklaşık 1 saniyede kalkıp serbest kalır', () => {
+    const fight = felled();
+    const victim = fight.fighters[1];
+    expect(victim.state).toBe('knockdown');
+    expect(victim.health).toBeGreaterThan(0);
+    expect(DOWN).toBeGreaterThanOrEqual(50);
+    expect(DOWN).toBeLessThanOrEqual(75);
+    run(fight, FIGHTER.downFrames);
+    expect(victim.state).toBe('rise');
+    // Tuşlar kalkana kadar işlemez.
+    run(fight, FIGHTER.riseFrames - 1, [], ['punch']);
+    expect(victim.state).toBe('rise');
+    run(fight, 2, [], ['block']);
+    expect(victim.state).toBe('block');
+  });
+
+  it('yerdeyken ve kalkarken vurulamaz', () => {
+    const fight = felled();
+    const [attacker, victim] = fight.fighters;
+    const { health } = victim;
+    for (let i = 0; i < DOWN; i++) {
+      expect(hurtbox(victim)).toBeNull();
+      attacker.x = victim.x - 0.8;
+      attacker.specialWait = 0;
+      const presses: Button[][] = [['punch'], ['kick'], ['down', 'kick'], ['special']];
+      run(fight, 1, i % 3 === 0 ? presses[Math.floor(i / 20) % presses.length] : []);
+    }
+    expect(victim.health).toBe(health);
+  });
+
+  it('kalktıktan sonra yine vurulabilir', () => {
+    const fight = felled();
+    const [attacker, victim] = fight.fighters;
+    run(fight, DOWN + 1);
+    const { health } = victim;
+    attacker.x = victim.x - 0.8;
+    run(fight, 20, ['punch']);
+    expect(victim.health).toBeLessThan(health);
+  });
+
+  it('içinden yürünmez', () => {
+    const fight = felled();
+    const [attacker, victim] = fight.fighters;
+    run(fight, DOWN, ['right']);
+    expect(victim.x - attacker.x).toBeGreaterThan(BODY.halfWidth * 2 - ARENA.maxSeparation);
+  });
+
+  it('bloklanan son vuruş ve öteki saldırılar düşürmez', () => {
+    const fight = fightAt(1);
+    const attacker = fight.fighters[0];
+    run(fight, 1, [], ['block']);
+    Object.assign(attacker, { state: 'attack', attack: 'finisher', stateFrame: 0 });
+    run(fight, total('finisher'), [], ['block']);
+    expect(fight.fighters[1].state).toBe('block');
+    expect(fight.fighters[1].health).toBeLessThan(FULL);
+    const felling = Object.entries(ATTACKS).filter(([, attack]) => attack.fells).map(([id]) => id);
+    expect(felling).toEqual(['finisher']);
+  });
+
+  it('canı biten kalkmaz; süre yerdeyken biterse canı kalan kalkar', () => {
+    const last = felled();
+    last.fighters[1].health = 0;
+    run(last, DOWN * 2);
+    expect(last.fighters[1].state).toBe('knockdown');
+    const time = felled();
+    time.fighters[0].health = 1;
+    endFight(time);
+    run(time, DOWN + 1);
+    expect(time.fighters[1].state).toBe('win');
   });
 });
 

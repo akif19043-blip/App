@@ -16,9 +16,25 @@ export type ClipName =
   | 'hook'
   | 'finisher'
   | 'special'
-  | 'hit'
+  | 'hitHead'
+  | 'hitBody'
+  | 'hitLeg'
   | 'knockdown'
+  | 'rise'
+  | 'entrance'
   | 'win';
+
+/** Vurulunca gövdenin değilen yerine göre oynayan hareket. */
+export type HitClip = Extract<ClipName, `hit${string}`>;
+/** Bundan alçağı bacak, bundan yükseği baştır; arası karındır. */
+const LEG = 0.33;
+const HEAD = 0.66;
+
+/** `height` vuruşun gövdedeki yüksekliğidir: 0 ayak, 1 baş. */
+export function hitClip(height: number): HitClip {
+  if (height < LEG) return 'hitLeg';
+  return height < HEAD ? 'hitBody' : 'hitHead';
+}
 
 /** Hareketin bilgisi; `blender/motion.py` yazar, `public/models/*.json` taşır. */
 export interface ClipInfo {
@@ -54,8 +70,12 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
   hook: 2,
   finisher: 3,
   special: 4,
-  hit: 2,
+  hitHead: 2,
+  hitBody: 2,
+  hitLeg: 2,
   knockdown: 3,
+  rise: 4,
+  entrance: 10,
   win: 10,
 };
 
@@ -65,8 +85,10 @@ function attackClip(f: Fighter): ClipName {
   return f.attack === CHARACTERS[f.character].special ? 'special' : (f.attack as Exclude<AttackId, SpecialId>);
 }
 
-export function clipFor(f: Fighter): ClipName {
+export function clipFor(f: Fighter, hit: HitClip = 'hitHead'): ClipName {
   switch (f.state) {
+    case 'hit':
+      return hit;
     case 'attack':
       return attackClip(f);
     case 'walk':
@@ -118,14 +140,16 @@ export class ClipPlayer {
   previousTime = 0;
   /** Bu harekete geçeli kaç kare oldu. */
   age = Infinity;
+  /** Son yenen darbenin hareketi. */
+  hit: HitClip = 'hitHead';
   private stunTotal = 0;
   private lastStun = 0;
 
   constructor(private readonly table: ClipTable) {}
 
-  /** Bir adım ilerler. Hareket değiştiyse veya baştan başladıysa true döner. */
-  step(f: Fighter): boolean {
-    const next = clipFor(f);
+  /** Bir adım ilerler. Hareket değiştiyse veya baştan başladıysa true döner. `show` verilirse dövüşe bakmadan o oynar. */
+  step(f: Fighter, show: ClipName | null = null): boolean {
+    const next = show ?? clipFor(f, this.hit);
     const struckAgain = f.stun > this.lastStun;
     if (struckAgain) this.stunTotal = f.stun;
     this.lastStun = f.stun;
@@ -159,7 +183,11 @@ export class ClipPlayer {
         return attackClipTime(f, info);
       case 'jump':
         return jumpClipTime(f, info);
-      case 'hit':
+      case 'rise':
+        return (f.stateFrame / FIGHTER.riseFrames) * info.frames;
+      case 'hitHead':
+      case 'hitBody':
+      case 'hitLeg':
       case 'blockHit': {
         const done = 1 - f.stun / Math.max(1, this.stunTotal);
         const snap = info.snap ?? 0;

@@ -2,7 +2,8 @@ import { FIRST_PAIR, MATCH, type Pair } from './config';
 import { createFight, endFight, stepFight, type Fight } from './fight';
 import { NO_INPUT, type InputFrame } from './input';
 
-export type MatchPhase = 'intro' | 'fight' | 'roundEnd' | 'matchEnd';
+/** `entrance` dövüşçülerin sırayla tanıtıldığı bölümdür; yalnızca `introduce` ile başlar. */
+export type MatchPhase = 'entrance' | 'intro' | 'fight' | 'roundEnd' | 'matchEnd';
 
 export interface RoundResult {
   /** Berabere biten rauntta boştur. */
@@ -23,6 +24,8 @@ export interface Match {
   timeLeft: number;
   /** Son biten rauntun sonucu. */
   result: RoundResult | null;
+  /** Bu rauntta önce dövüşçüler tanıtıldı mı? */
+  presented: boolean;
 }
 
 export function createMatch(characters: Pair = FIRST_PAIR): Match {
@@ -35,6 +38,7 @@ export function createMatch(characters: Pair = FIRST_PAIR): Match {
     wins: [0, 0],
     timeLeft: MATCH.roundFrames,
     result: null,
+    presented: false,
   };
 }
 
@@ -47,6 +51,7 @@ function startRound(match: Match): void {
   Object.assign(match.fight, createFight(match.characters));
   match.timeLeft = MATCH.roundFrames;
   match.result = null;
+  match.presented = false;
   enter(match, 'intro');
 }
 
@@ -56,6 +61,23 @@ export function resetMatch(match: Match, characters: Pair = match.characters): v
   match.round = 1;
   match.wins = [0, 0];
   startRound(match);
+}
+
+/** Maç başlamadan dövüşçüleri tanıtır. */
+export function introduce(match: Match): void {
+  match.presented = true;
+  enter(match, 'entrance');
+}
+
+/** Tanıtımı keser. */
+export function skipEntrance(match: Match): void {
+  if (match.phase === 'entrance') enter(match, 'intro');
+}
+
+/** Sırası gelip tanıtılan dövüşçü. */
+export function introduced(match: Match): 0 | 1 | null {
+  if (match.phase !== 'entrance') return null;
+  return match.phaseFrame < MATCH.entranceFrames ? 0 : 1;
 }
 
 export function matchWinner(match: Match): 0 | 1 | null {
@@ -79,6 +101,9 @@ export function stepMatch(match: Match, inputs: readonly [InputFrame, InputFrame
   stepFight(fight, match.phase === 'fight' ? inputs : IDLE);
 
   switch (match.phase) {
+    case 'entrance':
+      if (match.phaseFrame >= 2 * MATCH.entranceFrames) enter(match, 'intro');
+      break;
     case 'intro':
       if (match.phaseFrame >= MATCH.introFrames) enter(match, 'fight');
       break;

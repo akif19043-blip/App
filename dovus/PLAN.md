@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-7 bitti. Aşama 7'yi kullanıcı oynayıp onaylayacak.
+**Şu anki durum:** Aşama 1-8 yapıldı. Aşama 8 kullanıcının denemesini bekliyor. Sırada Aşama 9 (canlı görünüş) ve Aşama 10 (bitiriş hareketleri) var; ikisi için de önce plan gösterilecek.
 
 ## Oyun
 
@@ -20,7 +20,8 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 4 | Gerçek modeller ve animasyonlar | Kutular yerine dövüşçüler var | Bitti (öne alındı) |
 | 5 | Kombo, özel hareket, ses, efekt | Vuruşlar güçlü hissettiriyor | Bitti |
 | 6 | Menü, 6 dövüşçü, 6 yer, Android | Uygulama telefona kuruluyor | Bitti |
-| 7 | Zorluk, yeni tekmeler, yer seçimi, müzik | Yalnızca tekmeye basmak yetmiyor | Bitti (onay bekliyor) |
+| 7 | Zorluk, yeni tekmeler, yer seçimi, müzik | Yalnızca tekmeye basmak yetmiyor | Bitti |
+| 8 | Sinema ve darbe: K.O., özel, tanıtım, düşüp kalkma | Vuruşlar ve K.O. film gibi görünüyor | Yapıldı, denenecek |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -112,7 +113,7 @@ tekmeye dönüşür. Üçü birden 23 can götürür. İlk vuruş bloklanırsa r
 Özel, raunt başında boştur ve 7 saniyede dolar. Can çubuğunun altındaki ince çubuk sarı olunca hazırdır.
 İki özel hareket de bloklanabilir.
 
-Titreme, telefonunda "hareketi azalt" açık olan kişide kapanır. Sesler `sound/build.py` ile üretilir.
+Sesler `sound/build.py` ile üretilir.
 
 ## Aşama 6: Uygulama
 
@@ -174,3 +175,39 @@ Denge: bilgisayar kendisiyle oynatıldı; her dövüşçü maçlarının %44 ile
 **Müzik:** duraklatınca ve uygulamadan çıkınca susar, ayarlarda çalmaya devam eder. Dosyalar `sound/music.py` ile üretilir.
 
 Bu aşamada yok: Google Play için imzalı sürüm, her dövüşçüye ayrı yumruk ve tekme.
+
+## Aşama 8: Sinema ve darbe
+
+- [x] K.O. anında yaklaşık 1 saniye ağır çekim ve yakın kamera; "K.O." yazısı bundan sonra çıkar
+- [x] Özel hareket başlarken yarım saniyeden kısa yakın plan ve kararan arka plan; dövüş durmaz, rakip ekranda kalır
+- [x] Maç başında her dövüşçünün tanıtım duruşu; dokununca veya tuşa basınca geçilir
+- [x] Başa, karna ve bacağa ayrı darbe animasyonu; vuruşun değdiği yüksekliğe göre seçilir
+- [x] Kombonun son vuruşu yere düşürür; yerdeyken ve kalkarken vurulamaz
+- [x] Telefonda "hareketi azalt" açıksa kamera hareketleri kapalı; ayarlarda "Kamera hareketi" seçeneği
+- [x] Zorluk (fark en çok 10 puan) ve dövüşçü dengesi (%40-%60) önce ve sonra ölçüldü
+- [x] Testler, yeni APK
+
+**Düşme:** yumruk-yumruk-tekmenin son tekmesi bloklanmazsa rakibi yere düşürür. Düşen yaklaşık 1 saniyede kalkar;
+bu sürede vurulamaz ve tuşları işlemez. Bloklanan tekme düşürmez.
+
+**Darbe:** yumruk başa, tekme karna, alçak tekme bacağa değer. Eğilenin karnına giden tekme başına gelir.
+
+**Hareketi azalt:** açıkken yakın plan ve titreme hiç olmaz; ağır çekim ve kararma kalır. Aynısı ayarlardaki
+"Kamera hareketi" ile de kapatılır. Raunt bitince dokunmatik düğmeler çekilir ki düşeni kapatmasın.
+
+Kazanma oranı, oyuncu başına 160 maç (15 ayrı oyuncu, 3 zorluk). En büyük fark 10 puan:
+
+| Oyuncu | Orta önce | Orta sonra | Zor önce | Zor sonra |
+|---|---|---|---|---|
+| Yalnızca tekme (en iyi zamanlama) | %39 | %36 | %39 | %36 |
+| Yalnızca yumruk | %24 | %14 | %1 | %1 |
+| Hep yumruk-yumruk-tekme | %99 | %96 | %69 | %63 |
+| Tekme ve alçak tekme karışık | %85 | %91 | %23 | %24 |
+| Uzaktan özel | %39 | %37 | %37 | %39 |
+
+Bunun için ortadaki rakibin alışma ayarı 0,90'dan 0,85'e indi. Bilinen eksik sürüyor: kombo tuşlarına hiç durmadan
+basan oyuncu ortayı hâlâ yeniyor.
+
+Denge: bilgisayar kendisiyle oynatıldı; her dövüşçü maçlarının %44 ile %54 arasını kazanıyor.
+
+Telefonda FPS henüz ölçülmedi. Yeni efektler yeni çizim eklemez: kamera yaklaşır, arka plan fotoğrafı karartılır.

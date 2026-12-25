@@ -77,7 +77,15 @@
       26
     ]
   },
-  "hit": {
+  "hitHead": {
+    "frames": 24,
+    "snap": 3
+  },
+  "hitBody": {
+    "frames": 24,
+    "snap": 3
+  },
+  "hitLeg": {
     "frames": 24,
     "snap": 3
   },
@@ -85,6 +93,12 @@
     "frames": 45,
     "snap": 4,
     "impact": 22
+  },
+  "rise": {
+    "frames": 28
+  },
+  "entrance": {
+    "frames": 84
   },
   "win": {
     "frames": 122,

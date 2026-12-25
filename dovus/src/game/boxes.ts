@@ -20,12 +20,18 @@ export function contact(a: Box, b: Box): { x: number; y: number } {
   };
 }
 
-/** Karakterin vurulabildiği kutu. Yere düşen karaktere vurulamaz. */
+/** Karakterin vurulabildiği kutu. Yere düşen ve kalkmakta olan karaktere vurulamaz. */
 export function hurtbox(f: Fighter): Box | null {
-  if (f.state === 'knockdown') return null;
+  return f.state === 'knockdown' || f.state === 'rise' ? null : bodybox(f);
+}
+
+/** Karakterin yer kapladığı kutu; başkası içinden geçemez. Canı biten yer kaplamaz. */
+export function bodybox(f: Fighter): Box | null {
+  if (f.health === 0) return null;
   const airborne = f.y > 0;
   const low = f.state === 'crouch' || (f.attack !== null && ATTACKS[f.attack].low);
-  const height = low ? BODY.crouchHeight : BODY.standHeight;
+  const lying = f.state === 'knockdown' || f.state === 'rise';
+  const height = lying ? BODY.lyingHeight : low ? BODY.crouchHeight : BODY.standHeight;
   return {
     minX: f.x - BODY.halfWidth,
     maxX: f.x + BODY.halfWidth,

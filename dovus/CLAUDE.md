@@ -18,7 +18,7 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   Three.js veya DOM kullanmaz; böylece testler tarayıcısız çalışır.
 - Süreler saniye değil kare (1/60 sn) olarak yazılır.
 - Karakterler state machine kullanır: idle, walk, jump, crouch, attack, block, hit,
-  knockdown, win.
+  knockdown, rise, win.
 - Her saldırının startup, active, recovery, hasar ve geri itme değerleri tek bir ayar
   dosyasında durur. Bu sayıları başka yere yazma.
 - Bilgisayar rakip (`src/game/ai.ts`) yalnızca tuşlara basar ve oyuncuyu `reaction` kare gecikmeyle
@@ -29,6 +29,9 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   girdinin nereden geldiğini bilmez.
 - Dövüş, olan biteni `fight.events` ile bildirir (vuruş, savrulma, düşme). Ses, kıvılcım ve titreme
   yalnızca bunu dinler; dövüşü değiştirmez. Donma ise dövüşün parçasıdır (`fight.frozen`).
+- Yakın plan, kararma ve ağır çekim `src/render/cinema.ts` içindedir ve yalnızca maçın o anki karesinden hesaplanır.
+  Ağır çekim yalnızca raunt bittikten sonra olur; dövüş sürerken hız hiç değişmez.
+  Telefonda "hareketi azalt" açıksa kamera hareketi hep kapalıdır.
 - Sesler `public/sounds/` içindedir ve `sound/build.py` ile üretilir; WAV dosyalarını elle değiştirme.
 - Müzikler `public/music/` içindedir, `sound/music.py` ile üretilir. Döngü süreleri orada ve `src/audio/music.ts`
   içinde aynı olmalıdır.

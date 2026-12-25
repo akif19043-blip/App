@@ -4,6 +4,8 @@ import type { Fight } from '../game/fight';
 import { loadArena, type ArenaId, type ArenaLook } from './arena';
 import { BoxView } from './boxView';
 import { Braziers } from './braziers';
+import type { Shot } from './cinema';
+import type { ClipName } from './clips';
 import { Effects } from './effects';
 import { FighterView } from './fighterView';
 import { loadModel, releaseModel, type FighterModel } from './models';
@@ -13,6 +15,20 @@ import { Weather } from './weather';
 
 /** Kameranın baktığı yer: dövüşte ikisinin ortası, menüde boş kalan yana sığacak biçimde dövüşçüler. */
 export type Focus = 'fight' | 'home' | 'left' | 'right' | 'place';
+
+/** Özel harekette arka planın ne kadar karardığı. */
+const DUSK = 0.72;
+/** Tanıtımda dövüşçü ortadan bu kadar yana durur; adı boş yana yazılır (metre). */
+const NAME_ROOM = 0.45;
+/** Yakın plan yarıda kesilirse (özele hazırlanan vurulursa) görüntü bu hızla yerine döner; tek karede sıçramaz. */
+const SETTLE = 25;
+
+interface Eye {
+  x: number;
+  y: number;
+  z: number;
+  aim: number;
+}
 
 /** Son kullanılan birkaç tanesini hazır tutar; hepsini tutmak telefonun belleğini doldurur. */
 function keep<K, V>(limit: number, load: (key: K) => Promise<V>): (key: K) => Promise<V> {
@@ -33,6 +49,8 @@ export class Stage {
   readonly boxes = new BoxView();
   readonly shake = new Shake();
   focus: Focus = 'home';
+  /** Kapalıyken yakın plan ve titreme olmaz; kamera yalnızca dövüşçüleri izler. */
+  private lively = true;
   private readonly renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.1, 120);
@@ -47,7 +65,12 @@ export class Stage {
   private readonly arenaLook = keep(2, loadArena);
   private arena: ArenaLook | null = null;
   private wantedArena: ArenaId | null = null;
-  private cheering: 0 | 1 | null = null;
+  /** Kimin hangi duruşu gösterdiği. */
+  private shown: { side: 0 | 1; clip: ClipName } | null = null;
+  private introducing: 0 | 1 | null = null;
+  /** Yakın planın bakışa o an eklediği ve arka planı o an kararttığı kadar. */
+  private readonly nudge: Eye = { x: 0, y: 0, z: 0, aim: 0 };
+  private dusk = 0;
   private light: THREE.WebGLRenderTarget | null = null;
   private quality = QUALITY_LEVELS[0];
   private readonly look = { x: 0, lift: 0, z: 0, aim: 1.25, side: 0 };
@@ -91,7 +114,7 @@ export class Stage {
     // Aynı dövüşçü öbür taraftaysa önce oradan kalkar; iki yerde birden duramaz.
     for (const place of [0, 1] as const) if (place === side || this.models[place] === model) this.remove(place);
     const view = new FighterView(this.fight.fighters[side], model);
-    view.cheering = this.cheering === side;
+    view.show = this.shown?.side === side ? this.shown.clip : null;
     this.views[side] = view;
     this.models[side] = model;
     this.scene.add(view.root, view.shadow.root);
@@ -142,10 +165,26 @@ export class Stage {
     });
   }
 
+  set cameraMoves(on: boolean) {
+    this.lively = this.shake.enabled = on;
+  }
+
   /** Seçim ekranında dövüşçünün zafer duruşunu gösterir. */
   cheer(side: 0 | 1 | null): void {
-    this.cheering = side;
-    this.views.forEach((view, i) => view && (view.cheering = i === side));
+    this.introducing = null;
+    this.pose(side, 'win');
+  }
+
+  /** Maç başında dövüşçüyü tanıtır; kamera ona yaklaşır. */
+  introduce(side: 0 | 1 | null): void {
+    if (side === this.introducing) return;
+    this.introducing = side;
+    this.pose(side, 'entrance');
+  }
+
+  private pose(side: 0 | 1 | null, clip: ClipName): void {
+    this.shown = side === null ? null : { side, clip };
+    for (const i of [0, 1] as const) if (this.views[i]) this.views[i].show = i === side ? clip : null;
   }
 
   /** Çözünürlüğü ve gölge ayrıntısını değiştirir; `level` QUALITY_LEVELS içindeki sıradır. */
@@ -161,6 +200,7 @@ export class Stage {
   /** Dövüşün her sabit adımından sonra çağrılır. */
   step(): void {
     const { fighters, frozen, events } = this.fight;
+    for (const event of events) if (event.type === 'hit') this.views[event.fighter]?.struck(event.height);
     this.views.forEach((view, i) => view?.step(fighters[i], frozen));
     this.effects.step(this.fight);
     for (const event of events) {
@@ -170,18 +210,21 @@ export class Stage {
     }
   }
 
-  draw(alpha: number, seconds: number): void {
+  /** `flow` ağır çekimde `seconds`tan azdır; parçacıklar da onunla yavaşlar. `dusk` arka planın kararmasıdır. */
+  draw(alpha: number, seconds: number, flow = seconds, shot: Shot | null = null, dusk = 0): void {
     for (const view of this.views) view?.draw(alpha);
-    this.effects.draw(this.fight, this.views, alpha, seconds);
+    this.effects.draw(this.fight, this.views, alpha, flow);
     this.boxes.draw(this.fight);
-    this.follow(seconds);
-    this.weather.draw(this.look.x, seconds);
-    this.braziers.draw(seconds);
+    this.follow(seconds, this.lively ? shot : null);
+    this.dusk += (dusk - this.dusk) * (1 - Math.exp(-SETTLE * seconds));
+    this.arena?.darken(this.dusk * DUSK);
+    this.weather.draw(this.look.x, flow);
+    this.braziers.draw(flow);
     this.renderer.render(this.scene, this.camera);
   }
 
   /** Kamera karakterlerin ortasını izler; uzaklaşınca geri çekilir, zıplayınca yükselir. */
-  private follow(seconds: number): void {
+  private follow(seconds: number, shot: Shot | null): void {
     const { look, camera, focus } = this;
     const [a, b] = this.fight.fighters.map((f, i) => this.views[i]?.drawn ?? { x: f.x, y: f.y });
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -203,15 +246,44 @@ export class Stage {
     }
     if (focus === 'home') goal = { ...goal, lift: 0, z: tall ? goal.z : 5.2, aim: tall ? 0.2 : 1.15, side: tall ? 0 : -0.17 };
     if (focus === 'place') goal = { ...goal, lift: 0, z: Math.max(goal.z, 5.6), aim: tall ? 0.45 : 0.36 };
+    if (focus === 'fight' && this.introducing !== null && this.lively) {
+      const x = this.introducing === 0 ? a.x : b.x;
+      goal = { x: x + Math.sign(x) * NAME_ROOM, lift: 0, z: tall ? 6 : 3.7, aim: tall ? 0.9 : 1.02, side: 0 };
+    }
     const ease = look.z === 0 ? 1 : 1 - Math.exp(-(focus === 'fight' ? 8 : 5) * seconds);
     for (const key of ['x', 'lift', 'z', 'aim', 'side'] as const) look[key] += (goal[key] - look[key]) * ease;
     // Yana kaydırma bakışı döndürmez; yalnızca görüntüyü iter.
     const push = look.side * look.z * halfHeight * camera.aspect * 2;
-    camera.position.set(look.x + push, 1.6 + look.lift, look.z);
-    camera.lookAt(look.x + push, look.aim + look.lift, 0);
+    const eye = { x: look.x + push, y: 1.6 + look.lift, z: look.z, aim: look.aim + look.lift };
+    const nudge = shot ? this.approach(eye, shot, [a, b], halfHeight) : { x: 0, y: 0, z: 0, aim: 0 };
+    for (const key of ['x', 'y', 'z', 'aim'] as const) {
+      this.nudge[key] += (nudge[key] - this.nudge[key]) * (1 - Math.exp(-SETTLE * seconds));
+      eye[key] += this.nudge[key];
+    }
+    camera.position.set(eye.x, eye.y, eye.z);
+    camera.lookAt(eye.x, eye.aim, 0);
     const shake = this.shake.next(seconds);
     camera.position.x += shake.x;
     camera.position.y += shake.y;
+  }
+
+  /** Olağan bakışa yakın plan için ne kadar ekleneceği. */
+  private approach(eye: Eye, { weight, on, kind }: Shot, at: { x: number; y: number }[], halfHeight: number): Eye {
+    const wide = halfHeight * this.camera.aspect;
+    const middle = on.reduce<number>((sum, i) => sum + at[i].x, 0) / on.length;
+    const apart = Math.abs(at[0].x - at[1].x) / 2;
+    const height = Math.max(at[0].y, at[1].y);
+    // Ekranın üstündeki can barları başları kapatmasın diye görünen yüksekliğin bir kısmı boş kalır.
+    const seen = kind === 'ko' ? 2.25 : 2.45 + height;
+    const z = Math.max(seen / (2 * halfHeight), (kind === 'ko' ? 1.15 : apart + 0.75) / wide);
+    // Rakip de karede kalır: özelden kaçmak için onu görmek gerekir.
+    const room = kind === 'ko' ? Infinity : Math.min(0.5, Math.max(0, z * wide - apart - 0.75));
+    const both = (at[0].x + at[1].x) / 2;
+    const aim = seen / 2 - 0.14;
+    const near = { x: both + Math.sign(middle - both) * Math.min(Math.abs(middle - both), room), y: aim + 0.3, z, aim };
+    // Zaten daha yakından bakılıyorsa uzaklaşmaz.
+    near.z = Math.min(near.z, eye.z);
+    return { x: (near.x - eye.x) * weight, y: (near.y - eye.y) * weight, z: (near.z - eye.z) * weight, aim: (near.aim - eye.aim) * weight };
   }
 
   private resize(): void {

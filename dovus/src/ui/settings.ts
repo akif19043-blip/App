@@ -10,7 +10,8 @@ export interface Settings {
   /** Vuruş sesleri ve müzik, 0 ile 1 arası. */
   volume: number;
   music: number;
-  shake: boolean;
+  /** Yakın plan ve vuruşta titreme. Telefonda "hareketi azalt" açıksa bu ayar açık olsa da ikisi de olmaz. */
+  camera: boolean;
   fps: boolean;
   boxes: boolean;
   /** `auto` iken telefon yavaşlarsa görüntü kendiliğinden sadeleşir. */
@@ -23,7 +24,7 @@ export interface Settings {
 export const DEFAULTS: Settings = {
   volume: 0.8,
   music: 0.6,
-  shake: true,
+  camera: true,
   fps: false,
   boxes: false,
   picture: 'auto',
@@ -32,11 +33,14 @@ export const DEFAULTS: Settings = {
   level: 'easy',
 };
 
+/** Telefonun "hareketi azalt" ayarı. Oyun açıkken de değişebilir. */
+export const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
+
 const KEY = 'alti-guc';
 
 /** Kayıt bozuksa veya eski sürümdense geçersiz olanların yerine ilk ayarları koyar. */
 export function readSettings(text: string | null, fallback: Settings = DEFAULTS): Settings {
-  let saved: Partial<Record<keyof Settings, unknown>> = {};
+  let saved: Partial<Record<keyof Settings | 'shake', unknown>> = {};
   try {
     const parsed: unknown = JSON.parse(text ?? '{}');
     if (parsed && typeof parsed === 'object') saved = parsed;
@@ -51,7 +55,8 @@ export function readSettings(text: string | null, fallback: Settings = DEFAULTS)
   return {
     volume: level(saved.volume, fallback.volume),
     music: level(saved.music, fallback.music),
-    shake: flag(saved.shake, fallback.shake),
+    // Eski sürümde yalnızca titreme vardı, adı `shake` idi.
+    camera: flag(saved.camera ?? saved.shake, fallback.camera),
     fps: flag(saved.fps, fallback.fps),
     boxes: flag(saved.boxes, fallback.boxes),
     picture: pick(saved.picture, ['auto', 'light'], fallback.picture),

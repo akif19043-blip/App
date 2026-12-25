@@ -1,5 +1,5 @@
 import { FIGHTER, MATCH, SPECIAL } from '../game/config';
-import type { Match } from '../game/match';
+import { introduced, type Match } from '../game/match';
 import { announcement, curtain, nameOf, secondsLeft } from './announce';
 import { add } from './dom';
 import './hud.css';
@@ -69,12 +69,16 @@ export class Hud {
   private readonly curtain: HTMLElement;
   private readonly fps: HTMLElement;
   private readonly combo: HTMLElement;
+  private readonly card: HTMLElement;
+  private readonly cardName: HTMLElement;
+  private readonly cardPower: HTMLElement;
+  private shownCard: 0 | 1 | null = null;
   private comboFrames = 0;
   private shownCall: string | null = null;
   private shownSeconds = -1;
   private shownCurtain = -1;
 
-  constructor(parent: HTMLElement) {
+  constructor(private readonly parent: HTMLElement) {
     this.root = add(parent, 'div', 'hud');
     this.curtain = add(this.root, 'div', 'hud-curtain');
     const top = add(this.root, 'div', 'hud-top');
@@ -87,6 +91,30 @@ export class Hud {
     this.call.setAttribute('role', 'status');
     this.combo = add(this.root, 'div', 'hud-combo');
     this.combo.hidden = true;
+    this.card = add(this.root, 'div', 'hud-card');
+    this.card.setAttribute('role', 'status');
+    this.cardName = add(this.card, 'b');
+    this.cardPower = add(this.card, 'span');
+    const skip = add(this.root, 'p', 'hud-skip');
+    add(skip, 'span', 'by-touch', 'Geçmek için dokun');
+    add(skip, 'span', 'by-key', 'Geçmek için bir tuşa bas');
+  }
+
+  /** Maç başında sırası gelen dövüşçünün adı ve gücü. Bu sırada can barları ve düğmeler görünmez. */
+  private introduce(match: Match): void {
+    const side = introduced(match);
+    if (side === this.shownCard) return;
+    this.shownCard = side;
+    this.parent.classList.toggle('entrance', side !== null);
+    if (side === null) return;
+    const { name, power, color } = ROSTER[match.characters[side]];
+    this.cardName.textContent = name;
+    this.cardPower.textContent = power;
+    this.card.style.setProperty('--power', color);
+    this.card.classList.toggle('right', side === 1);
+    this.card.classList.remove('pop');
+    void this.card.offsetWidth; // Animasyon baştan başlasın.
+    this.card.classList.add('pop');
   }
 
   /** Yeni maç: adlar ve renkler. `note` rakibin adının yanına yazılır. */
@@ -127,6 +155,9 @@ export class Hud {
       this.sides[i].update(f.health, match.wins[i]);
       this.sides[i].updateCharge(1 - f.specialWait / SPECIAL.cooldown);
     });
+
+    this.introduce(match);
+    this.parent.classList.toggle('over', match.phase === 'roundEnd' || match.phase === 'matchEnd');
 
     const seconds = secondsLeft(match);
     if (seconds !== this.shownSeconds) {

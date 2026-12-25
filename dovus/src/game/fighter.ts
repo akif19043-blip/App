@@ -10,6 +10,7 @@ export type FighterState =
   | 'block'
   | 'hit'
   | 'knockdown'
+  | 'rise'
   | 'win';
 
 export type AttackPhase = 'startup' | 'active' | 'recovery' | 'done';
@@ -177,7 +178,13 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
   hit(f, context) {
     if (f.stun === 0 && f.y === 0) decide(f, context);
   },
-  knockdown() {},
+  knockdown(f) {
+    // Canı biten kalkmaz.
+    if (f.health > 0 && f.y === 0 && f.stateFrame >= FIGHTER.downFrames) enter(f, 'rise');
+  },
+  rise(f, context) {
+    if (f.stateFrame >= FIGHTER.riseFrames) decide(f, context);
+  },
 };
 
 function move(f: Fighter): void {
@@ -220,7 +227,7 @@ export function takeHit(f: Fighter, id: AttackId, direction: 1 | -1): boolean {
   f.vx = 0;
   f.vy = Math.min(f.vy, 0);
 
-  if (f.health === 0) {
+  if (f.health === 0 || (attack.fells && !blocked)) {
     f.stun = 0;
     enter(f, 'knockdown');
   } else if (blocked) {

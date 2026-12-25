@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ATTACKS, CHARACTER_IDS, CHARACTERS, FIGHTER } from '../src/game/config';
 import { createFighter } from '../src/game/fighter';
-import { attackClipTime, BLEND_FRAMES, clipFor, ClipPlayer, wrapClipTime, type ClipName, type ClipTable } from '../src/render/clips';
+import { attackClipTime, BLEND_FRAMES, clipFor, ClipPlayer, hitClip, wrapClipTime, type ClipName, type ClipTable } from '../src/render/clips';
+import { MATCH, type AttackId } from '../src/game/config';
+import type { Button } from '../src/game/input';
 import { fightAt, run } from './helpers';
 
 const models = CHARACTER_IDS;
@@ -71,7 +73,74 @@ describe.each(models)('%s modeli', (model) => {
   });
 });
 
+describe('darbe hareketi', () => {
+  /** Vuruşun rakibin gövdesinde değdiği yere göre seçilen hareket. */
+  function reaction(attacker: Button[][], defender: Button[] = []) {
+    const fight = fightAt(0.9);
+    run(fight, 8, [], defender);
+    for (const buttons of attacker) run(fight, 1, buttons, defender);
+    for (let i = 0; i < 40; i++) {
+      run(fight, 1, [], defender);
+      const hit = fight.events.find((event) => event.type === 'hit');
+      if (hit?.type === 'hit') return hitClip(hit.height);
+    }
+    return null;
+  }
+
+  it('yumruk başa, tekme karna, alçak tekme bacağa değer', () => {
+    expect(reaction([['punch']])).toBe('hitHead');
+    expect(reaction([['kick']])).toBe('hitBody');
+    expect(reaction([['down', 'kick']])).toBe('hitLeg');
+  });
+
+  it('eğilenin karnına değil başına değer', () => {
+    expect(reaction([['kick']], ['down'])).toBe('hitHead');
+  });
+
+  it('her saldırının yüksekliği gövdenin bir yerine düşer', () => {
+    const at = (id: AttackId) => hitClip((Math.max(0, ATTACKS[id].box.bottom) + Math.min(1.8, ATTACKS[id].box.top)) / 2 / 1.8);
+    expect([at('ember'), at('gale'), at('bolt')]).toEqual(['hitBody', 'hitBody', 'hitBody']);
+    expect([at('tide'), at('quake')]).toEqual(['hitLeg', 'hitLeg']);
+    expect(at('frost')).toBe('hitHead');
+  });
+});
+
 describe('hareket seçimi', () => {
+  it('kalkma hareketi, dövüşçü serbest kalırken biter', () => {
+    const clips = table('kor');
+    const player = new ClipPlayer(clips);
+    const fight = fightAt(4);
+    const f = fight.fighters[0];
+    f.state = 'rise';
+    f.stateFrame = 0;
+    const times: number[] = [];
+    while (f.state === 'rise') {
+      player.step(f);
+      expect(player.clip).toBe('rise');
+      times.push(player.time);
+      run(fight, 1);
+    }
+    expect(times[0]).toBe(0);
+    expect(clips.rise.frames - times.at(-1)!).toBeLessThan(2);
+  });
+
+  it('yerde kalma süresi düşme hareketinden kısa değildir', () => {
+    for (const model of models) expect(FIGHTER.downFrames).toBeGreaterThanOrEqual(table(model).knockdown.impact! + 10);
+  });
+
+  it('tanıtım duruşu, dövüşçünün sırası geçmeden biter', () => {
+    for (const model of models) expect(table(model).entrance.frames).toBeLessThanOrEqual(MATCH.entranceFrames);
+  });
+
+  it('gösterilmesi istenen hareket dövüştekinin önüne geçer', () => {
+    const player = new ClipPlayer(table('kor'));
+    const f = createFighter('kor', 0, 1);
+    expect(player.step(f, 'entrance')).toBe(true);
+    expect(player.clip).toBe('entrance');
+    expect(player.step(f)).toBe(true);
+    expect(player.clip).toBe('idle');
+  });
+
   it('yürürken ayaklar gidilen yolla aynı hızda ilerler', () => {
     const clips = table('kor');
     const player = new ClipPlayer(clips);
@@ -92,7 +161,7 @@ describe('hareket seçimi', () => {
     let restarts = 0;
     for (let i = 0; i < 60; i++) {
       run(fight, 1, i % 19 === 0 ? ['punch'] : []);
-      if (player.step(fight.fighters[1]) && player.clip === 'hit') restarts++;
+      if (player.step(fight.fighters[1]) && player.clip === 'hitHead') restarts++;
     }
     expect(restarts).toBeGreaterThanOrEqual(2);
   });

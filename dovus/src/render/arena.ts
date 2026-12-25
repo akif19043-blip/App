@@ -27,6 +27,8 @@ export interface ArenaLook {
   /** Dövüşçüleri her yönden aydınlatan ışık küresi. */
   light: THREE.DataTexture;
   info: ArenaInfo;
+  /** Fotoğrafı karartır: 0 olağan, 1 siyah. Dövüşçülerin ışığı değişmez. */
+  darken(amount: number): void;
 }
 
 /** Fotoğrafın çekildiği yer: kameranın dövüşteki olağan konumu. */
@@ -130,5 +132,6 @@ export async function loadArena(id: ArenaId): Promise<ArenaLook> {
   light.mapping = THREE.EquirectangularReflectionMapping;
   light.magFilter = light.minFilter = THREE.LinearFilter;
   light.needsUpdate = true;
-  return { root, light, info };
+  const darken = (amount: number) => void view.material.color.setScalar(1 - amount);
+  return { root, light, info, darken };
 }

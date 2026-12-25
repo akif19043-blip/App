@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Fighter } from '../game/fighter';
-import { BLEND_FRAMES, ClipPlayer, wrapClipTime } from './clips';
+import { BLEND_FRAMES, ClipPlayer, hitClip, wrapClipTime, type ClipName } from './clips';
 import { ContactShadow } from './contactShadow';
 import type { FighterModel } from './models';
 import { SkeletonPose } from './skeletonPose';
@@ -23,8 +23,8 @@ export class FighterView {
   /** Sağ ayağın son çizimdeki yeri. */
   readonly foot = new THREE.Vector3();
   readonly shadow: ContactShadow;
-  /** Seçim ekranında zafer duruşunu gösterir. */
-  cheering = false;
+  /** Dövüşte olandan bağımsız gösterilen hareket: seçim ekranında zafer, maç başında tanıtım duruşu. */
+  show: ClipName | null = null;
   /** Ayaz'ın buzu değince titreyip mavileşir; kendine gelince geçer. */
   private chill = 0;
   private readonly hand: THREE.Object3D;
@@ -85,14 +85,18 @@ export class FighterView {
     this.previousPosition.copy(this.position);
   }
 
+  /** Vuruş değdi. `height` gövdedeki yüksekliktir: 0 ayak, 1 baş. `step` çağrılmadan önce bildirilir. */
+  struck(height: number): void {
+    this.player.hit = hitClip(height);
+  }
+
   /** Buz değdi. */
   freeze(): void {
     this.chill = 1;
   }
 
   /** Dövüşün her sabit adımından sonra çağrılır. `frozen`: bu adımda kimse kımıldamadı. */
-  step(fighter: Fighter, frozen: boolean): void {
-    const f = this.cheering ? { ...fighter, state: 'win' as const } : fighter;
+  step(f: Fighter, frozen: boolean): void {
     this.previousPosition.copy(this.position);
     this.position.set(f.x, f.y);
     this.previousTurn = this.turn;
@@ -108,7 +112,7 @@ export class FighterView {
     const goal = f.facing === 1 ? 0 : 1;
     this.turn += THREE.MathUtils.clamp(goal - this.turn, -TURN_SPEED, TURN_SPEED);
 
-    if (this.player.step(f)) this.pose.remember();
+    if (this.player.step(f, this.show)) this.pose.remember();
 
     if (f.health < this.lastHealth) {
       this.flash = 1;

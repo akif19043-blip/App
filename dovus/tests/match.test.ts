@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIGHTER, MATCH } from '../src/game/config';
-import { createMatch, matchWinner, resetMatch, stepMatch, type Match } from '../src/game/match';
+import { createMatch, introduce, introduced, matchWinner, resetMatch, skipEntrance, stepMatch, type Match } from '../src/game/match';
+import { SLOW_END } from '../src/render/cinema';
 import type { Button } from '../src/game/input';
 import { announcement, curtain, secondsLeft } from '../src/ui/announce';
 import { press } from './helpers';
@@ -22,6 +23,43 @@ function knockOut(match: Match, loser: 0 | 1): void {
   }
   expect(match.phase).toBe('roundEnd');
 }
+
+describe('maç başındaki tanıtım', () => {
+  it('dövüşçüleri sırayla tanıtır, tuşlar dövüştürmez, süre akmaz', () => {
+    const match = createMatch();
+    introduce(match);
+    expect(introduced(match)).toBe(0);
+    run(match, MATCH.entranceFrames, ['right', 'punch']);
+    expect(introduced(match)).toBe(1);
+    expect(match.fight.fighters.map((f) => f.state)).toEqual(['idle', 'idle']);
+    run(match, MATCH.entranceFrames);
+    expect(introduced(match)).toBeNull();
+    expect(match).toMatchObject({ phase: 'intro', phaseFrame: 0, timeLeft: MATCH.roundFrames });
+    expect(announcement(match)).toBe('1. raunt');
+    expect(curtain(match)).toBe(0);
+  });
+
+  it('istenince geçilir', () => {
+    const match = createMatch();
+    introduce(match);
+    run(match, 5);
+    skipEntrance(match);
+    expect(match.phase).toBe('intro');
+    run(match, MATCH.introFrames);
+    skipEntrance(match);
+    expect(match.phase).toBe('fight');
+  });
+
+  it('sonraki rauntlarda çıkmaz', () => {
+    const match = createMatch();
+    introduce(match);
+    skipEntrance(match);
+    knockOut(match, 1);
+    run(match, MATCH.roundEndFrames);
+    expect(match).toMatchObject({ phase: 'intro', round: 2 });
+    expect(curtain(match)).toBe(1);
+  });
+});
 
 describe('raunt başlangıcı', () => {
   it('"Dövüş!" denene kadar tuşlar işlemez ve süre akmaz', () => {
@@ -135,8 +173,11 @@ describe('yazılar', () => {
     expect(announcement(match)).toBeNull();
     const next = createMatch();
     knockOut(next, 0);
+    // Yazı düşüşü kapatmasın diye ağır çekimin bitmesini bekler.
+    expect(announcement(next)).toBeNull();
+    run(next, SLOW_END);
     expect(announcement(next)).toBe('K.O.');
-    run(next, MATCH.roundEndFrames - 1);
+    run(next, MATCH.roundEndFrames - SLOW_END - 1);
     expect(announcement(next)).toBe('Poyraz kazandı');
   });
 

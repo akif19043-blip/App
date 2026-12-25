@@ -6,14 +6,15 @@ import { FixedClock } from './game/clock';
 import { SPECIAL } from './game/config';
 import { stepFight } from './game/fight';
 import { combine, NO_INPUT, type InputSource } from './game/input';
-import { createMatch, matchWinner, resetMatch, stepMatch } from './game/match';
+import { createMatch, introduce, introduced, matchWinner, resetMatch, skipEntrance, stepMatch } from './game/match';
 import { KeyboardInput, PLAYER_1_KEYS, PLAYER_2_KEYS } from './input/keyboard';
+import { closeUp, dusk, pace } from './render/cinema';
 import { FpsMeter, QUALITY_LEVELS, QualityControl } from './render/quality';
 import { Stage, type Focus } from './render/stage';
 import { nameOf } from './ui/announce';
 import { Hud } from './ui/hud';
 import { Menu, type Screen } from './ui/menu';
-import { DEFAULTS, LEVELS, loadSettings, saveSettings, type Rival } from './ui/settings';
+import { calm, DEFAULTS, LEVELS, loadSettings, saveSettings, type Rival } from './ui/settings';
 import { TouchControls } from './ui/touchControls';
 
 const FOCUS: Record<Screen, Focus | null> = {
@@ -31,7 +32,7 @@ const MUSIC: Record<Screen, Track | null> = {
 const message = document.getElementById('message')!;
 const container = document.getElementById('game')!;
 
-const settings = loadSettings({ ...DEFAULTS, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches });
+const settings = loadSettings(DEFAULTS);
 const match = createMatch(settings.pair);
 const { fight } = match;
 const stage = new Stage(container, fight);
@@ -84,7 +85,9 @@ const menu = new Menu(container, settings, {
 function applySettings(): void {
   sounds.volume = settings.volume;
   music.volume = settings.music;
-  stage.shake.enabled = settings.shake;
+  const moves = settings.camera && !calm.matches;
+  stage.cameraMoves = moves;
+  container.classList.toggle('still', !moves);
   stage.boxes.root.visible = settings.boxes;
   if (!settings.fps) hud.showFps(null);
   stage.setQuality(settings.picture === 'light' ? QUALITY_LEVELS.length - 1 : quality.level);
@@ -108,6 +111,7 @@ function begin(): void {
       clearTimeout(loading);
       message.textContent = '';
       resetMatch(match, settings.pair);
+      introduce(match);
       player2 = rival === 'human' ? keyboard2 : new AiInput(fight, 1, rival);
       hud.begin(match, LEVELS.find(([id]) => id === rival)?.[1] ?? '');
       menu.show('fight');
@@ -151,22 +155,35 @@ container.addEventListener('click', (event) => {
 // Android uygulamasında telefonun geri tuşu.
 if ('Capacitor' in window) import('./android').then(({ onBackButton }) => onBackButton(goBack)).catch(console.warn);
 
+// Tanıtım, ekrana dokununca veya bir tuşa basınca geçilir.
+window.addEventListener('pointerdown', (event) => {
+  if (!paused && !(event.target as Element).closest('button')) skipEntrance(match);
+});
+window.addEventListener('keydown', (event) => {
+  if (!paused && !event.repeat && event.code !== 'Escape') skipEntrance(match);
+});
+calm.addEventListener?.('change', applySettings);
+
 let last = performance.now();
 function frame(now: number): void {
   const seconds = Math.max(0, now - last) / 1000;
   last = now;
-  const steps = clock.advance(seconds);
+  // Ağır çekimde adımlar seyrekleşir; her adım yine aynı adımdır.
+  const flow = seconds * (paused ? 1 : pace(match));
+  const steps = clock.advance(flow);
   const inMatch = menu.screen === 'fight' || menu.screen === 'result';
   for (let i = 0; i < steps && !paused; i++) {
     const inputs = [player1.read(), player2.read()] as const;
     if (inMatch) stepMatch(match, menu.screen === 'fight' ? inputs : [NO_INPUT, NO_INPUT]);
     else stepFight(fight, [NO_INPUT, NO_INPUT]);
+    stage.introduce(introduced(match));
     stage.step();
     if (!inMatch) continue;
     hud.step(match);
     for (const cue of cuesFor(match)) sounds.play(cue);
   }
-  stage.draw(paused ? 1 : clock.alpha, paused ? 0 : seconds);
+  const alpha = paused ? 1 : clock.alpha;
+  stage.draw(alpha, paused ? 0 : seconds, paused ? 0 : flow, closeUp(match, alpha), dusk(match, alpha));
   hud.update(match, menu.screen !== 'fight');
   touch.showCharge(1 - fight.fighters[0].specialWait / SPECIAL.cooldown);
   if (match.phase === 'matchEnd' && menu.screen === 'fight') showResult();

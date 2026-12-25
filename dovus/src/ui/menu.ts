@@ -3,7 +3,7 @@ import { ARENA_IDS, type ArenaId } from '../render/arena';
 import { add, button } from './dom';
 import './menu.css';
 import { ARENA_NAMES, ROSTER } from './roster';
-import { LEVELS, type Rival, type Settings } from './settings';
+import { calm, LEVELS, type Rival, type Settings } from './settings';
 
 /** `you` ve `rival` dövüşçü seçimi, `fight` menüsüz oyundur. */
 export type Screen = 'home' | 'you' | 'rival' | 'arena' | 'settings' | 'pause' | 'result' | 'fight';
@@ -193,7 +193,10 @@ export class Menu {
     this.slider(list, 'Vuruş sesleri', settings.volume, (value) => (settings.volume = value));
     this.slider(list, 'Müzik', settings.music, (value) => (settings.music = value));
     const onOff = [[true, 'Açık'], [false, 'Kapalı']] as const;
-    this.options(list, 'Vuruşta ekran titresin', onOff, settings.shake, (on) => (settings.shake = on));
+    if (calm.matches) {
+      const row = this.options(list, 'Kamera hareketi (telefonun kapattı)', onOff, false, () => {});
+      for (const choice of row.querySelectorAll('button')) choice.disabled = true;
+    } else this.options(list, 'Kamera hareketi', onOff, settings.camera, (on) => (settings.camera = on));
     this.options(list, 'Görüntü', [['auto', 'Otomatik'], ['light', 'Hızlı']] as const, settings.picture, (picture) => (settings.picture = picture));
     this.options(list, 'FPS sayacı', onOff, settings.fps, (on) => (settings.fps = on));
     this.options(list, 'Çarpışma kutuları', onOff, settings.boxes, (on) => (settings.boxes = on));
@@ -229,7 +232,7 @@ export class Menu {
   }
 
   /** Yan yana duran seçeneklerden biri seçilir. */
-  private options<T>(parent: HTMLElement, title: string, choices: readonly (readonly [T, string])[], value: T, set: (value: T) => void): void {
+  private options<T>(parent: HTMLElement, title: string, choices: readonly (readonly [T, string])[], value: T, set: (value: T) => void): HTMLElement {
     const row = add(parent, 'div', 'menu-row');
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', title);
@@ -244,6 +247,7 @@ export class Menu {
     );
     const mark = (chosen: T) => buttons.forEach((element, i) => element.setAttribute('aria-pressed', String(choices[i][0] === chosen)));
     mark(value);
+    return row;
   }
 
   private steps(panel: HTMLElement, back: Screen, next: string, onNext: () => void): void {
