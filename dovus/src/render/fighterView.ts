@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { FIGHTER } from '../game/config';
 import type { Fighter } from '../game/fighter';
-import { clipFor, ClipPlayer, hitClip, openHand, wrapClipTime, type ClipName } from './clips';
+import { clipFor, ClipPlayer, hitClip, openHand, raisedFingers, wrapClipTime, type ClipName } from './clips';
 import { ContactShadow } from './contactShadow';
 import { EXPRESSIONS, Face, lookFor } from './face';
 import type { FighterModel } from './models';
@@ -16,6 +16,9 @@ const BLOCK_FLASH = new THREE.Color(0x3f8fff);
 const SHIVER = 0.03;
 /** Rakibe dönmenin kare başına payı. */
 const TURN_SPEED = 1 / 9;
+const WHOLE_TURN = 2 * Math.PI;
+/** Hareketlerin yazıldığı boy; `blender/motion.py` ile aynıdır (metre). */
+const DRAWN_HEIGHT = 1.8;
 
 /** Bir dövüşçünün 3D modeli. Dövüş mantığını yalnızca okur, değiştirmez. */
 export class FighterView {
@@ -26,6 +29,9 @@ export class FighterView {
   readonly fist = new THREE.Vector3();
   /** Sağ ayağın son çizimdeki yeri. */
   readonly foot = new THREE.Vector3();
+  /** Başın son çizimdeki tepesi ve başın yukarısının baktığı yön. */
+  readonly crown = new THREE.Vector3();
+  readonly crownUp = new THREE.Vector3(0, 1, 0);
   readonly shadow: ContactShadow;
   /** Dövüşte olandan bağımsız gösterilen hareket: seçim ekranında zafer, maç başında tanıtım duruşu. */
   show: ClipName | null = null;
@@ -35,6 +41,10 @@ export class FighterView {
   private chill = 0;
   private readonly hand: THREE.Object3D;
   private readonly toe: THREE.Object3D;
+  private readonly head: THREE.Object3D;
+  /** Dövüşçünün boyu ve başının boynundan tepesine uzunluğu. */
+  private readonly height: number;
+  private readonly headLength: number;
   private readonly body = new THREE.Group();
   private readonly materials: THREE.MeshStandardMaterial[] = [];
   private readonly player: ClipPlayer;
@@ -46,6 +56,8 @@ export class FighterView {
   private readonly hands: [number, number] = [0, 0];
   private handsFrom: [number, number] = [0, 0];
   private expressive = true;
+  /** Son çizimde biçimler kullanıldı mı? */
+  private morphed = true;
   private swaying = true;
 
   private readonly previousPosition = new THREE.Vector2();
@@ -53,6 +65,9 @@ export class FighterView {
   /** 0: sağa bakıyor, 1: sola bakıyor. */
   private turn: number;
   private previousTurn: number;
+  /** Bitirişte kendi çevresinde döndüğü açı. */
+  private spin = 0;
+  private previousSpin = 0;
   private flash = 0;
   private flashColor = HIT_FLASH;
   private shiver = 0;
@@ -64,8 +79,14 @@ export class FighterView {
   ) {
     // Model +Z yönüne bakar; oyunda ileri yön +X.
     model.scene.rotation.y = Math.PI / 2;
+    let standing = 0;
+    let neck = 0;
     model.scene.traverse((object) => {
       if (!(object instanceof THREE.SkinnedMesh)) return;
+      const points = (object.geometry as THREE.BufferGeometry).getAttribute('position');
+      for (let i = 0; i < points.count; i++) standing = Math.max(standing, points.getY(i));
+      const head = object.skeleton.bones.findIndex(({ name }) => name.endsWith('Head'));
+      neck = this.crown.setFromMatrixPosition(object.skeleton.boneInverses[head].clone().invert()).y;
       object.castShadow = true;
       // Saç tutamları birbirine gölge düşürünce kara benekler olur.
       object.receiveShadow = !(object.material as THREE.Material).name.endsWith('_hair');
@@ -84,6 +105,9 @@ export class FighterView {
     };
     this.hand = bone('RightHand');
     this.toe = bone('RightToeBase');
+    this.head = bone('Head');
+    this.height = standing;
+    this.headLength = standing - neck;
     this.shadow = new ContactShadow([
       { bone: bone('LeftFoot'), width: 0.5, dark: 0.55, rest: 0.1 },
       { bone: bone('RightFoot'), width: 0.5, dark: 0.55, rest: 0.1 },
@@ -112,10 +136,9 @@ export class FighterView {
     this.chill = 1;
   }
 
-  /** Yüz ifadeleri ve açılan eller. Yavaş telefonda kapanır. */
+  /** Yüz ifadeleri ve açılan eller. Yavaş telefonda bitiriş dışında kapanır. */
   set expressions(on: boolean) {
     this.expressive = on;
-    if (!on) this.morphs.reset();
   }
 
   /** Sallanan kuşak, saç ve kol uçları. Yavaş telefonda kapanır. */
@@ -124,8 +147,8 @@ export class FighterView {
     if (!on) this.sway.reset();
   }
 
-  /** Dövüşün her sabit adımından sonra çağrılır. `frozen`: bu adımda kimse kımıldamadı. */
-  step(f: Fighter, frozen: boolean): void {
+  /** Dövüşün her sabit adımından sonra çağrılır. `frozen`: bu adımda kimse kımıldamadı. `spin`: kendi çevresinde dönüyorsa açısı. */
+  step(f: Fighter, frozen: boolean, spin: number | null = null): void {
     this.previousPosition.copy(this.position);
     this.position.set(f.x, f.y);
     this.previousTurn = this.turn;
@@ -144,6 +167,15 @@ export class FighterView {
     const goal = f.facing === 1 ? 0 : 1;
     this.turn += THREE.MathUtils.clamp(goal - this.turn, -TURN_SPEED, TURN_SPEED);
 
+    this.previousSpin = this.spin;
+    if (spin !== null) this.spin = spin;
+    else if (this.spin !== 0) {
+      // Dönmesi yarıda kesilen, en yakın tam dönüşe usulca varır.
+      const whole = Math.round(this.spin / WHOLE_TURN) * WHOLE_TURN;
+      this.spin += (whole - this.spin) * 0.2;
+      if (Math.abs(whole - this.spin) < 0.01) this.spin = this.previousSpin = 0;
+    }
+
     if (this.player.step(f, this.show)) {
       this.pose.remember();
       this.handsFrom = [...this.hands];
@@ -159,12 +191,13 @@ export class FighterView {
   /** Her çizimde çağrılır; son iki adımın arasını yumuşatır. `flow`: oyunda geçen süre (saniye). */
   draw(alpha: number, flow: number): void {
     const { x, y } = this.drawn.lerpVectors(this.previousPosition, this.position, alpha);
-    this.root.position.set(x + this.shiver, y, 0);
+    // Uzun boylu olan da kısa boylu olan da beline kadar gömülür.
+    this.root.position.set(x + this.shiver, y < 0 ? (y * this.height) / DRAWN_HEIGHT : y, 0);
 
     // Sola bakan dövüşçü aynalanır: göğsü hep kameraya dönük kalır. Dönerken
     // kameraya baktığı anda aynalandığı için geçiş görünmez.
     const turn = THREE.MathUtils.lerp(this.previousTurn, this.turn, alpha);
-    this.body.rotation.y = -Math.PI * turn;
+    this.body.rotation.y = -Math.PI * turn + THREE.MathUtils.lerp(this.previousSpin, this.spin, alpha);
     this.body.scale.z = turn < 0.5 ? 1 : -1;
 
     const { clip, previousTime, time, age, blend: frames } = this.player;
@@ -173,7 +206,13 @@ export class FighterView {
     const blend = THREE.MathUtils.smoothstep(age + alpha, 0, frames);
     this.pose.apply(clip, frame, blend);
     for (const side of [0, 1] as const) this.hands[side] = THREE.MathUtils.lerp(this.handsFrom[side], openHand(info, side, frame), blend);
-    if (this.expressive) {
+    // Bitirişte hız yetişmese de parmaklar görünür; yoksa sayma anlaşılmaz.
+    const expressive = this.expressive || clip === 'finale';
+    if (this.morphed && !expressive) this.morphs.reset();
+    this.morphed = expressive;
+    if (expressive) {
+      const raised = raisedFingers(info, frame) * blend;
+      for (const finger of [1, 2, 3]) this.morphs.set(`finger_${finger}`, THREE.MathUtils.clamp(raised - finger + 1, 0, 1));
       this.morphs.set('open_left', this.hands[0]);
       this.morphs.set('open_right', this.hands[1]);
       for (const name of EXPRESSIONS) this.morphs.set(name, this.face.weights[name]);
@@ -184,6 +223,9 @@ export class FighterView {
     }
     this.hand.getWorldPosition(this.fist);
     this.toe.getWorldPosition(this.foot);
+    this.head.getWorldPosition(this.crown);
+    this.crownUp.setFromMatrixColumn(this.head.matrixWorld, 1).normalize();
+    this.crown.addScaledVector(this.crownUp, this.headLength);
 
     this.shadow.draw();
     this.model.dye.soot.value = this.soot;

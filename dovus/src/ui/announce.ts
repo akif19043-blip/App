@@ -30,13 +30,14 @@ export function announcement(match: Match): string | null {
     case 'fight':
       return phaseFrame < FIGHT_LINGER ? 'Dövüş!' : null;
     case 'chance': {
-      if (match.called || phaseFrame < IMPACT.koFreeze) return null;
+      // Hemen basılsa da yazı okunacak kadar durur.
+      if (phaseFrame < IMPACT.koFreeze || (match.called && phaseFrame >= IMPACT.koFreeze + CHANCE.notice)) return null;
       // İki kişilik oyunda "senin" kime dendiği belli olsun.
       const both = match.finishers.every(Boolean);
       return both ? `Son söz senin, ${nameOf(match, result!.winner!)}!` : 'Son söz senin!';
     }
     case 'finale':
-      return phaseFrame < FINALE_CALL ? (ROSTER[match.characters[result!.winner!]].finale ?? null) : null;
+      return phaseFrame < FINALE_CALL ? ROSTER[match.characters[result!.winner!]].finale : null;
     case 'roundEnd':
       if (!result) return null;
       if (result.reason === 'finale') return `${nameOf(match, result.winner!)} kazandı`;

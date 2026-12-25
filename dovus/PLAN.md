@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-10 bitti. Aşama 11'in ilk yarısı yapıldı: 3 saniyelik süre ve Kor'un bitirişi. Kullanıcı deneyip beğenirse öbür 5 dövüşçünün bitirişi yapılacak; beğenmeden başlanmaz.
+**Şu anki durum:** Aşama 1-10 bitti. Aşama 11'de 6 dövüşçünün de bitirişi yapıldı; kullanıcının telefonda denemesi bekleniyor. Yeni aşama kararlaştırılmadı.
 
 ## Oyun
 
@@ -24,7 +24,7 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 8 | Sinema ve darbe: K.O., özel, tanıtım, düşüp kalkma | Vuruşlar ve K.O. film gibi görünüyor | Bitti |
 | 9 | Canlı dövüşçüler ve joystick | Dövüşçüler canlı duruyor, her biri kendi stiliyle dövüşüyor | Bitti |
 | 10 | Gerçekçi görünüş: cilt, kumaş, özel hareketin ışığı, düşüşte toz ve kar, ek kıyafet renkleri | Dövüşçüler daha gerçek görünüyor | Bitti |
-| 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | Kor yapıldı, denenecek; 5'i bekliyor |
+| 11 | Kansız bitiriş hareketleri | Son vuruştan sonra her dövüşçünün kendi bitirişi var | 6'sı da yapıldı, denenecek |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -268,31 +268,33 @@ Vuruş süreleri, hasar ve bilgisayar rakip değişmedi.
 
 ## Aşama 11: Bitiriş hareketleri
 
-Kansız ve özgün. Kullanıcı 6 fikri de onayladı. Önce yalnızca Kor'unki yapıldı.
+Kansız ve özgün. Kullanıcı 6 fikri de onayladı. Önce Kor'unki, sonra öbür 5'i yapıldı.
 
 - [x] Maçı kazandıran vuruştan sonra 3 saniye süre: rakip sallanır, "Son söz senin!" yazar, Özel düğmesi parlar
 - [x] Kor'un bitirişi: Sıcak Hava
 - [x] Bitirişi geçme: ekrana dokununca veya bir tuşa basınca
 - [x] Alev ve el çırpma sesleri
 - [x] Testler, yeni APK
-- [ ] Kullanıcı Kor'un bitirişini denedi ve beğendi
-- [ ] Öbür 5 bitiriş
+- [x] Düzeltildi: tuşlara hızlı basınca "Son söz senin!" yazısı görünmeden bitiriş başlıyor ve hemen geçiliyordu
+- [x] Öbür 5 bitiriş, yeni sesleri (dönen rüzgâr, gök gürültüsü, parmak şıklatma, buzda kayma, çiçek) ve testleri
+- [ ] Kullanıcı 6 bitirişi telefonda denedi ve beğendi; FPS'e baktı
 
 | Dövüşçü | Bitiriş | Ne olur? | Durum |
 |---|---|---|---|
 | Kor | Sıcak Hava | Yere yumruk atar, rakibin çevresinde ateşten bir halka yanar. Sıcak hava rakibi balon gibi kaldırır. Kor ellerini çırpınca ateş söner. Rakip, isli ve dumanı tüten halde yere düşer. | Yapıldı |
-| Poyraz | Topaç | Rüzgâr rakibi topaç gibi döndürür; yerdeki yaprak, kar veya kum da döner. Poyraz tek parmağıyla rüzgârı durdurur. Başı dönen rakip birkaç adım sendeler ve devrilir. | Bekliyor |
-| Derya | Gelgit | Bir dalga rakibi ekranın kenarına götürür. Sonra su çekilir ve rakibi Derya'nın ayaklarının önüne geri bırakır. | Bekliyor |
-| Toprak | Bahçıvan | Ayağını yere vurur, rakip beline kadar toprağa gömülür. Başında küçük bir çiçek açar. Toprak çiçeği beğenip başını sallar. | Bekliyor |
-| Şimşek | Geç Gelen Gök Gürültüsü | Bir ışık gibi rakibin yanından geçer ve arkasını döner. Önce hiçbir şey olmaz. Üç parmağıyla sayar, sonra gürültü gelir ve rakibi devirir. | Bekliyor |
-| Ayaz | Buz Pisti | Parmağını şıklatır, yer buz olur. Rakip kayar, çırpınır ve düşer. Ayaz buzda süzülüp selam verir. | Bekliyor |
+| Poyraz | Topaç | Rüzgâr rakibi topaç gibi döndürür; yerdeki yaprak, kar veya kum da döner. Poyraz tek parmağıyla rüzgârı durdurur. Başı dönen rakip birkaç adım sendeler ve devrilir. | Yapıldı |
+| Derya | Gelgit | Bir dalga rakibi ekranın kenarına götürür. Sonra su çekilir ve rakibi Derya'nın ayaklarının önüne geri bırakır. | Yapıldı |
+| Toprak | Bahçıvan | Ayağını yere vurur, rakip beline kadar toprağa gömülür. Başında küçük bir çiçek açar. Toprak çiçeği beğenip başını sallar. Rakip, başında çiçekle gömülü kalır. | Yapıldı |
+| Şimşek | Geç Gelen Gök Gürültüsü | Bir ışık gibi rakibin yanından geçer ve arkasını döner. Önce hiçbir şey olmaz. Üç parmağıyla sayar, sonra yıldırım düşer, gürültü gelir ve rakip isli halde devrilir. | Yapıldı |
+| Ayaz | Buz Pisti | Parmağını şıklatır, yer buz olur. Rakip kayar, çırpınır ve düşer. Ayaz buzda süzülüp selam verir. | Yapıldı |
 
 **Nasıl çalışır:**
 
 1. Süre yalnızca maçı kazandıran K.O.'dan sonra verilir. Süre bitince kazanılan maçta ve ikisi birden düşünce verilmez.
 2. Özel'e basılırsa bitiriş oynar. Basılmazsa rakip olağan biçimde düşer. Özel çubuğunun dolu olması gerekmez.
-3. Tuş K.O. anında basılıysa sayılmaz; bırakıp yeniden basmak gerekir.
+3. Tuş K.O. anında basılıysa sayılmaz; bırakıp yeniden basmak gerekir. Yazı çıkınca basılan hatırlanır, bitiriş yazı okunacak kadar durduktan sonra başlar.
 4. Bilgisayar kazanırsa bitiriş yapmaz. İki kişilik oyunda kazanan oyuncu yapabilir.
-5. Bitirişi henüz olmayan dövüşçü kazanınca rakip eskisi gibi hemen düşer.
+5. Bitirişin ilk 2 saniyesi geçilmez; sonra dokununca geçilir ve rakip olduğu yerde düşer. Gömülen rakip gömülü kalır.
 
-Hasar, vuruş süreleri ve bilgisayar rakip değişmedi. Bilgisayarda yapılan ölçümde bitirişin çizim süresi dövüşünkiyle aynı çıktı; telefondaki FPS'e kullanıcı bakacak.
+Hasar, vuruş süreleri ve bilgisayar rakip değişmedi. Bilgisayarda yapılan ölçümde bir bitiriş karesinin çizimi, sıradan dövüş karesinden en çok 1,4 kat uzun sürdü (Topaç).
+Telefon yetişemezse görüntü kendiliğinden sadeleşir. Telefondaki FPS'e kullanıcı bakacak. Dövüşçü dosyaları, animasyon kareleri seyreltilerek toplam 1 MB küçüldü.

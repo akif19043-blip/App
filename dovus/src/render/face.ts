@@ -1,4 +1,4 @@
-import { FIGHTER } from '../game/config';
+import { FIGHTER, type CharacterId } from '../game/config';
 import type { Fighter } from '../game/fighter';
 import { isTired, type ClipName } from './clips';
 
@@ -32,12 +32,24 @@ const LOOKS: Partial<Record<ClipName, Look>> = {
   finale: { fierce: 0.6 },
   dizzy: { gasp: 0.55, blink: 0.45 },
   float: { gasp: 1 },
+  spin: { gasp: 1 },
+  reel: { gasp: 0.5, blink: 0.5 },
+  adrift: { gasp: 1 },
+  buried: { gasp: 0.25 },
+  jolt: { gasp: 1 },
+  slip: { gasp: 1 },
 };
+/** Bitirişin kaçıncı karesinde gülümsemeye başladığı. */
+const SMILES: Record<CharacterId, number> = { kor: 210, poyraz: 150, derya: 170, toprak: 146, simsek: 62, ayaz: 196 };
+/** Gömülenin şaşkınlığı bu kadar kare sürer. */
+const STUNNED = 44;
 
 /** Dövüşçünün o andaki yüzü. */
 export function lookFor(f: Fighter, clip: ClipName): Look {
   // Raundu kaybeden yere düşünce gözlerini kapatır.
   if (clip === 'knockdown' && f.health <= 0 && f.stateFrame >= FIGHTER.fallFrames) return { blink: 1 };
+  if (clip === 'finale' && f.stateFrame >= SMILES[f.character]) return { smile: 0.8 };
+  if (clip === 'buried' && f.stateFrame < STUNNED) return { gasp: 1 };
   const look = LOOKS[clip];
   if (look) return look;
   if (!isTired(f)) return {};

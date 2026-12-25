@@ -26,6 +26,12 @@ export type ClipName =
   | 'win'
   | 'dizzy'
   | 'float'
+  | 'spin'
+  | 'reel'
+  | 'adrift'
+  | 'buried'
+  | 'jolt'
+  | 'slip'
   | 'finale';
 
 /** Vurulunca gövdenin değilen yerine göre oynayan hareket. */
@@ -56,11 +62,12 @@ export interface ClipInfo {
   impact?: number;
   /** Sol ve sağ elin kare kare açıklığı: 0 yumruk, 1 açık el. Yoksa iki el de yumruktur. */
   open?: [number[], number[]];
+  /** Sağ yumrukta kare kare kaç parmağın kalkık olduğu. Yoksa hiç kalkmaz. */
+  fingers?: number[];
   /** Bitirişin anları; `config.ts` içindeki FINALES ile aynıdır. */
   moments?: Record<string, number>;
 }
 
-/** `finale` yalnızca bitirişi olan dövüşçülerde vardır. */
 export type ClipTable = Record<ClipName, ClipInfo>;
 
 /** Yeni harekete kaç karede geçileceği. Saldırı ve darbe ani olmalı. */
@@ -89,10 +96,17 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
   win: 10,
   dizzy: 2,
   float: 12,
+  spin: 10,
+  reel: 8,
+  adrift: 5,
+  buried: 6,
+  jolt: 2,
+  slip: 6,
   finale: 8,
 };
-/** Sallanırken veya havadan düşen, vurulmuş gibi sarsılmaz; düşüşe yumuşak geçer. */
+/** Bitirişte zaten sallanan veya devrilmiş olan, vurulmuş gibi sarsılmaz; düşüşe yumuşak geçer. */
 const TOPPLE = 11;
+const UNSTEADY: readonly ClipName[] = ['dizzy', 'float', 'reel', 'adrift', 'slip'];
 
 /** Özel hareketin adı karaktere göre değişir, animasyonunun adı hep `special`. */
 function attackClip(f: Fighter): ClipName {
@@ -148,14 +162,18 @@ export function jumpClipTime(f: Fighter, info: ClipInfo): number {
   return Math.max(0, Math.min(1, f.y > 0 ? done : 1)) * info.frames;
 }
 
-/** Elin hareketin bu karesindeki açıklığı. */
-export function openHand(info: ClipInfo, side: 0 | 1, frame: number): number {
-  const track = info.open?.[side];
+/** Kare kare yazılmış bir değerin bu andaki hali. Yazılmamışsa 0. */
+function trackAt(track: number[] | undefined, frame: number): number {
   if (!track) return 0;
   const at = Math.floor(frame);
   const now = track[at] ?? track[track.length - 1];
   return now + ((track[at + 1] ?? now) - now) * (frame - at);
 }
+
+/** Elin hareketin bu karesindeki açıklığı. */
+export const openHand = (info: ClipInfo, side: 0 | 1, frame: number): number => trackAt(info.open?.[side], frame);
+/** Hareketin bu karesinde kaç parmağın kalkık olduğu. */
+export const raisedFingers = (info: ClipInfo, frame: number): number => trackAt(info.fingers, frame);
 
 /** Döngülü hareketleri başa sarar, diğerlerini son karede tutar. */
 export function wrapClipTime(time: number, info: ClipInfo): number {
@@ -190,9 +208,11 @@ export class ClipPlayer {
     const restarted = f.state === 'attack' && f.stateFrame === 0;
     const changed = next !== this.clip || restarted || struckAgain;
     this.age = changed ? 0 : this.age + 1;
-    if (changed) this.blend = next === 'knockdown' && (this.clip === 'dizzy' || this.clip === 'float') ? TOPPLE : BLEND_FRAMES[next];
+    if (changed) this.blend = next === 'knockdown' && UNSTEADY.includes(this.clip) ? TOPPLE : BLEND_FRAMES[next];
     this.clip = next;
-    const time = this.advance(f, changed ? (this.table[next].snap ?? 0) : this.time);
+    // Yarısından başlayan düşüşün hareketi de yarısından başlar.
+    const start = (this.table[next].snap ?? 0) + (next === 'knockdown' ? f.stateFrame : 0);
+    const time = this.advance(f, changed ? start : this.time);
     this.previousTime = changed ? time : this.time;
     this.time = time;
     return changed;

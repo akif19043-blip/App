@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ATTACKS, type AttackId, type SpecialId } from '../game/config';
 import type { Fight } from '../game/fight';
 import type { Limbs } from './effects';
-import { heat } from './finales';
+import { shine } from './finales';
 
 /** Özel hareketlerin çevreye verdiği ışığın rengi. */
 export const LIGHT: Record<SpecialId, number> = {
@@ -24,9 +24,6 @@ const FRONT = 0.9;
 /** Gücü 1 olan ışığın dövüşçülere ve yere etkisi. */
 const POWER = 8;
 const GROUND = 2.4;
-
-/** Bitirişteki ateş halkasının ışığının yüksekliği (metre). */
-const FIRE_LIGHT = 0.5;
 
 export interface Source {
   x: number;
@@ -56,8 +53,8 @@ export function sources({ fighters, projectiles, finale }: Pick<Fight, 'fighters
     const { bottom, top } = ATTACKS[attack].box;
     found.push({ x, y: (bottom + top) / 2, strength: FLYING, special: attack });
   }
-  const fire = finale ? heat(finale.config, finale.frame) : 0;
-  if (fire > 0) found.push({ x: fighters[1 - finale!.by].x, y: FIRE_LIGHT, z: 0.1, strength: STRIKE * fire, special: 'ember' });
+  const lit = finale && shine(finale.config, finale.frame);
+  if (lit) found.push({ x: fighters[lit.on === 'winner' ? finale.by : 1 - finale.by].x, y: lit.y, z: 0.1, strength: STRIKE * lit.strength, special: lit.special });
   return found;
 }
 

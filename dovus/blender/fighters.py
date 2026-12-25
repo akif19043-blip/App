@@ -10,7 +10,7 @@ import numpy as np
 
 from drape import drape
 from geometry import Noise, Piece, bump, nowhere, smoothstep
-from hands import CURL, OPEN, bend_fingers
+from hands import COUNT, CURL, OPEN, STRAIGHT, bend_fingers
 
 SKIN, EYE = 0, 1
 SIDES = (("Left", 1), ("Right", -1))
@@ -45,6 +45,7 @@ class Fighter:
     height = 1.8
     targets = {}
     people = "caucasian"  # Yüz ifadelerinin hangi yüz tipine göre okunacağı.
+    fingers = 0  # Bitirişinde sağ elinin kaç parmağını tek tek kaldırdığı.
     dyes = ()  # Kıyafetin oyunda değişebilen iki rengi: ana renk ve ikinci renk (sınıftaki adları).
 
     def __init__(self, human, wardrobe):
@@ -62,6 +63,9 @@ class Fighter:
         opened, _ = bend_fingers(points, joints, weights, names, OPEN)
         side = {"left": points[:, 0] > 0, "right": points[:, 0] <= 0}
         self.morphs = {**self.faces, **{f"open_{s}": (opened - fists) * here[:, None] for s, here in side.items()}}
+        for i, finger in enumerate(COUNT[:self.fingers], 1):
+            raised, _ = bend_fingers(points, joints, weights, names, {**CURL, finger: STRAIGHT})
+            self.morphs[f"finger_{i}"] = (raised - fists) * side["right"][:, None]
         points = fists
 
         self.bones = [n for n in names if not ("Hand" in n and not n.endswith("Hand"))]

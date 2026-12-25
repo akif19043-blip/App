@@ -25,6 +25,11 @@ export type SoundName =
   | 'fall'
   | 'flames'
   | 'clap'
+  | 'wind'
+  | 'thunder'
+  | 'snap'
+  | 'skid'
+  | 'bloom'
   | 'bell'
   | 'ko';
 
@@ -66,12 +71,34 @@ const HIT: Record<AttackId, [SoundName, number]> = {
   frost: ['shatter', 0.9],
 };
 
-const MOMENT: Record<FinaleMoment, [SoundName, number]> = { slam: ['blast', 1], clap: ['clap', 1] };
-/** Yanan halkanın sesi bu kadar karede bir yeniden başlar; parçalar birbirine karışır. */
-const FLAMES_EVERY = 54;
+const MOMENT: Record<FinaleMoment, [SoundName, number][]> = {
+  slam: [['blast', 1]],
+  clap: [['clap', 1]],
+  gust: [['gale', 0.9]],
+  halt: [['swing', 0.6]],
+  rise: [['tide', 1]],
+  hit: [['splash', 1]],
+  turn: [['tide', 0.6]],
+  stomp: [['quake', 1]],
+  bloom: [['bloom', 0.8]],
+  dash: [['bolt', 1]],
+  one: [['click', 0.7]],
+  two: [['click', 0.7]],
+  three: [['click', 0.7]],
+  strike: [['thunder', 1], ['zap', 0.8]],
+  snap: [['snap', 1], ['frost', 0.7]],
+  slip: [['skid', 0.8]],
+  glide: [['swing', 0.5]],
+};
 
-const burns = ({ frame, config }: Finale) =>
-  frame >= config.slam && frame < config.clap - 20 && (frame - config.slam - 4) % FLAMES_EVERY === 0;
+/** Bitiriş boyunca süren ses: `every` karede bir yeniden başlar; parçalar birbirine karışır. */
+function humming({ frame, config }: Finale): [SoundName, number] | null {
+  const every = (from: number, to: number, step: number) => frame >= from && frame < to && (frame - from) % step === 0;
+  if (config.kind === 'hotAir' && every(config.slam + 4, config.clap - 20, 54)) return ['flames', 0.75];
+  if (config.kind === 'whirl' && every(config.gust + 8, config.halt - 22, 42)) return ['wind', 0.75];
+  if (config.kind === 'rink' && every(config.slip + 36, config.drop - 10, 36)) return ['skid', 0.6];
+  return null;
+}
 
 const MOVE = { jump: 0.3, land: 0.5, fall: 0.8 } as const;
 
@@ -84,7 +111,7 @@ function eventSounds(event: FightEvent): [SoundName, number][] {
       return event.ko ? [contact, ['ko', 1]] : [contact];
     }
     case 'finale':
-      return [MOMENT[event.moment]];
+      return MOMENT[event.moment];
     default:
       return [[event.type, MOVE[event.type]]];
   }
@@ -98,7 +125,8 @@ export function cuesFor(match: Match): Cue[] {
     return eventSounds(event).map(([sound, volume]): Cue => ({ sound, volume, pan: (x / ARENA.halfWidth) * 0.6 }));
   });
   const { finale } = fight;
-  if (finale && burns(finale)) cues.push({ sound: 'flames', volume: 0.75, pan: (fight.fighters[1 - finale.by].x / ARENA.halfWidth) * 0.6 });
+  const hum = finale && humming(finale);
+  if (hum) cues.push({ sound: hum[0], volume: hum[1], pan: (fight.fighters[1 - finale.by].x / ARENA.halfWidth) * 0.6 });
   const started = phase === 'fight' && phaseFrame === 0;
   const timeUp = phase === 'roundEnd' && phaseFrame === 0 && result?.reason === 'time';
   if (started || timeUp) cues.push({ sound: 'bell', volume: 0.5, pan: 0 });

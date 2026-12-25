@@ -48,6 +48,9 @@ def bake(fighter, rig):
         hands = np.round([p["open"] for p in frames], 2)
         if hands.any():
             meta["open"] = hands.T.tolist()
+        raised = np.round([p["fingers"][0] for p in frames], 2)
+        if raised.any():
+            meta["fingers"] = raised.tolist()
         for frame, p in enumerate(frames):
             turns, places = solver.solve(p)
             world = {n: Matrix(turns[n.split(":")[1]].tolist()) @ rest[n] for n in order}

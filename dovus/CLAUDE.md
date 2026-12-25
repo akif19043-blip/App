@@ -18,7 +18,8 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   Three.js veya DOM kullanmaz; böylece testler tarayıcısız çalışır.
 - Süreler saniye değil kare (1/60 sn) olarak yazılır.
 - Karakterler state machine kullanır: idle, walk, jump, crouch, attack, block, hit,
-  knockdown, rise, win; bitirişte dizzy (sallanır), float (havada asılı), finale (bitirişi yapan).
+  knockdown, rise, win; bitirişte dizzy (sallanır), finale (bitirişi yapan) ve kaybedenin
+  float, spin, reel, adrift, buried, jolt, slip durumları. Bunlarda yeri `src/game/finale.ts` hesaplar.
 - Her saldırının startup, active, recovery, hasar ve geri itme değerleri tek bir ayar
   dosyasında durur. Bu sayıları başka yere yazma.
 - Bilgisayar rakip (`src/game/ai.ts`) yalnızca tuşlara basar ve oyuncuyu `reaction` kare gecikmeyle
@@ -35,8 +36,8 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Özel hareketin ışığı (`src/render/glow.ts`) ve yerden kalkanlar (`src/render/litter.ts`) dövüşü yalnızca okur. Işık sayısı hiç
   değişmez; değişirse telefon oyun ortasında takılır.
 - Bitirişin kuralları `src/game/finale.ts` ve `match.ts` (`chance`, `finale`) içinde, kareleri `config.ts` (`FINALES`) içindedir;
-  hareketi `blender/motion.py` (`FINALES`), görüntüsü `src/render/finales.ts`. İki dosyadaki kareler aynı olmalı. Bitiriş yalnızca maç
-  kazanıldıktan sonra olur ve sonucu değiştirmez. Kansızdır.
+  hareketi `blender/motion.py` (`FINALES`), görüntüsü `src/render/acts/` (her bitirişe bir dosya; seçeni `src/render/finales.ts`). İki dosyadaki kareler aynı olmalı.
+  Bitiriş yalnızca maç kazanıldıktan sonra olur ve sonucu değiştirmez. Kansızdır.
 - Kıyafet renkleri `src/render/outfits.ts` içindedir. İlk renk `blender/roster.py` içindeki `dyes` ile aynı olmalı.
 - Yüz (`src/render/face.ts`), sallanan kumaş (`src/render/sway.ts`) ve yorgun duruş yalnızca görünüştür.
   Dövüşçülerin duruşu ve vuruşu farklı görünür, ama vuruş kareleri ve süreleri `blender/motion.py` içinde hepsinde aynıdır.
@@ -45,7 +46,7 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   içinde aynı olmalıdır.
 - Dövüşçü modelleri, yüz resimleri, dövüş yerleri ve logo `blender/`, `arena/`, `logo/` betikleriyle üretilir.
   `public/` içindekileri elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
-- Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi), `src/ui/roster.ts`, `src/render/outfits.ts`, `blender/roster.py`.
+- Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi, bitirişi), `src/ui/roster.ts`, `src/render/outfits.ts`, `blender/roster.py`.
   Yeni yer: `src/render/arena.ts` (`ARENA_IDS`), `src/ui/roster.ts`, `src/render/litter.ts` (`GROUNDS`), `arena/build.py`. Testler eksik dosyayı söyler.
 - Menü (`src/ui/menu.ts`) dövüşü bilmez, yalnızca olay bildirir; ekranlar arası akış `src/main.ts` içindedir.
 - Android projesi `android/` içindedir. Oyun değişince `npm run android` ile içine kopyalanır (Node 24 ister).

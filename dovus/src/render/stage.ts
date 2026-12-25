@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ATTACKS, IMPACT, type CharacterId } from '../game/config';
 import type { Fight } from '../game/fight';
+import { turning, type FinaleMoment } from '../game/finale';
 import { loadArena, type ArenaId, type ArenaLook } from './arena';
 import { BoxView } from './boxView';
 import { Braziers } from './braziers';
@@ -24,6 +25,8 @@ const DUSK = 0.72;
 const NAME_ROOM = 0.45;
 /** Yakın plan yarıda kesilirse (özele hazırlanan vurulursa) görüntü bu hızla yerine döner; tek karede sıçramaz. */
 const SETTLE = 25;
+/** Bitirişin sarsan anları. */
+const FINALE_SHAKE: Partial<Record<FinaleMoment, number>> = { slam: 1, stomp: 1, strike: 1, hit: 0.4 };
 
 interface Eye {
   x: number;
@@ -218,14 +221,14 @@ export class Stage {
   step(): void {
     const { fighters, frozen, events, finale } = this.fight;
     for (const event of events) if (event.type === 'hit') this.views[event.fighter]?.struck(event.height);
-    this.views.forEach((view, i) => view?.step(fighters[i], frozen));
+    const spun = turning(this.fight);
+    this.views.forEach((view, i) => view?.step(fighters[i], frozen, spun?.side === i ? spun.angle : null));
     const burnt = finale && this.views[1 - finale.by];
-    // Bitiriş geçilse de is birden belirmez.
-    if (burnt) burnt.soot += Math.max(0, sooty(finale.config, finale.frame) - burnt.soot) * 0.15;
+    if (burnt) burnt.soot += Math.max(0, sooty(finale) - burnt.soot) * 0.15;
     this.effects.step(this.fight);
     this.glow.step(this.fight);
     for (const event of events) {
-      if (event.type === 'finale' && event.moment === 'slam') this.shake.add(1);
+      if (event.type === 'finale') this.shake.add(FINALE_SHAKE[event.moment] ?? 0);
       if (event.type !== 'hit') continue;
       this.shake.add(event.ko ? 1 : ATTACKS[event.attack].shake * (event.blocked ? IMPACT.blocked : 1));
       if (event.attack === 'frost' && !event.blocked) this.views[event.fighter]?.freeze();

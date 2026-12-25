@@ -11,7 +11,7 @@ function facing(pair: Pair, distance: number) {
   fight.fighters.forEach((f, i) => Object.assign(f, { specialWait: 0, x: (i - 0.5) * distance }));
   return fight;
 }
-const limbs = [0, 1].map((x) => ({ fist: new THREE.Vector3(x, 1.4, 0), foot: new THREE.Vector3(x, 0.4, 0) }));
+const limbs = [0, 1].map((x) => ({ fist: new THREE.Vector3(x, 1.4, 0), foot: new THREE.Vector3(x, 0.4, 0), crown: new THREE.Vector3(), crownUp: new THREE.Vector3(0, 1, 0) }));
 
 describe('özel hareketin ışığı', () => {
   it.each(CHARACTER_IDS)('%s kendi rengiyle yanar, bitince söner', (id) => {

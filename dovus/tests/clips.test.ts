@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ATTACKS, CHARACTER_IDS, CHARACTERS, FIGHTER, FINALES } from '../src/game/config';
+import { MOMENTS } from '../src/game/finale';
 import { createFighter } from '../src/game/fighter';
 import { attackClipTime, BLEND_FRAMES, clipFor, ClipPlayer, hitClip, wrapClipTime, type ClipName, type ClipTable } from '../src/render/clips';
-import { MATCH, type AttackId, type CharacterId } from '../src/game/config';
+import { MATCH, type AttackId } from '../src/game/config';
 import { BREATH } from '../src/render/face';
 import type { Button } from '../src/game/input';
 import { fightAt, run } from './helpers';
 
 const models = CHARACTER_IDS;
-/** Bitiriş hareketi yalnızca bitirişi olanlarda vardır. */
-const namesOf = (model: CharacterId) => (Object.keys(BLEND_FRAMES) as ClipName[]).filter((name) => name !== 'finale' || FINALES[model]).sort();
+const names = (Object.keys(BLEND_FRAMES) as ClipName[]).sort();
 const file = (name: string) => readFileSync(new URL(`../public/models/${name}`, import.meta.url));
 const table = (model: string) => JSON.parse(file(`${model}.json`).toString()) as ClipTable;
 
@@ -19,16 +19,26 @@ describe.each(models)('%s modeli', (model) => {
     const glb = file(`${model}.glb`);
     const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
     const inside = json.animations.map((a: { name: string }) => a.name);
-    expect(inside.sort()).toEqual(namesOf(model));
-    expect(Object.keys(table(model)).sort()).toEqual(namesOf(model));
+    expect(inside.sort()).toEqual(names);
+    expect(Object.keys(table(model)).sort()).toEqual(names);
   });
 
   it('bitirişin anları ayarlardaki karelerle aynıdır', () => {
     const finale = FINALES[model];
-    if (!finale) return expect(table(model).finale).toBeUndefined();
-    const { slam, clap, cheer } = finale;
-    expect(table(model).finale.moments).toEqual({ slam, clap });
-    expect(table(model).finale.frames).toBeGreaterThanOrEqual(cheer);
+    const frames = finale as unknown as Record<string, number>;
+    expect(table(model).finale.moments).toEqual(Object.fromEntries(MOMENTS[finale.kind].map((name) => [name, frames[name]])));
+    expect(table(model).finale.frames).toBeGreaterThanOrEqual(finale.cheer);
+  });
+
+  it('bitirişlerde kaybedenin hareketi, durumu bitmeden tükenmez', () => {
+    const clips = table(model);
+    const { poyraz, derya, toprak, simsek, ayaz } = FINALES;
+    if (derya.kind !== 'ebb' || ayaz.kind !== 'rink' || poyraz.kind !== 'whirl' || simsek.kind !== 'thunder' || toprak.kind !== 'garden') throw new Error('tür');
+    expect(clips.reel.frames).toBeGreaterThanOrEqual(poyraz.drop - poyraz.still);
+    expect(clips.adrift.frames).toBeGreaterThanOrEqual(derya.drop - derya.hit);
+    expect(clips.slip.frames).toBeGreaterThanOrEqual(ayaz.drop - ayaz.slip);
+    // Dönen, çarpılan ve gömülen, gerektiği kadar yinelenen bir harekettedir.
+    for (const name of ['spin', 'jolt', 'buried'] as const) expect(clips[name].loop).not.toBeUndefined();
   });
 
   it('telefon için küçük kalır', () => {

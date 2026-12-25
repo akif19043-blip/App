@@ -1,5 +1,6 @@
-import { ATTACKS, CHARACTERS, FIGHTER, IMPACT } from '../game/config';
+import { ATTACKS, CHARACTERS, IMPACT } from '../game/config';
 import type { Fighter } from '../game/fighter';
+import { landing } from '../game/finale';
 import type { Match } from '../game/match';
 
 /**
@@ -23,7 +24,9 @@ const SPECIAL_OUT = 0.6;
 /** Kazananın Özel'e basması beklenirken yaklaşma ve kararmanın gücü, buna ulaşma süresi. */
 const CHANCE_WEIGHT = 0.5;
 const CHANCE_IN = 40;
-/** Bitirişte havadan düşenin yere değişi, bundan önce ve sonra bu kadar kare ağır çekimde görünür. */
+/** Bitirişte arka planın bütünüyle kararma süresi. */
+const DARK_IN = 30;
+/** Bitirişte düşenin yere değişi, bundan önce ve sonra bu kadar kare ağır çekimde görünür. */
 const FINALE_SLOW = { before: 7, after: 8, pace: 0.4 };
 
 export interface Shot {
@@ -50,7 +53,10 @@ export function pace(match: Match): number {
   const { phaseFrame } = match;
   const finale = performing(match);
   if (finale) {
-    const since = finale.frame - finale.config.drop - FIGHTER.fallFrames;
+    const landed = landing(finale.config);
+    // Su, rakibi usulca bırakır.
+    if (landed === null || finale.config.kind === 'ebb') return 1;
+    const since = finale.frame - landed;
     return since >= -FINALE_SLOW.before && since < FINALE_SLOW.after ? FINALE_SLOW.pace : 1;
   }
   return byKo(match) && phaseFrame >= IMPACT.koFreeze && phaseFrame < SLOW_END ? SLOW_PACE : 1;
@@ -75,10 +81,10 @@ export function dusk(match: Match, alpha: number): number {
   if (phase === 'chance') return waiting(match, alpha);
   const finale = performing(match);
   if (finale) {
-    const { slam, clap, drop } = finale.config;
+    const [first, second] = finale.config.dawn;
     const at = finale.frame + alpha;
-    const dark = CHANCE_WEIGHT + (1 - CHANCE_WEIGHT) * smooth(at / slam);
-    return Math.max(0, dark - 0.5 * smooth((at - clap) / 8) - 0.5 * smooth((at - drop - 10) / 40));
+    const dark = CHANCE_WEIGHT + (1 - CHANCE_WEIGHT) * smooth(at / DARK_IN);
+    return Math.max(0, dark - 0.5 * smooth((at - first) / 8) - 0.5 * smooth((at - second) / 40));
   }
   // Donmuş karede hiçbir şey ilerlemez.
   const at = fight.frozen ? 1 : alpha;

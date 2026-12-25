@@ -16,6 +16,13 @@ export type FighterState =
   | 'dizzy'
   /** Bitirişte havada asılı durur; yüksekliğini bitiriş belirler (`finale.ts`). */
   | 'float'
+  /** Bitirişlerde kaybedenin başına gelenler: döner, sendeler, suda sürüklenir, toprağa gömülür, çarpılır, buzda kayar. */
+  | 'spin'
+  | 'reel'
+  | 'adrift'
+  | 'buried'
+  | 'jolt'
+  | 'slip'
   /** Bitirişini yapar. */
   | 'finale';
 
@@ -192,6 +199,12 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
     if (f.stateFrame >= FIGHTER.riseFrames) decide(f, context);
   },
   dizzy() {},
+  spin() {},
+  reel() {},
+  adrift() {},
+  buried() {},
+  jolt() {},
+  slip() {},
   float(f) {
     // Yerçekimini karşılar; havada kendiliğinden inmez.
     f.vy = FIGHTER.gravity;
@@ -202,6 +215,8 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
 };
 
 function move(f: Fighter): void {
+  // Bitiriş dövüşçüyü sınırın dışına götürebilir; oradaki geri sıçramaz.
+  const limit = Math.max(ARENA.halfWidth, Math.abs(f.x));
   f.x += f.vx + f.pushVelocity;
   f.pushVelocity *= FIGHTER.pushFriction;
 
@@ -214,7 +229,7 @@ function move(f: Fighter): void {
       f.vx = 0;
     }
   }
-  f.x = Math.max(-ARENA.halfWidth, Math.min(ARENA.halfWidth, f.x));
+  f.x = Math.max(-limit, Math.min(limit, f.x));
 }
 
 export function stepFighter(f: Fighter, context: StepContext): void {

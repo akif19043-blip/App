@@ -37,7 +37,7 @@ describe('ses dosyaları', () => {
 
   it('hepsi birlikte telefon için küçük kalır', () => {
     const total = names.reduce((sum, name) => sum + readFileSync(new URL(`../public/sounds/${name}.wav`, import.meta.url)).length, 0);
-    expect(total).toBeLessThan(1_300_000);
+    expect(total).toBeLessThan(1_650_000);
   });
 });
 

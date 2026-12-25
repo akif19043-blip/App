@@ -52,6 +52,8 @@ export class Litter {
   private ground = GROUNDS.orman;
   private readonly leaves: Leaf[] = [];
   private readonly pose = new THREE.Object3D();
+  /** Yaprakları çevresinde döndüren rüzgâr (Poyraz'ın bitirişi). */
+  private readonly eddy = { x: 0, power: 0 };
 
   constructor(private readonly particles: Particles) {
     this.mesh = new THREE.InstancedMesh(leaf(1), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), MAX);
@@ -88,6 +90,17 @@ export class Litter {
     if (leaves) for (let i = 0; i < leaves.count * amount && this.leaves.length < MAX; i++) this.lift(x);
   }
 
+  /** Yerdeki kum, kar veya külün renkleri. */
+  get grains(): readonly number[] {
+    return this.ground.embers ?? this.ground.grains;
+  }
+
+  /** Havadaki yapraklar `x` çevresinde döner. `power` 0 olunca süzülüp düşerler. */
+  whirl(x: number, power: number): void {
+    this.eddy.x = x;
+    this.eddy.power = power;
+  }
+
   draw(seconds: number): void {
     const { mesh, pose, leaves } = this;
     const size = this.ground.leaves?.size ?? 0;
@@ -96,6 +109,7 @@ export class Litter {
       one.age += seconds;
       if (one.age >= one.life) continue;
       const { place, speed, turn } = one;
+      if (this.eddy.power > 0.05) this.carry(one, seconds);
       const slow = Math.exp(-2.4 * seconds);
       speed.set(speed.x * slow, speed.y * slow - 3.4 * seconds, speed.z * slow);
       const flying = place.y > 0.02 || speed.y > 0;
@@ -120,6 +134,21 @@ export class Litter {
     mesh.count = kept;
     mesh.visible = kept > 0;
     if (kept) mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Yaprağı rüzgârın çevresinde bir halkaya oturtur. Kendi `phase` değeri boyunu ve genişliğini belirler. */
+  private carry(one: Leaf, seconds: number): void {
+    const { place, speed, phase } = one;
+    const { x, power } = this.eddy;
+    one.age = Math.min(one.age, 0.4);
+    const [dx, dz] = [place.x - x, place.z];
+    const away = Math.hypot(dx, dz) || 1;
+    const inward = (0.8 + 0.4 * Math.abs(Math.sin(phase * 3)) - away) * 5;
+    const fast = 7 * power;
+    const follow = 1 - Math.exp(-8 * seconds);
+    speed.x += ((dz / away) * fast + (dx / away) * inward - speed.x) * follow;
+    speed.z += ((-dx / away) * fast + (dz / away) * inward - speed.z) * follow;
+    speed.y += ((0.3 + 1.7 * Math.abs(Math.sin(phase)) - place.y) * 4 + 3.4 * seconds - speed.y) * follow;
   }
 
   private lift(x: number): void {

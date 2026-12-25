@@ -136,6 +136,7 @@ class Poyraz(Person):
     wrap_color, wrap_range = rgb("2B3A48"), (0.22, 0.98)
     teal, lime, navy = rgb("1B7F7B"), rgb("A9C24C"), rgb("26344A")
     dyes = ("teal", "lime")
+    fingers = 1
 
     def pieces(self):
         waist = self.waist
@@ -285,6 +286,7 @@ class Simsek(Person):
     wrap_color, wrap_range = rgb("232326"), (0.55, 1.35)
     yellow, black = rgb("D9A21E"), rgb("202024")
     dyes = ("yellow", "black")
+    fingers = 3
 
     @property
     def beard_color(self):

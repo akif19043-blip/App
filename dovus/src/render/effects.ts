@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ATTACKS, type AttackId, type SpecialId } from '../game/config';
 import type { Fight, FightEvent, Projectile } from '../game/fight';
 import type { Fighter } from '../game/fighter';
+import { BOLT, FIRE, ICE, ROCK, STONE, WATER, WIND } from './acts/act';
 import { Arcs } from './arcs';
 import { Debris } from './debris';
 import { FinaleView } from './finales';
@@ -10,13 +11,6 @@ import { Particles } from './particles';
 import { iceMaterial, ProjectileView } from './projectiles';
 
 const SPARK = [0xffffff, 0xffe9a8, 0xffb347];
-const FIRE = [0xffa030, 0xff6a14, 0xe83408];
-const WIND = [0xd9fff5, 0x7ff0d8, 0x35c8b0];
-const WATER = [0xf2fdff, 0xa9e6f7, 0x4fb4d8];
-const ROCK = [0xb39a78, 0x8c7557, 0x6b573f];
-const STONE = [0x7a6b5b, 0x5c5044, 0x8a7b69, 0x4c433a];
-const BOLT = [0xffffff, 0xfff0a0, 0xffd23c];
-const ICE = [0xffffff, 0xcdeeff, 0x86cdf5];
 const GUARD = [0xffffff, 0x9cc8ff, 0x4f8dff];
 
 /** Özel hareketlerin vuruş rengi. */
@@ -27,10 +21,13 @@ const colorsOf = (attack: AttackId) => (ELEMENT as Partial<Record<AttackId, read
 
 type Hit = Extract<FightEvent, { type: 'hit' }>;
 
-/** Dövüşçünün çizilen sağ yumruğu ve sağ ayağı. */
+/** Dövüşçünün çizilen sağ yumruğu, sağ ayağı ve başının tepesi. */
 export interface Limbs {
   fist: THREE.Vector3;
   foot: THREE.Vector3;
+  crown: THREE.Vector3;
+  /** Başın yukarısının baktığı yön. */
+  crownUp: THREE.Vector3;
 }
 
 /** Vuruş kıvılcımları ve özel hareketlerin görüntüsü. Dövüşü yalnızca izler. */
@@ -39,11 +36,11 @@ export class Effects {
   readonly particles = new Particles();
   /** Yere göre değişen toz, yaprak, kar. */
   readonly litter = new Litter(this.particles);
-  private readonly finale = new FinaleView(this.particles, this.litter);
   private readonly projectiles = new ProjectileView();
-  private readonly rocks = new Debris(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), STONE);
-  private readonly shards = new Debris(iceMaterial(), ICE, 1.7);
-  private readonly arcs = new Arcs();
+  readonly rocks = new Debris(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), STONE);
+  readonly shards = new Debris(iceMaterial(), ICE, 1.7);
+  readonly arcs = new Arcs();
+  private readonly finale = new FinaleView(this);
   /** Yumrukların bir önceki çizimdeki yeri; alev aradaki yola yayılır. */
   private readonly lastFists = [new THREE.Vector3(), new THREE.Vector3()];
   /** Son çizimden beri geçen, donmamış adımlar. */

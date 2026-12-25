@@ -1,15 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { cuesFor } from '../src/audio/cues';
 import { AiInput } from '../src/game/ai';
-import { ARENA, CHANCE, FIGHTER, FINALE_LOCK, FINALES, IMPACT, MATCH, SPECIAL, type Pair } from '../src/game/config';
+import {
+  ARENA, CHANCE, CHARACTER_IDS, FIGHTER, FINALE_LOCK, FINALES, IMPACT, MATCH, SPECIAL, type CharacterId, type FinaleConfig, type FinaleKind, type Pair,
+} from '../src/game/config';
+import { landing, MOMENTS, turning, whirlAngle } from '../src/game/finale';
 import type { Button } from '../src/game/input';
 import { canSkipFinale, createMatch, matchWinner, resetMatch, skipFinale, stepMatch, type Match } from '../src/game/match';
 import { closeUp, dusk, pace } from '../src/render/cinema';
-import { heat, sooty } from '../src/render/finales';
+import { heat } from '../src/render/acts/hotAir';
+import { shine, sooty } from '../src/render/finales';
 import { announcement, chanceLeft, charge } from '../src/ui/announce';
 import { press } from './helpers';
 
-const KOR = FINALES.kor!;
+/** O türün ayarları. */
+function config<K extends FinaleKind>(id: CharacterId, kind: K): FinaleConfig<K> {
+  const found = FINALES[id];
+  if (found.kind !== kind) throw new Error(`${id}: ${found.kind}`);
+  return found as unknown as FinaleConfig<K>;
+}
+
+const KOR = config('kor', 'hotAir');
+/** Her dövüşçü bitirişini bu rakibe yapar. */
+const RIVAL: Record<CharacterId, CharacterId> = { kor: 'derya', poyraz: 'toprak', derya: 'kor', toprak: 'simsek', simsek: 'ayaz', ayaz: 'poyraz' };
 
 function run(match: Match, frames: number, a: Button[] = [], b: Button[] = []): void {
   for (let i = 0; i < frames; i++) stepMatch(match, [press(...a), press(...b)]);
@@ -93,7 +106,7 @@ describe('son söz', () => {
   it.each<[string, Setup]>([
     ['maç daha bitmediyse', { last: false }],
     ['bilgisayar kazandıysa', { pair: ['derya', 'kor'], winner: 1 }],
-    ['kazananın bitirişi yoksa', { pair: ['derya', 'kor'] }],
+    ['bilgisayar başka dövüşçüyle kazandıysa', { pair: ['kor', 'ayaz'], winner: 1 }],
   ])('%s verilmez; rakip hemen düşer', (_, setup) => {
     const match = win(setup);
     expect(match.phase).toBe('roundEnd');
@@ -155,6 +168,21 @@ describe('son söz', () => {
       if (i % 6 === 0) skipFinale(match);
     }
     expect(match.phase).toBe('finale');
+  });
+
+  it('yazı çıkar çıkmaz basan bir daha basmak zorunda kalmaz', () => {
+    const match = win();
+    run(match, IMPACT.koFreeze);
+    expect(announcement(match)).toBe('Son söz senin!');
+    run(match, 1, ['special']);
+    let seen = 0;
+    for (; match.phase === 'chance'; seen++) {
+      run(match, 1);
+      if (match.phase === 'chance') expect(announcement(match)).toBe('Son söz senin!');
+    }
+    expect(match.phase).toBe('finale');
+    expect(seen).toBeGreaterThanOrEqual(CHANCE.notice - 1);
+    expect(seen).toBeLessThan(CHANCE.notice + 60);
   });
 
   it('bilgisayarın bastığı tuşlar hiçbir şey başlatmaz', () => {
@@ -242,27 +270,6 @@ describe('Sıcak Hava', () => {
     expect(kor.state).toBe('win');
   });
 
-  it('hemen geçilmez; sonra her anda geçilir ve rakip olağan biçimde düşer', () => {
-    for (let at = FINALE_LOCK; at < KOR.end; at += 13) {
-      const match = win();
-      call(match);
-      run(match, FINALE_LOCK - 1);
-      skipFinale(match);
-      expect(match.phase).toBe('finale');
-      run(match, at - FINALE_LOCK + 1);
-      expect(canSkipFinale(match)).toBe(true);
-      skipFinale(match);
-      expect(match.phase).toBe('roundEnd');
-      const { fighters, finale } = match.fight;
-      expect(heat(KOR, finale!.frame)).toBe(0);
-      run(match, 60);
-      expect(fighters[1]).toMatchObject({ state: 'knockdown', y: 0 });
-      expect(fighters[0].state).toBe('win');
-      run(match, MATCH.finaleEndFrames);
-      expect(match.phase).toBe('matchEnd');
-    }
-  });
-
   it('yeniden başlatınca iz kalmaz', () => {
     const match = win();
     call(match);
@@ -271,24 +278,6 @@ describe('Sıcak Hava', () => {
     const fresh = createMatch(['kor', 'derya']);
     fresh.finishers = [true, false];
     expect(match).toEqual(fresh);
-  });
-
-  it('kamera, karanlık ve yazı sıçramaz', () => {
-    const match = win();
-    run(match, IMPACT.koFreeze + CHANCE.notice);
-    let last = { dusk: dusk(match, 0), weight: closeUp(match, 0)!.weight, kind: 'finale' };
-    run(match, 1, ['special']);
-    for (let i = 0; i < KOR.end + 150; i++) {
-      const shot = closeUp(match, 0);
-      const now = { dusk: dusk(match, 0), weight: shot?.weight ?? 0, kind: shot?.kind ?? last.kind };
-      expect(Math.abs(now.dusk - last.dusk)).toBeLessThan(0.13);
-      expect(Math.abs(now.weight - last.weight)).toBeLessThan(0.13);
-      if (now.kind !== last.kind) expect(now.weight).toBeLessThan(0.1);
-      last = now;
-      run(match, 1);
-    }
-    expect(last).toMatchObject({ dusk: 0, weight: 0 });
-    expect(match.phase).toBe('matchEnd');
   });
 
   it('sesler ve alev bitirişin anlarını izler', () => {
@@ -303,7 +292,200 @@ describe('Sıcak Hava', () => {
     expect(heat(KOR, KOR.slam)).toBe(0);
     expect(heat(KOR, KOR.top)).toBe(1);
     expect(heat(KOR, KOR.drop)).toBe(0);
-    expect(sooty(KOR, KOR.lift)).toBe(0);
-    expect(sooty(KOR, KOR.clap)).toBe(1);
+    expect(sooty({ config: KOR, frame: KOR.lift, cut: null })).toBe(0);
+    expect(sooty({ config: KOR, frame: KOR.clap, cut: null })).toBe(1);
+  });
+});
+
+interface Frame {
+  frame: number;
+  winner: { x: number; state: string };
+  loser: { x: number; y: number; state: string };
+  angle: number;
+}
+
+/** Bitirişi oynatır; kare kare yerleri, anları ve sesleri toplar. */
+function play(match: Match): { frames: Frame[]; moments: string[]; heard: string[]; fell: number | null; seconds: number } {
+  const frames: Frame[] = [];
+  const moments: string[] = [];
+  const heard: string[] = [];
+  let fell: number | null = null;
+  let seconds = 0;
+  const { fight } = match;
+  const { by } = fight.finale!;
+  const record = () => {
+    const [a, b] = [fight.fighters[by], fight.fighters[1 - by]];
+    frames.push({ frame: fight.finale!.frame, winner: { x: a.x, state: a.state }, loser: { x: b.x, y: b.y, state: b.state }, angle: turning(fight)?.angle ?? 0 });
+  };
+  record();
+  while (match.phase === 'finale') {
+    seconds += 1 / 60 / pace(match);
+    run(match, 1);
+    for (const event of fight.events) {
+      if (event.type === 'finale') moments.push(`${event.moment} ${fight.finale!.frame}`);
+      if (event.type === 'fall') fell = fight.finale!.frame;
+    }
+    for (const { sound } of cuesFor(match)) heard.push(sound);
+    record();
+  }
+  return { frames, moments, heard, fell, seconds };
+}
+
+describe.each(CHARACTER_IDS)('%s bitirişi', (id) => {
+  const finale = FINALES[id];
+  const pair: Pair = [id, RIVAL[id]];
+
+  it.each<[string, Setup]>([
+    ['ortada', {}],
+    ['rakip duvara dayalıyken', { at: ARENA.halfWidth - 0.7, gap: 0.7 }],
+    ['kazanan duvara dayalıyken', { at: -ARENA.halfWidth, gap: 0.7 }],
+    ['ikinci oyuncu yaparken', { pair: [RIVAL[id], id], winner: 1, finishers: [true, true] }],
+  ])('%s baştan sona oynar, kimse bir karede yer değiştirmez', (_, setup) => {
+    const match = win({ pair, ...setup });
+    call(match);
+    const by = setup.winner ?? 0;
+    const { frames, moments, fell, seconds } = play(match);
+    const numbers = finale as unknown as Record<string, number>;
+    expect(moments).toEqual(MOMENTS[finale.kind].map((name) => `${name} ${numbers[name]}`));
+    expect(fell).toBe(landing(finale));
+    expect(seconds).toBeGreaterThan(4);
+    expect(seconds).toBeLessThan(5.6);
+    for (let i = 1; i < frames.length; i++) {
+      const [last, now] = [frames[i - 1], frames[i]];
+      expect(Math.abs(now.loser.x - last.loser.x)).toBeLessThan(0.1);
+      // En hızlısı, havadan serbest düşen Kor'un rakibidir.
+      expect(Math.abs(now.loser.y - last.loser.y)).toBeLessThan((2 * KOR.height) / FIGHTER.fallFrames);
+      // Yalnızca Şimşek ışık gibi hızlıdır.
+      expect(Math.abs(now.winner.x - last.winner.x)).toBeLessThan(id === 'simsek' ? 0.85 : 0.06);
+      expect(Math.abs(now.angle - last.angle)).toBeLessThan(0.7);
+    }
+    const end = frames.at(-1)!;
+    expect(end.winner.state).toBe('win');
+    expect(end.loser.state).toBe(id === 'toprak' ? 'buried' : 'knockdown');
+    // İkisi birden ekrana sığar ve iç içe durmaz.
+    expect(Math.abs(end.winner.x - end.loser.x)).toBeGreaterThan(0.7);
+    expect(Math.abs(end.winner.x - end.loser.x)).toBeLessThan(2.2);
+    expect(match).toMatchObject({ phase: 'roundEnd', result: { winner: by, reason: 'finale' } });
+    expect(match.fight.fighters[by].health).toBe(FIGHTER.maxHealth);
+    run(match, MATCH.finaleEndFrames);
+    expect(match.phase).toBe('matchEnd');
+    expect(matchWinner(match)).toBe(by);
+    run(match, 300);
+    expect(match.fight.fighters[1 - by].state).toBe(end.loser.state);
+  });
+
+  it('hemen geçilmez; sonra her anda geçilir, rakip olduğu yerde kalır', () => {
+    for (let at = FINALE_LOCK; at < finale.end; at += 13) {
+      const match = win({ pair });
+      call(match);
+      run(match, FINALE_LOCK - 1);
+      skipFinale(match);
+      expect(match.phase).toBe('finale');
+      run(match, at - FINALE_LOCK + 1);
+      expect(canSkipFinale(match)).toBe(true);
+      const { fighters } = match.fight;
+      const soot = sooty(match.fight.finale!);
+      const before = fighters.map(({ x }) => x);
+      skipFinale(match);
+      expect(match.phase).toBe('roundEnd');
+      expect(sooty(match.fight.finale!)).toBe(soot);
+      expect(fighters.map(({ x }) => x)).toEqual(before);
+      for (let i = 0; i < 60; i++) {
+        run(match, 1);
+        for (const event of match.fight.events) expect(event.type).not.toBe('finale');
+        expect(Math.abs(fighters[1].x - before[1])).toBeLessThan(0.05);
+      }
+      const light = shine(finale, match.fight.finale!.frame);
+      expect(light?.strength ?? 0).toBeLessThan(0.05);
+      if (id === 'toprak') expect(fighters[1].state).toBe('buried');
+      else expect(fighters[1]).toMatchObject({ state: 'knockdown', y: 0 });
+      expect(fighters[0].state).toBe('win');
+      run(match, MATCH.finaleEndFrames);
+      expect(match.phase).toBe('matchEnd');
+    }
+  });
+
+  it('kamera ve karanlık sıçramaz', () => {
+    const match = win({ pair });
+    run(match, IMPACT.koFreeze + CHANCE.notice);
+    let last = { dusk: dusk(match, 0), weight: closeUp(match, 0)!.weight, kind: 'finale' };
+    run(match, 1, ['special']);
+    for (let i = 0; i < finale.end + 150; i++) {
+      const shot = closeUp(match, 0);
+      const now = { dusk: dusk(match, 0), weight: shot?.weight ?? 0, kind: shot?.kind ?? last.kind };
+      expect(Math.abs(now.dusk - last.dusk)).toBeLessThan(0.13);
+      expect(Math.abs(now.weight - last.weight)).toBeLessThan(0.13);
+      if (now.kind !== last.kind) expect(now.weight).toBeLessThan(0.1);
+      last = now;
+      run(match, 1);
+    }
+    expect(last).toMatchObject({ dusk: 0, weight: 0 });
+    expect(match.phase).toBe('matchEnd');
+  });
+});
+
+describe('her bitirişin kendi hikâyesi', () => {
+  const watch = (id: CharacterId) => {
+    const match = win({ pair: [id, RIVAL[id]] });
+    call(match);
+    const start = { winner: match.fight.fighters[0].x, loser: match.fight.fighters[1].x };
+    const { frames, heard } = play(match);
+    return { start, heard, at: (frame: number) => frames[frame] };
+  };
+
+  it('Topaç: rakip tam turlar atar, yüzü yine Poyraz’a döner, sendeler ve düşer', () => {
+    const poyraz = config('poyraz', 'whirl');
+    const { at, start, heard } = watch('poyraz');
+    expect(whirlAngle(poyraz, poyraz.gust)).toBe(0);
+    expect(whirlAngle(poyraz, poyraz.still)).toBeCloseTo(poyraz.turns * 2 * Math.PI);
+    expect(at(poyraz.full).loser).toMatchObject({ state: 'spin', x: start.loser });
+    const places = [16, 32, 48].map((since) => at(poyraz.still + since).loser.x - start.loser);
+    expect(places[0]).toBeLessThan(-0.2);
+    expect(places[1]).toBeGreaterThan(0.1);
+    expect(at(poyraz.drop - 1).loser.state).toBe('reel');
+    expect(heard).toEqual(['gale', 'wind', 'wind', 'swing', 'fall']);
+  });
+
+  it('Gelgit: dalga rakibi uzağa götürür, Derya’nın önüne geri bırakır', () => {
+    const derya = config('derya', 'ebb');
+    const { at, start, heard } = watch('derya');
+    expect(at(derya.far).loser.x - start.loser).toBeCloseTo(derya.reach);
+    expect(at(derya.back).loser.x - start.winner).toBeCloseTo(derya.gap);
+    expect(at(derya.end).winner.x).toBe(start.winner);
+    expect(heard).toEqual(['tide', 'splash', 'tide', 'fall']);
+  });
+
+  it('Bahçıvan: rakip beline kadar gömülür ve öyle kalır', () => {
+    const toprak = config('toprak', 'garden');
+    const { at, start, heard } = watch('toprak');
+    expect(at(toprak.sink).loser).toMatchObject({ state: 'buried', y: -0 });
+    expect(at(toprak.deep).loser.y).toBeCloseTo(-toprak.depth);
+    expect(at(toprak.end).loser).toEqual({ state: 'buried', x: start.loser, y: at(toprak.deep).loser.y });
+    expect(toprak.bloom).toBeGreaterThan(toprak.deep);
+    expect(heard).toEqual(['quake', 'bloom']);
+  });
+
+  it('Geç Gelen Gök Gürültüsü: Şimşek rakibi geçer, üçe kadar sayar, yıldırım ondan sonra düşer', () => {
+    const simsek = config('simsek', 'thunder');
+    const { at, start, heard } = watch('simsek');
+    expect(at(simsek.past).winner.x - start.loser).toBeCloseTo(simsek.beyond);
+    for (const frame of [simsek.past, simsek.one, simsek.two, simsek.three, simsek.strike - 1]) expect(at(frame).loser).toEqual({ state: 'dizzy', x: start.loser, y: 0 });
+    expect(at(simsek.strike).loser.state).toBe('jolt');
+    expect(simsek.two - simsek.one).toBe(simsek.three - simsek.two);
+    expect(heard).toEqual(['bolt', 'click', 'click', 'click', 'thunder', 'zap', 'fall']);
+    expect(sooty({ config: simsek, frame: simsek.strike, cut: null })).toBe(0);
+    expect(sooty({ config: simsek, frame: simsek.end, cut: null })).toBeGreaterThan(0.5);
+  });
+
+  it('Buz Pisti: rakip kayıp düşer ve biraz daha gider, Ayaz arkasından süzülür', () => {
+    const ayaz = config('ayaz', 'rink');
+    const { at, start, heard } = watch('ayaz');
+    expect(at(ayaz.slip).loser.state).toBe('slip');
+    expect(at(ayaz.end).loser.x).toBeGreaterThan(at(ayaz.drop).loser.x + 0.2);
+    expect(at(ayaz.glide).winner.x).toBe(start.winner);
+    expect(at(ayaz.stop).winner.x).toBeGreaterThan(start.winner + 0.3);
+    expect(at(ayaz.end).loser.x - at(ayaz.end).winner.x).toBeCloseTo(ayaz.gap);
+    expect(at(ayaz.stop).angle).toBeCloseTo(2 * Math.PI);
+    expect(heard).toEqual(['snap', 'frost', 'skid', 'skid', 'fall', 'swing']);
   });
 });

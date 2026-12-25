@@ -5,6 +5,9 @@ FINGERS = ("Index", "Middle", "Ring", "Pinky")
 
 # Her parmağın üç boğumunun büküldüğü açı (derece); işaret parmağından serçeye.
 CURL = dict.fromkeys(FINGERS, (78, 100, 62))
+# Bitirişte sayarken yumruktan sırayla kalkan parmaklar.
+COUNT = ("Index", "Middle", "Ring")
+STRAIGHT = (2, 6, 4)
 OPEN = {"Index": (6, 12, 8), "Middle": (10, 16, 10), "Ring": (15, 20, 12), "Pinky": (20, 24, 14)}
 
 
@@ -32,7 +35,7 @@ def bend_fingers(points, joints, weights, names, angles):
             palm = -palm
         palms[side] = palm
         chains = dict(angles)
-        if angles is CURL:
+        if angles is not OPEN:
             # Başparmak bükülen parmakların önüne kapanır.
             across = unit(knuckles["Pinky"] - knuckles["Index"])
             forward = unit(knuckles["Middle"] - wrist)

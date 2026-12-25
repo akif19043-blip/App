@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_IDS, FIGHTER } from '../src/game/config';
+import type { ClipTable } from '../src/render/clips';
 import { EXPRESSIONS, Face, lookFor } from '../src/render/face';
 import { fightAt, run } from './helpers';
 
@@ -65,11 +66,15 @@ describe('yüz', () => {
 });
 
 describe.each(CHARACTER_IDS)('%s modeli', (id) => {
-  it('bütün yüz ifadelerini ve açık elleri taşır', () => {
+  it('bütün yüz ifadelerini, açık elleri ve bitirişinde kaldırdığı parmakları taşır', () => {
     const glb = readFileSync(new URL(`../public/models/${id}.glb`, import.meta.url));
     const { meshes } = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
     const names = new Map<string, string[]>(meshes.map((mesh: { name: string; extras?: { targetNames: string[] } }) => [mesh.name, mesh.extras?.targetNames ?? []]));
-    expect([...names.get('Body')!].sort()).toEqual([...EXPRESSIONS, 'open_left', 'open_right'].sort());
+    const { finale } = JSON.parse(readFileSync(new URL(`../public/models/${id}.json`, import.meta.url)).toString()) as ClipTable;
+    const raised = Math.max(0, ...(finale.fingers ?? []));
+    expect(raised).toBe({ poyraz: 1, simsek: 3 }[id as string] ?? 0);
+    const fingers = Array.from({ length: raised }, (_, i) => `finger_${i + 1}`);
+    expect([...names.get('Body')!].sort()).toEqual([...EXPRESSIONS, 'open_left', 'open_right', ...fingers].sort());
     // Kaş ve kirpik saç parçasındadır; yüzle birlikte oynar.
     expect([...names.get('Hair')!].sort()).toEqual([...EXPRESSIONS].sort());
   });

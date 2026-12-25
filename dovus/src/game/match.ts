@@ -1,6 +1,6 @@
 import { CHANCE, FINALE_LOCK, FIRST_PAIR, IMPACT, MATCH, type Pair } from './config';
 import { createFight, endFight, stepFight, type Fight } from './fight';
-import { dropNow, hasFinale, isReady, stagger, startFinale } from './finale';
+import { dropNow, isReady, stagger, startFinale } from './finale';
 import { NO_INPUT, type InputFrame } from './input';
 
 /**
@@ -102,7 +102,7 @@ export function matchWinner(match: Match): 0 | 1 | null {
 /** Maçı kazanan bitiriş yapabilir mi? */
 function mayFinish(match: Match): boolean {
   const winner = matchWinner(match);
-  return winner !== null && match.finishers[winner] && hasFinale(match.characters[winner]);
+  return winner !== null && match.finishers[winner];
 }
 
 function finishRound(match: Match, reason: 'ko' | 'time', inputs: readonly [InputFrame, InputFrame]): void {
@@ -118,10 +118,11 @@ function finishRound(match: Match, reason: 'ko' | 'time', inputs: readonly [Inpu
 /** Kazananın son sözü beklenir. */
 function stepChance(match: Match, { special }: InputFrame): void {
   const { fight } = match;
-  if (special && !match.holding && match.phaseFrame >= IMPACT.koFreeze + CHANCE.notice) match.called = true;
+  // Vuruş donarken basılan sayılmaz; yazı çıkınca basılan hemen hatırlanır.
+  if (special && !match.holding && match.phaseFrame >= IMPACT.koFreeze) match.called = true;
   match.holding = special;
   if (match.called) {
-    if (!isReady(fight)) return;
+    if (match.phaseFrame < IMPACT.koFreeze + CHANCE.notice || !isReady(fight)) return;
     startFinale(fight);
     return enter(match, 'finale');
   }

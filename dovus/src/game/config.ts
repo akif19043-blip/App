@@ -314,38 +314,126 @@ export const MATCH = {
 export const CHANCE = {
   /** Donma geçtikten sonra 3 saniye. */
   frames: 180,
-  /** Özel, yazı ekranda bu kadar durduktan sonra sayılır; hızlı hızlı basan da yazıyı görür. */
+  /** Bitiriş, yazı ekranda en az bu kadar durduktan sonra başlar; hızlı hızlı basan da yazıyı görür. */
   notice: 40,
   /** Bitirişin iyi görünmesi için iki dövüşçünün arasında olması gereken en az ve en çok uzaklık. */
   near: 1.8,
   far: 2.6,
 };
 
-/** Bir bitirişin anları: bitiriş başladıktan kaç kare sonra ne olduğu. */
-export interface FinaleConfig {
-  /** Yere vurur. */
-  slam: number;
-  /** Rakibin çevresindeki ateş halkası tamamlanır. */
-  ring: number;
-  /** Rakip yerden kesilmeye başlar ve en yükseğe varır. */
-  lift: number;
-  top: number;
-  /** Ellerini çırpar; ateş söner. */
-  clap: number;
-  /** Rakip düşmeye başlar. */
-  drop: number;
+/** Her bitirişte olan anlar: bitiriş başladıktan kaç kare sonra ne olduğu. */
+interface FinaleTimes {
+  /** Rakip düşmeye başlar. Düşmeyeceği bitirişte yazılmaz. */
+  drop?: number;
   /** Kazanan sevinir. */
   cheer: number;
   /** Bitiriş biter. */
   end: number;
-  /** Rakibin yükseldiği yer (metre). Buradan düşen tam `fallFrames` sonra yere değer. */
-  height: number;
+  /** Kararan arka planın iki adımda yeniden aydınlandığı kareler. */
+  dawn: readonly [number, number];
 }
 
-/** Bitirişi olan dövüşçüler. Kareler `blender/motion.py` içindeki hareketle aynıdır (test denetler). */
-export const FINALES: Partial<Record<CharacterId, FinaleConfig>> = {
-  // Sıcak Hava: ateş halkasının sıcağı rakibi balon gibi kaldırır.
-  kor: { slam: 30, ring: 50, lift: 66, top: 150, clap: 196, drop: 208, cheer: 238, end: 285, height: 1.25 },
+/** Bitiriş türleri ve kendilerine özgü anları. Uzaklıklar metredir. */
+interface FinaleKinds {
+  /** Kor, Sıcak Hava: ateş halkasının sıcağı rakibi balon gibi kaldırır. */
+  hotAir: {
+    drop: number;
+    /** Yere vurur. */
+    slam: number;
+    /** Rakibin çevresindeki ateş halkası tamamlanır. */
+    ring: number;
+    /** Rakip yerden kesilmeye başlar ve en yükseğe varır. */
+    lift: number;
+    top: number;
+    /** Ellerini çırpar; ateş söner. */
+    clap: number;
+    /** Rakibin yükseldiği yer. Buradan düşen tam `fallFrames` sonra yere değer. */
+    height: number;
+  };
+  /** Poyraz, Topaç: rüzgâr rakibi topaç gibi döndürür. */
+  whirl: {
+    drop: number;
+    /** Rüzgâr başlar ve en hızlı haline ulaşır. */
+    gust: number;
+    full: number;
+    /** Parmağını kaldırır, rüzgâr kesilir; rakibin dönmesi biter. */
+    halt: number;
+    still: number;
+    /** Rakibin kaç kez döndüğü. */
+    turns: number;
+  };
+  /** Derya, Gelgit: dalga rakibi götürür, geri çekilirken getirir. */
+  ebb: {
+    drop: number;
+    /** Dalga kabarır ve rakibe ulaşır. */
+    rise: number;
+    hit: number;
+    /** Rakip en uzaktadır; sonra su geri dönmeye başlar. */
+    far: number;
+    turn: number;
+    /** Rakip Derya'nın önündedir. */
+    back: number;
+    /** Rakibin ne kadar uzağa gittiği ve Derya'nın ne kadar önüne bırakıldığı. */
+    reach: number;
+    gap: number;
+  };
+  /** Toprak, Bahçıvan: rakip beline kadar gömülür, başında çiçek açar. */
+  garden: {
+    /** Ayağını yere vurur. */
+    stomp: number;
+    /** Rakip gömülmeye başlar ve durur. */
+    sink: number;
+    deep: number;
+    /** Çiçek filizlenir ve açılır. */
+    bloom: number;
+    open: number;
+    /** Ne kadar gömüldüğü. */
+    depth: number;
+  };
+  /** Şimşek, Geç Gelen Gök Gürültüsü: ışık gibi geçer, üçe kadar sayar, yıldırım sonra düşer. */
+  thunder: {
+    drop: number;
+    /** Fırlar ve rakibin arkasında durur. */
+    dash: number;
+    past: number;
+    /** Parmaklarıyla sayar. */
+    one: number;
+    two: number;
+    three: number;
+    /** Yıldırım düşer. */
+    strike: number;
+    /** Rakibi ne kadar geçtiği. */
+    beyond: number;
+  };
+  /** Ayaz, Buz Pisti: yer buz tutar, rakip kayar; Ayaz süzülüp selam verir. */
+  rink: {
+    drop: number;
+    /** Parmağını şıklatır; buz yayılır. */
+    snap: number;
+    frozen: number;
+    /** Rakibin ayakları kaymaya başlar. */
+    slip: number;
+    /** Ayaz kaymaya başlar ve rakibin önünde durur. */
+    glide: number;
+    stop: number;
+    /** Rakibin düştükten sonra ne kadar kaydığı ve Ayaz'ın önünde kalan uzaklık. */
+    slide: number;
+    gap: number;
+  };
+}
+
+export type FinaleKind = keyof FinaleKinds;
+/** Bir türün bütün ayarları; `K` verilmezse herhangi biri. */
+export type FinaleConfig<K extends FinaleKind = FinaleKind> = { [T in K]: { kind: T } & FinaleTimes & FinaleKinds[T] }[K];
+
+/** Kareler `blender/motion.py` içindeki hareketle aynıdır (test denetler). */
+export const FINALES: Record<CharacterId, FinaleConfig> = {
+  kor: { kind: 'hotAir', slam: 30, ring: 50, lift: 66, top: 150, clap: 196, drop: 208, cheer: 238, end: 285, height: 1.25, dawn: [196, 218] },
+  poyraz: { kind: 'whirl', gust: 28, full: 72, halt: 134, still: 158, drop: 208, cheer: 236, end: 284, turns: 9, dawn: [134, 218] },
+  derya: { kind: 'ebb', rise: 30, hit: 46, far: 98, turn: 108, back: 158, drop: 164, cheer: 204, end: 252, reach: 2.2, gap: 0.95, dawn: [158, 186] },
+  toprak: { kind: 'garden', stomp: 30, sink: 34, deep: 66, bloom: 96, open: 142, cheer: 216, end: 264, depth: 0.9, dawn: [96, 206] },
+  simsek: { kind: 'thunder', dash: 24, past: 33, one: 84, two: 108, three: 132, strike: 162, drop: 178, cheer: 212, end: 260, beyond: 1.9, dawn: [164, 196] },
+  ayaz: { kind: 'rink', snap: 26, frozen: 56, slip: 48, drop: 122, glide: 140, stop: 196, cheer: 240, end: 288, slide: 0.55, gap: 1.25, dawn: [140, 220] },
 };
 
 /** Bitirişin ilk 2 saniyesi geçilmez: tuşlara hızlı hızlı basan yanlışlıkla atlamasın. */

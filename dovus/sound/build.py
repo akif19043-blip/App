@@ -202,6 +202,53 @@ def clap():
     return mix((slap(0.09, 1500), 1.0), (slap(0.05, 2600), 0.7, 0.004), (thump(0.14, 240, 110), 0.5), (puff, 0.55, 0.03))
 
 
+def wind():
+    """Dönen rüzgâr. Oyun üst üste çalar; başı ve sonu bu yüzden yumuşaktır."""
+    n = 1.3
+    t = seconds(n)
+    howl = 520 + 130 * np.sin(2 * np.pi * 1.8 * t)
+    envelope = curve(n, (0, 0), (0.3, 1), (0.95, 1), (n, 0))
+    return mix((noise(n, howl, howl * 0.14) * envelope, 0.6), (noise(n, howl * 2.1, howl * 1.3) * envelope, 0.6))
+
+
+def thunder():
+    """Yakına düşen yıldırım: önce şaklar, sonra uzun uzun gürler."""
+    n = 2.2
+    t = seconds(n)
+    crack = noise(0.4, curve(0.4, (0, 4200), (0.12, 2200), (0.4, 900)), np.full(len(seconds(0.4)), 2200.0)) * np.exp(-seconds(0.4) / 0.09)
+    # Gürültü birkaç dalga halinde gelir ve giderek uzaklaşır.
+    rolls = 0.35 + 0.65 * np.clip(np.sin(2 * np.pi * (2.6 * t - 0.45 * t**2)), 0, 1)
+    rumble = noise(n, curve(n, (0, 700), (0.5, 330), (n, 190)), curve(n, (0, 600), (0.5, 260), (n, 130))) * rolls * np.exp(-t / 0.8)
+    return mix((crack, 1.2), (rumble, 1.1, 0.04), (thump(0.9, 190, 45), 0.9), (crackle(0.5, 60, 0.15), 0.5))
+
+
+def snap():
+    """Parmak şıklaması."""
+    t = seconds(0.05)
+    return mix((slap(0.06, 2700), 1.0), (np.sin(2 * np.pi * 1750 * t) * np.exp(-t / 0.008), 0.6), (slap(0.09, 1200), 0.25, 0.004))
+
+
+def skid():
+    """Buzda kayan ayakların gıcırtısı: kısa kısa, tizleşen sesler ve sürtünme."""
+    n = 0.9
+    layers = [(noise(n, np.full(len(seconds(n)), 3200.0), np.full(len(seconds(n)), 1500.0)) * curve(n, (0, 0), (0.05, 1), (0.6, 0.6), (n, 0)), 0.35)]
+    for at, low, high in ((0.0, 900, 1500), (0.17, 1100, 1750), (0.33, 850, 1450), (0.5, 1000, 1900)):
+        t = seconds(0.13)
+        pitch = low + (high - low) * (t / t[-1]) ** 0.6 + 40 * np.sin(2 * np.pi * 70 * t)
+        layers.append((np.sin(2 * np.pi * np.cumsum(pitch) / RATE) * np.sin(np.pi * t / t[-1]) ** 0.7, 0.4, at))
+    return mix(*layers)
+
+
+def bloom():
+    """Çiçek açar: yükselen, çan gibi beş küçük nota."""
+    layers = []
+    for i, pitch in enumerate((1046.5, 1318.5, 1568.0, 1760.0, 2093.0)):
+        t = seconds(0.9 if i == 4 else 0.45)
+        tone = np.sin(2 * np.pi * pitch * t) + 0.35 * np.sin(2 * np.pi * pitch * 2.76 * t) * np.exp(-t / 0.05)
+        layers.append((tone * np.minimum(1, t / 0.004) * np.exp(-t / (0.3 if i == 4 else 0.14)), 0.3, i * 0.075))
+    return mix(*layers)
+
+
 def build(folder):
     kenney = lambda name, speed=1.0: record(folder, name, speed)
     out = {"swing": swing(0.14, 900, 2300), "swingHeavy": swing(0.24, 450, 1500)}
@@ -228,6 +275,7 @@ def build(folder):
     out["shatter"] = mix((kenney("impactGlass_heavy_001", 1.0), 1.0), (kenney("impactGlass_light_002", 1.2), 0.5, 0.05), (slap(0.08, 1800), 0.6))
     out["click"] = mix((kenney("impactWood_light_000", 1.5), 0.6), (slap(0.03, 1700), 0.3))
     out["flames"], out["clap"] = flames(), clap()
+    out["wind"], out["thunder"], out["snap"], out["skid"], out["bloom"] = wind(), thunder(), snap(), skid(), bloom()
     return out
 
 

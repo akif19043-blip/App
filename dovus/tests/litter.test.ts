@@ -50,6 +50,33 @@ describe('ağır düşüşte yerden kalkanlar', () => {
     expect(litter.mesh.visible).toBe(false);
   });
 
+  it('hortum yaprakları çevresinde döndürür; dinince yere inerler', () => {
+    const litter = new Litter(new Particles());
+    litter.arena = 'orman';
+    litter.slam(1);
+    const places = () => Array.from({ length: litter.mesh.count }, (_, i) => [...litter.mesh.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15)]);
+    for (let frame = 0; frame < 120; frame++) {
+      litter.whirl(1, 1);
+      litter.draw(1 / 60);
+    }
+    const before = places();
+    litter.draw(1 / 60);
+    const after = places();
+    expect(before.length).toBeGreaterThan(5);
+    before.forEach(([x, , z], i) => {
+      expect(Math.hypot(x - 1, z)).toBeGreaterThan(0.4);
+      expect(Math.hypot(x - 1, z)).toBeLessThan(2);
+      // Hepsi aynı yöne döner.
+      const [now, , depth] = after[i];
+      expect(z * (now - 1) - (x - 1) * depth).toBeGreaterThan(0);
+    });
+    for (let frame = 0; frame < 300; frame++) {
+      litter.whirl(1, 0);
+      litter.draw(1 / 60);
+    }
+    expect(litter.mesh.count).toBe(0);
+  });
+
   it('art arda düşüşlerde sınırı aşmaz, yer değişince eskisi kalmaz', () => {
     const litter = new Litter(new Particles());
     litter.arena = 'orman';
