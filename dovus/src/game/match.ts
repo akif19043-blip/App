@@ -118,7 +118,7 @@ function finishRound(match: Match, reason: 'ko' | 'time', inputs: readonly [Inpu
 /** Kazananın son sözü beklenir. */
 function stepChance(match: Match, { special }: InputFrame): void {
   const { fight } = match;
-  if (special && !match.holding) match.called = true;
+  if (special && !match.holding && match.phaseFrame >= IMPACT.koFreeze + CHANCE.notice) match.called = true;
   match.holding = special;
   if (match.called) {
     if (!isReady(fight)) return;

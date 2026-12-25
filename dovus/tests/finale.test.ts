@@ -50,6 +50,7 @@ function win({ pair = ['kor', 'derya'], winner = 0, finishers = [true, false], a
 /** Özel'e basar ve bitirişin başlamasını bekler. */
 function call(match: Match): void {
   const keys: Button[] = ['special'];
+  run(match, Math.max(0, IMPACT.koFreeze + CHANCE.notice - match.phaseFrame));
   run(match, 1, keys, keys);
   for (let i = 0; i < 120 && match.phase === 'chance'; i++) run(match, 1);
   expect(match.phase).toBe('finale');
@@ -122,7 +123,7 @@ describe('son söz', () => {
 
   it('iki kişilik oyunda ikinci oyuncu da yapabilir; birincinin tuşu saymaz', () => {
     const match = win({ pair: ['derya', 'kor'], winner: 1, finishers: [true, true] });
-    run(match, IMPACT.koFreeze + 5);
+    run(match, IMPACT.koFreeze + CHANCE.notice);
     expect(announcement(match)).toBe('Son söz senin, Kor!');
     run(match, 1, ['special']);
     run(match, 60);
@@ -138,6 +139,22 @@ describe('son söz', () => {
     expect(match.phase).toBe('chance');
     run(match, 1);
     call(match);
+  });
+
+  it('tuşlara hızlı hızlı basan da yazıyı görür ve bitirişi yanlışlıkla geçmez', () => {
+    const match = win();
+    let seen = 0;
+    for (let i = 0; match.phase === 'chance'; i++) {
+      run(match, 1, i % 6 < 3 ? ['special'] : []);
+      if (announcement(match) === 'Son söz senin!') seen++;
+    }
+    expect(match.phase).toBe('finale');
+    expect(seen).toBeGreaterThanOrEqual(CHANCE.notice);
+    for (let i = 0; i < 90; i++) {
+      run(match, 1);
+      if (i % 6 === 0) skipFinale(match);
+    }
+    expect(match.phase).toBe('finale');
   });
 
   it('bilgisayarın bastığı tuşlar hiçbir şey başlatmaz', () => {
@@ -258,7 +275,7 @@ describe('Sıcak Hava', () => {
 
   it('kamera, karanlık ve yazı sıçramaz', () => {
     const match = win();
-    run(match, IMPACT.koFreeze + 30);
+    run(match, IMPACT.koFreeze + CHANCE.notice);
     let last = { dusk: dusk(match, 0), weight: closeUp(match, 0)!.weight, kind: 'finale' };
     run(match, 1, ['special']);
     for (let i = 0; i < KOR.end + 150; i++) {

@@ -314,6 +314,8 @@ export const MATCH = {
 export const CHANCE = {
   /** Donma geçtikten sonra 3 saniye. */
   frames: 180,
+  /** Özel, yazı ekranda bu kadar durduktan sonra sayılır; hızlı hızlı basan da yazıyı görür. */
+  notice: 40,
   /** Bitirişin iyi görünmesi için iki dövüşçünün arasında olması gereken en az ve en çok uzaklık. */
   near: 1.8,
   far: 2.6,
@@ -346,8 +348,8 @@ export const FINALES: Partial<Record<CharacterId, FinaleConfig>> = {
   kor: { slam: 30, ring: 50, lift: 66, top: 150, clap: 196, drop: 208, cheer: 238, end: 285, height: 1.25 },
 };
 
-/** Bitiriş başlar başlamaz geçilmesin: tuşa hızlı hızlı basan yanlışlıkla atlamasın. */
-export const FINALE_LOCK = 45;
+/** Bitirişin ilk 2 saniyesi geçilmez: tuşlara hızlı hızlı basan yanlışlıkla atlamasın. */
+export const FINALE_LOCK = 120;
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
