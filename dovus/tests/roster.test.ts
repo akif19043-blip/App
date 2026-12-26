@@ -86,6 +86,22 @@ describe('seçilen dövüşçüler', () => {
   });
 });
 
+/** Yerin modelindeki parçaların köşeleri ve üçgen sayısı (`arena/solid.py` yazar). */
+function arenaModel(id: string) {
+  const file = readFileSync(asset(`arenas/${id}.glb`));
+  const length = file.readUInt32LE(12);
+  const { meshes, accessors, bufferViews } = JSON.parse(file.toString('utf8', 20, 20 + length));
+  const part = (name: string) => meshes.find((mesh: { name: string }) => mesh.name === name).primitives[0];
+  return {
+    triangles: (name: string): number => accessors[part(name).indices].count / 3,
+    corners(name: string): [number, number, number][] {
+      const { bufferView, count } = accessors[part(name).attributes.POSITION];
+      const start = 28 + length + bufferViews[bufferView].byteOffset;
+      return Array.from({ length: count }, (_, i) => [0, 4, 8].map((k) => file.readFloatLE(start + i * 12 + k)) as [number, number, number]);
+    },
+  };
+}
+
 describe('dövüş yerleri', () => {
   it.each(ARENA_IDS)('%s: adı, görüntüsü ve ışığı var', (id) => {
     expect(ARENA_NAMES[id]).toBeTruthy();
@@ -96,6 +112,29 @@ describe('dövüş yerleri', () => {
     expect(sun[1]).toBeGreaterThan(0.3); // Işık yukarıdan gelir.
     expect(wall).toBeGreaterThan(10);
     if (front) expect(statSync(asset(`arenas/${id}-on.webp`)).size).toBeLessThan(1_500_000);
+  });
+
+  const solid = ARENA_IDS.filter((id) => JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString()).solid);
+  it('Donmuş Göl gerçek 3D', () => expect(solid).toContain('gol'));
+
+  it.each(solid)('%s: 3D modeli hafif, dövüş alanı düz ve boş', (id) => {
+    for (const part of ['yapi', 'zemin']) expect(statSync(asset(`arenas/${id}-${part}.webp`)).size).toBeLessThan(2_500_000);
+    const { corners, triangles } = arenaModel(id);
+    // Yapılar buzdaki aynaları için iki kez çizilir. Yer başına söz verilen sınır 30 bin üçgendir.
+    expect(triangles('zemin') + 2 * triangles('yapi')).toBeLessThan(27_000);
+    for (const [x, y, z] of corners('zemin')) if (Math.abs(x) < 6 && Math.abs(z) < 3.5) expect(Math.abs(y)).toBeLessThan(0.005);
+    // Dövüşçüler ve kamera yapıların önünde kalır.
+    for (const [, , z] of corners('yapi')) expect(z).toBeLessThan(-2.5);
+  });
+
+  it('Donmuş Göl: buz alevleri çanakların üstünde', () => {
+    const lake = readFileSync(new URL('../arena/gol.py', import.meta.url), 'utf8');
+    const [x0, y0, x1, y1, top] = lake.match(/^BOWLS, BOWL_TOP = (.*)$/m)![1].match(/-?[\d.]+/g)!.map(Number);
+    const { places, height, flame } = FIRES.gol!;
+    expect(places).toEqual([[x0, expect.closeTo(5 - y0)], [x1, expect.closeTo(5 - y1)]]);
+    // Alevin dibi çanağın içinde kalır.
+    expect(height + 0.2 - flame.height * 0.05).toBeLessThan(top);
+    expect(height + 0.2 - flame.height * 0.05).toBeGreaterThan(top - 0.3);
   });
 
   it('Yanardağ Eteği: alevler ve bayraklar resimdeki çanakların ve demirlerin üstünde', () => {

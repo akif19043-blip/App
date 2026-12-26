@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Glow } from './glow';
 
 export const ARENA_IDS = ['orman', 'sahil', 'gol', 'avlu', 'gece', 'yanardag'] as const;
@@ -24,6 +25,8 @@ interface ArenaInfo {
   brink?: Piece | null;
   /** Zemindeki lav yavaşça parlayıp söner. */
   lava?: boolean;
+  /** Yer resim değil gerçek 3D'dir (`arena/bake.py`): zemin ve yapılar `ad.glb` içinde, gök resimdedir. */
+  solid?: boolean;
   envSize: [number, number];
   /** Işık küresi: RGBE pikselleri, base64. */
   env: string;
@@ -50,9 +53,11 @@ export interface ArenaLook {
   info: ArenaInfo;
   /** Fotoğrafı karartır: 0 olağan, 1 siyah. Dövüşçülerin ışığı değişmez. */
   darken(amount: number): void;
-  /** Lavı canlandırır; `time` saniyedir. */
+  /** Lavı, kristali ve kuzey ışığını canlandırır; `time` saniyedir. */
   draw(time: number): void;
-  /** Ön taşları kameranın yerine göre kaydırır. `rise`: 1 yerinde, 0 ekranın altında. */
+  /** Zeminin yansıtmasını açar kapar; yansıtmayan yerlerde yoktur. */
+  mirror?(on: boolean): void;
+  /** Göğü ve ön taşları kameranın yerine göre kaydırır. `rise`: 1 yerinde, 0 ekranın altında. */
   slide(camera: THREE.PerspectiveCamera, lift: number, rise: number): void;
 }
 
@@ -63,6 +68,9 @@ const TRUE_SIDE = 52;
 const COLUMNS = 64;
 const GROUND_ROWS = 30;
 const WALL_ROWS = 10;
+
+/** 3D yerin gök resminde dağların bittiği ve kuzey ışığının tam dalgalandığı yükseklik (0 dip, 1 tepe). */
+const [UV_CALM, UV_ALIVE] = ['0.30', '0.48'];
 
 const radians = THREE.MathUtils.degToRad;
 
@@ -190,32 +198,197 @@ function lit(material: THREE.MeshBasicMaterial, ground: Glow['ground'], time: { 
   return material;
 }
 
+type Seen = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+
+async function picture(file: string): Promise<THREE.Texture> {
+  const map = await new THREE.TextureLoader().loadAsync(file);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  return map;
+}
+
 export async function loadArena(id: ArenaId, ground: Glow['ground']): Promise<ArenaLook> {
   const base = `${import.meta.env.BASE_URL}arenas/${id}`;
-  const picture = (file: string) => new THREE.TextureLoader().loadAsync(file);
-  const reading = fetch(`${base}.json`).then((response) => {
-    if (!response.ok) throw new Error(`${base}.json: ${response.status}`);
-    return response.json() as Promise<ArenaInfo>;
-  });
-  const [photo, info, front] = await Promise.all([
-    picture(`${base}.webp`),
-    reading,
-    reading.then((found) => (found.front ? picture(`${base}-on.webp`) : null)),
-  ]);
-  for (const map of [photo, front]) {
-    if (!map) continue;
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-  }
+  const response = await fetch(`${base}.json`);
+  if (!response.ok) throw new Error(`${base}.json: ${response.status}`);
+  const info = (await response.json()) as ArenaInfo;
+  const { seen, draw, slide, mirror } = await (info.solid ? loadSolid(base, info, ground) : loadPhoto(base, info, ground));
 
-  const root = new THREE.Group();
+  // Zeminin ışığı resimdedir; üstüne yalnızca dövüşçülerin gölgesi düşer.
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 9).rotateX(-Math.PI / 2),
+    new THREE.ShadowMaterial({ opacity: info.shadow }),
+  );
+  floor.position.y = 0.002;
+  floor.receiveShadow = true;
+  const root = new THREE.Group().add(...seen, floor);
+
+  const [width, height] = info.envSize;
+  const light = new THREE.DataTexture(decodeLight(info.env, info.envSize), width, height, THREE.RGBAFormat, THREE.HalfFloatType);
+  light.mapping = THREE.EquirectangularReflectionMapping;
+  light.magFilter = light.minFilter = THREE.LinearFilter;
+  light.needsUpdate = true;
+  const darken = (amount: number) => seen.forEach(({ material }) => material.color.setScalar(1 - amount));
+  return { root, light, info, darken, draw, slide, mirror };
+}
+
+/** Bir yerin görünen parçaları ve onları her karede yenileyenler. */
+type Parts = Pick<ArenaLook, 'draw' | 'slide' | 'mirror'> & { seen: Seen[] };
+
+/** Gökyüzü ve uzak dağlar: kamerayla birlikte kayan bir kavis. Ufkun altı, göğün buzdaki aynasıdır. */
+function dome({ side, up, down, wall }: ArenaInfo): THREE.BufferGeometry {
+  const tilts = [-up, -30, -18, -9, -4, 0, -down, 0, 4, 9, 18, 30, up];
+  const points: number[] = [];
+  const uvs: number[] = [];
+  const triangles: number[] = [];
+  tilts.forEach((tilt, row) => {
+    const mirrored = row < 6;
+    for (let column = 0; column <= COLUMNS; column++) {
+      const angle = radians(-side + (2 * side * column) / COLUMNS);
+      points.push(wall * Math.sin(angle), wall * Math.tan(radians(tilt)), -wall * Math.cos(angle));
+      uvs.push(column / COLUMNS, ((mirrored ? -tilt : tilt) + down) / (up + down));
+      if (row === 0 || row === 6 || column === 0) continue;
+      const corner = row * (COLUMNS + 1) + column;
+      const under = corner - COLUMNS - 1;
+      triangles.push(under - 1, under, corner, under - 1, corner, corner - 1);
+    }
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  return geometry.setIndex(triangles);
+}
+
+/** Zeminin kamera arkasında kalan yanı; yalnızca dik ekranda görünür. Yakındaki buz, art arda aynalanır. */
+function behind(front: THREE.BufferGeometry): THREE.BufferGeometry {
+  const place = front.getAttribute('position');
+  const uv = front.getAttribute('uv');
+  let near = -Infinity;
+  for (let i = 0; i < place.count; i++) near = Math.max(near, place.getZ(i));
+  const lines = new Map<number, number[]>();
+  for (let i = 0; i < place.count; i++) if (place.getZ(i) > near - 5) lines.set(place.getZ(i), [...(lines.get(place.getZ(i)) ?? []), i]);
+  const rows = [...lines.keys()].sort((a, b) => b - a);
+  const [first, last] = [rows[0], rows.at(-1)!];
+  const points: number[] = [];
+  const uvs: number[] = [];
+  const triangles: number[] = [];
+  for (let step = 0; step < 9; step++) {
+    // Çift adımlar kameradan uzaklaşır gibi, tek adımlar yaklaşır gibi okunur; ek yeri belli olmaz.
+    for (const [end, row] of (step % 2 ? [last, first] : [first, last]).entries()) {
+      for (const i of lines.get(row)!) {
+        points.push(place.getX(i) * 1.6, 0, near + (step + end) * (first - last));
+        uvs.push(uv.getX(i), uv.getY(i));
+      }
+    }
+    const width = lines.get(first)!.length;
+    const base = step * width * 2;
+    for (let k = 1; k < width; k++) triangles.push(base + k - 1, base + k, base + width + k, base + k - 1, base + width + k, base + width + k - 1);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('_live', new THREE.Float32BufferAttribute(new Float32Array(points.length / 3), 1));
+  return geometry.setIndex(triangles);
+}
+
+/**
+ * Gerçek 3D yer. Işıkları dokuya işlenmiştir, bu yüzden ışık hesabı istemez. Buz gerçekten yansıtır: yapılar ve gök,
+ * zeminin altında bir kez daha ters çizilir; zeminin saydam yerlerinden, alçaktan bakınca daha çok, görünürler.
+ */
+async function loadSolid(base: string, info: ArenaInfo, ground: Glow['ground']): Promise<Parts> {
+  const [sky, stones, floor, model] = await Promise.all([
+    picture(`${base}.webp`),
+    picture(`${base}-yapi.webp`),
+    picture(`${base}-zemin.webp`),
+    new GLTFLoader().loadAsync(`${base}.glb`),
+  ]);
+  // Modelin doku yerleri yukarıdan aşağıdır.
+  stones.flipY = floor.flipY = false;
+  const part = (name: string) => (model.scene.getObjectByName(name) as THREE.Mesh).geometry;
+  const time = { value: 0 };
+  const paint = (map: THREE.Texture, kind: Surface, more: THREE.MeshBasicMaterialParameters = {}) =>
+    solidLit(new THREE.MeshBasicMaterial({ map, toneMapped: false, side: THREE.DoubleSide, ...more }), kind, ground, time);
+
+  const above = new THREE.Mesh(dome(info), paint(sky, 'sky', { depthWrite: false, depthTest: false }));
+  const mirrored = new THREE.Mesh(part('yapi'), paint(stones, 'mirror'));
+  // Saydam ama hemen aynanın üstüne çizilir: dövüşçülerden ve efektlerden önce.
+  const ice = paint(floor, 'floor', { blending: THREE.CustomBlending });
+  const seen: Seen[] = [above, mirrored, new THREE.Mesh(part('zemin'), ice), new THREE.Mesh(behind(part('zemin')), ice), new THREE.Mesh(part('yapi'), paint(stones, 'stone'))];
+  seen.forEach((mesh, i) => {
+    mesh.frustumCulled = false;
+    mesh.renderOrder = i - 10;
+  });
+  return {
+    seen,
+    draw: (now) => (time.value = now),
+    mirror: (on) => {
+      mirrored.visible = on;
+      ice.blending = on ? THREE.CustomBlending : THREE.NormalBlending;
+    },
+    slide: ({ position }) => above.position.set(position.x * 0.92, EYE.y + (position.y - EYE.y) * 0.9, position.z),
+  };
+}
+
+type Surface = 'sky' | 'mirror' | 'floor' | 'stone';
+
+/** Özel hareketin ışığını, kristallerin nabzını ve kuzey ışığının akışını işlenmiş dokuya ekler. */
+function solidLit(material: THREE.MeshBasicMaterial, kind: Surface, ground: Glow['ground'], time: { value: number }): THREE.MeshBasicMaterial {
+  const pulse = '(0.5 + 0.5 * sin(time * 1.15 + vPlace.x * 0.35))';
+  const look = {
+    // Perdeler yukarıda yana dalgalanır; dağlar kımıldamaz.
+    sky: `
+      float high = smoothstep(${UV_CALM}, ${UV_ALIVE}, vMapUv.y);
+      vec2 at = vMapUv + vec2(high * (0.0035 * sin(vMapUv.y * 26.0 + time * 0.35 + vMapUv.x * 40.0) + 0.0025 * sin(vMapUv.x * 90.0 - time * 0.5)), 0.0);
+      vec3 seen = texture2D(map, at).rgb;
+      float green = max(seen.g - seen.r, 0.0) * high;
+      seen *= 1.0 + green * 1.1 * sin(vMapUv.x * 34.0 + time * 0.45 + 2.0 * sin(vMapUv.x * 13.0 - time * 0.21));`,
+    // Buzun altındaki görüntü bulanık ve biraz sönüktür.
+    mirror: `
+      vec3 seen = texture2D(map, vMapUv, 1.6).rgb * vec3(0.72, 0.84, 0.95);
+      seen *= 1.0 + vLive * 0.3 * (${pulse} - 0.5);`,
+    floor: `
+      vec4 whole = texture2D(map, vMapUv);
+      vec3 seen = whole.rgb;
+      // Oymaların camgöbeği ışığı nabız gibi atar; kar ve buz atmaz.
+      float carved = smoothstep(0.30, 0.55, seen.b - seen.r) * smoothstep(0.35, 0.7, seen.g) * vLive;
+      seen *= 1.0 + carved * 0.45 * (${pulse} - 0.5);
+      vec3 view = normalize(cameraPosition - vPlace);
+      float graze = pow(1.0 - max(view.y, 0.0), 3.0);
+      diffuseColor.a = 1.0 - (1.0 - whole.a) * 1.25 * (0.10 + 0.80 * graze);`,
+    stone: `
+      vec3 seen = texture2D(map, vMapUv).rgb;
+      seen *= 1.0 + vLive * 0.3 * (${pulse} - 0.5);`,
+  }[kind];
+  const glows = kind === 'stone' || kind === 'floor' ? `
+      vec3 away = glowAt - vPlace;
+      float near = dot(away, away);
+      vec3 surface = mix(seen, vec3(dot(seen, vec3(0.3, 0.6, 0.1)) + 0.03), 0.5);
+      seen += surface * glowColor * max(${kind === 'floor' ? 'away.y' : 'length(away) * 0.6'}, 0.0) / (near * sqrt(near));` : '';
+  material.customProgramCacheKey = () => `yer-${kind}`;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { glowAt: ground.at, glowColor: ground.color, time });
+    const live = kind === 'sky' ? '0.0' : '_live';
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${kind === 'sky' ? '' : 'attribute float _live;'}\nvarying vec3 vPlace;\nvarying float vLive;`)
+      // Ayna, zeminin üstünde kalan yarının tersidir; yere gömülü dipler yukarı çıkmaz.
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPlace = position;\nvLive = ${live};${kind === 'mirror' ? '\ntransformed.y = -max(position.y, 0.0) - 0.01;' : ''}`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 glowAt, glowColor;\nuniform float time;\nvarying vec3 vPlace;\nvarying float vLive;')
+      .replace('#include <map_fragment>', `${look}${glows}\ndiffuseColor.rgb = seen * diffuseColor.rgb;`);
+  };
+  return material;
+}
+
+/** Yer bir resimdir: `arena/build.py`. */
+async function loadPhoto(base: string, info: ArenaInfo, ground: Glow['ground']): Promise<Parts> {
+  const [photo, front] = await Promise.all([picture(`${base}.webp`), info.front ? picture(`${base}-on.webp`) : null]);
   const time = info.lava ? { value: 0 } : null;
   const view = new THREE.Mesh(
     projection(info),
     lit(new THREE.MeshBasicMaterial({ map: photo, side: THREE.DoubleSide, toneMapped: false }), ground, time),
   );
   view.frustumCulled = false;
-  const seen: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [view];
+  const seen: Seen[] = [view];
   if (front) {
     // Fotoğraftan hemen sonra çizilir ve derinliğini yazar: uzaktaki alev sütunun arkasında kalır.
     const cards = new THREE.Mesh(standing(info.front!), new THREE.MeshBasicMaterial({
@@ -226,23 +399,8 @@ export async function loadArena(id: ArenaId, ground: Glow['ground']): Promise<Ar
     cards.renderOrder = -9;
     seen.push(cards);
   }
-  // Zemin fotoğraftır; üstüne yalnızca dövüşçülerin gölgesi düşer.
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(18, 9).rotateX(-Math.PI / 2),
-    new THREE.ShadowMaterial({ opacity: info.shadow }),
-  );
-  floor.position.y = 0.002;
-  floor.receiveShadow = true;
   const brink = front && info.brink ? brinkMesh(info.brink, front) : null;
   if (brink) seen.push(brink.mesh);
-  root.add(...seen, floor);
-
-  const [width, height] = info.envSize;
-  const light = new THREE.DataTexture(decodeLight(info.env, info.envSize), width, height, THREE.RGBAFormat, THREE.HalfFloatType);
-  light.mapping = THREE.EquirectangularReflectionMapping;
-  light.magFilter = light.minFilter = THREE.LinearFilter;
-  light.needsUpdate = true;
-  const darken = (amount: number) => seen.forEach(({ material }) => material.color.setScalar(1 - amount));
   const draw = (now: number) => {
     if (time) time.value = now;
   };
@@ -252,5 +410,5 @@ export async function loadArena(id: ArenaId, ground: Glow['ground']): Promise<Ar
     const low = -BRINK_AWAY * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     brink.at.set(-camera.position.x * 0.8, low - 0.04 - lift * 0.4 - (1 - rise) * 0.4, -BRINK_AWAY);
   };
-  return { root, light, info, darken, draw, slide };
+  return { seen, draw, slide };
 }

@@ -8,12 +8,16 @@ interface Fire {
   flame: { width: number; height: number };
   /** Resimde çanak yoksa demir mangalı oyun koyar. */
   iron: boolean;
+  /** Alevin dışı, ortası ve en sıcak yeri; yazılmazsa turuncu. */
+  colors?: [number, number, number];
 }
 
 export const FIRES: Partial<Record<ArenaId, Fire>> = {
   gece: { places: [[-3.9, -2.9], [3.9, -2.9]], height: 1.05, flame: { width: 0.75, height: 1.15 }, iron: true },
   // `arena/temple.py`: BOWLS ve TERRACE.
   yanardag: { places: [[-5.3, -14.7], [5.3, -14.7]], height: 2.1, flame: { width: 1.5, height: 2.3 }, iron: false },
+  // `arena/gol.py`: BOWLS ve BOWL_TOP. Buz alevi.
+  gol: { places: [[-4.6, -11.2], [4.6, -11.2]], height: 1.45, flame: { width: 1.35, height: 1.7 }, iron: false, colors: [0x0b3fd0, 0x1f9dff, 0xb8f4ff] },
 };
 
 /** Dövüş yerinin iki yanında yanan ateşler. */
@@ -35,7 +39,7 @@ export class Braziers {
     this.fires.forEach((group, id) => (group.visible = id === arena));
   }
 
-  private build({ places, height, flame: size, iron: standing }: Fire): THREE.Group {
+  private build({ places, height, flame: size, iron: standing, colors }: Fire): THREE.Group {
     const group = new THREE.Group();
     const iron = new THREE.MeshStandardMaterial({ color: 0x1c1715, metalness: 0.7, roughness: 0.6, side: THREE.DoubleSide });
     const coals = new THREE.MeshBasicMaterial({ color: 0xff6a1c, toneMapped: false });
@@ -63,7 +67,7 @@ export class Braziers {
           place.add(post);
         }
       }
-      const burning = new THREE.Mesh(flame, this.burning(i * 7.3));
+      const burning = new THREE.Mesh(flame, this.burning(i * 7.3, colors));
       burning.position.set(0, height + 0.2 + size.height * 0.45, 0);
       place.add(burning);
       group.add(place);
@@ -72,9 +76,11 @@ export class Braziers {
   }
 
   /** Yukarı akan gürültüyle yanan alev. Kamera hep önden baktığı için tek düz yüzey yeter. */
-  private burning(seed: number): THREE.ShaderMaterial {
+  private burning(seed: number, colors = [0xf22b05, 0xff851a, 0xffdb7a]): THREE.ShaderMaterial {
+    // Renkler ekranda görünecekleri gibidir; alev film eğrisinden geçmez.
+    const [outer, middle, core] = colors.map((hex) => ({ value: new THREE.Color().setHex(hex, THREE.LinearSRGBColorSpace) }));
     return new THREE.ShaderMaterial({
-      uniforms: { time: this.time, seed: { value: seed } },
+      uniforms: { time: this.time, seed: { value: seed }, outer, middle, core },
       transparent: true,
       depthWrite: false,
       blending: THREE.CustomBlending,
@@ -83,6 +89,7 @@ export class Braziers {
       vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `
         uniform float time, seed;
+        uniform vec3 outer, middle, core;
         varying vec2 at;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float noise(vec2 p) {
@@ -98,8 +105,8 @@ export class Braziers {
           float body = 1.0 - abs(p.x) / (0.62 * (1.0 - p.y * 0.72));
           float heat = body * 1.15 + n * 1.3 - p.y * 1.55 - 0.25;
           float a = smoothstep(0.12, 0.62, heat) * smoothstep(0.0, 0.08, p.y);
-          vec3 color = mix(vec3(0.95, 0.17, 0.02), vec3(1.0, 0.52, 0.10), smoothstep(0.25, 0.8, heat));
-          color = mix(color, vec3(1.0, 0.86, 0.48), smoothstep(0.8, 1.4, heat));
+          vec3 color = mix(outer, middle, smoothstep(0.25, 0.8, heat));
+          color = mix(color, core, smoothstep(0.8, 1.4, heat));
           gl_FragColor = vec4(color * a, a * 0.55);
         }`,
     });

@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcı görünüş için altı adımlık kendi sırasını verdi (Aşama 16). 1. adım (Kor) onaylandı. 2. adım, yani öbür beş dövüşçünün aynı ölçüye getirilmesi yapıldı; kullanıcının bakması bekleniyor. Beğenirse 3. adımda dövüş yerleri gerçek 3D olur.
+**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcı görünüş için altı adımlık kendi sırasını verdi (Aşama 16). 1. adım (Kor) onaylandı. 2. adım (öbür beş dövüşçü) de onaylandı. 3. adımda dövüş yerleri gerçek 3D oluyor: ilk yer olan Donmuş Göl yapıldı, kullanıcının bakması bekleniyor. Beğenirse öbür beş yer sırayla yapılır.
 
 ## Oyun
 
@@ -462,8 +462,8 @@ Kullanıcının verdiği sıra. Her adımdan sonra durulur, kullanıcı bakar. A
 | Adım | İş | Durum |
 |---|---|---|
 | 1 | Kor'u görsel kalite ölçüsüne getirmek | Yapıldı, onaylandı |
-| 2 | Öbür beş dövüşçüyü aynı kaliteye yükseltmek | Yapıldı, bakılması bekleniyor |
-| 3 | Dövüş yerlerini fotoğraftan gerçek 3D ortama taşımak | 2. adım beğenilince |
+| 2 | Öbür beş dövüşçüyü aynı kaliteye yükseltmek | Yapıldı, onaylandı |
+| 3 | Dövüş yerlerini fotoğraftan gerçek 3D ortama taşımak | Donmuş Göl yapıldı, bakılması bekleniyor; öbür beşi sonra |
 | 4 | Işık, gölge ve sinematik efektler | Bekliyor |
 | 5 | Ana menüyü daha kaliteli ve sinematik yapmak | Bekliyor |
 | 6 | Android telefonlarda hız testi | Bekliyor (her adımda FPS yine sorulur) |
@@ -541,6 +541,22 @@ Kullanıcının isteği: öbürlerinin de görünüşü düzelsin, daha ayrınt�
 | Poyraz | 17.098 | 25.253 | 2,08 MB | 2,02 MB |
 
 Bilinen küçük kusur: yere düşen dövüşçünün ön kumaşı bazen kısa bir an dik kalıyor.
+
+**3. adım: dövüş yerleri gerçek 3D.** Yer adları, genişlik, dövüşçülerin durduğu yer, güçler ve denge değişmez. Sırayla:
+
+| Yer | Yeni görünüş | Durum |
+|---|---|---|
+| Donmuş Göl (Ayaz) | Gölün ortasında yıkık buz tapınağı: kırık kemer, ışıldayan buz kristali, buzlu sütunlar, donmuş dev dalga, kuzey ışığı | Yapıldı, bakılması bekleniyor |
+| Sonbahar Ormanı (Toprak) | Dev ağaçlar ve kökler, yosunlu oyma taşlar, süzülen ışık | Bekliyor |
+| Gün Batımı Sahili (Derya) | Yarısı suya batmış tapınak, hareket eden dalgalar, ıslak taş | Bekliyor |
+| Terk Edilmiş Avlu (Poyraz) | Dağın tepesinde rüzgârlı eski avlu: kemerler, uçuşan bayraklar, aşağıda bulutlar | Bekliyor |
+| Yıldızlı Çöl (Şimşek) | Kayaların arasında taş çember, bakır direkler, uzakta çakan şimşek | Bekliyor |
+| Yanardağ Eteği (Kor) | Görünüşü kalır, yapıları gerçek 3D olur | Bekliyor |
+
+- [x] Donmuş Göl'ün zemini, sütunları, kemerleri, kristali, buz kıymıkları ve dalgası gerçek 3D; kamera kayınca aralarından derinlik görünüyor
+- [x] Buz gerçekten yansıtıyor: yapılar ve kuzey ışığı buzun altında görünür (dövüşçüler yansımaz, onların gölgesi düşer)
+- [x] Canlı olanlar: buz alevli iki çanak, dalgalanan kuzey ışığı, nabız gibi atan kristal ve arma, yağan kar
+- [ ] Kullanıcı telefonda baktı ve beğendi; FPS 60'ın altına düşmüyor
 
 **4. adıma kalan efekt işleri**
 

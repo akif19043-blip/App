@@ -17,7 +17,7 @@ Bu rapor hiçbir şey değiştirilmeden önce, 26 Aralık 2026'da yazıldı. Kod
 | Malzeme | Renk, kabartı ve pürüz dokusu. Metal, pürüz dokusunun içinde saklı; kıyafet rengini oyun boyar | `src/render/outfits.ts` |
 | Hareket | Her dövüşçüde 45-46 hareket, 25-31 kemik; yüz ve el biçimleri ayrı | `src/render/clips.ts`, `skeletonPose.ts` |
 | Kumaş | Kuşak, saç, kol ucu ve etek yayla sallanır | `src/render/sway.ts` |
-| Dövüş yeri | Bir büyük resim zemine ve arkadaki duvara yansıtılır. Yalnızca Yanardağ Eteği'nde önde duran ayrı yapılar var | `src/render/arena.ts` |
+| Dövüş yeri | Bir büyük resim zemine ve arkadaki duvara yansıtılır. Yanardağ Eteği'nde önde duran ayrı yapılar var. Donmuş Göl'ün zemini ve yapıları gerçek 3D | `src/render/arena.ts` |
 | Ana menü | Düz düğme listesi; arkada iki dövüşçü ve seçili yer | `src/ui/menu.ts`, `menu.css` |
 | Dövüşçü seçimi | Solda 3D dövüşçü, sağda altı küçük resim. Hepsinin ışığı ve arkası aynı | aynı dosyalar |
 | Hız ayarı | FPS düşünce görüntü dört kademede sadeleşir | `src/render/quality.ts` |
@@ -102,6 +102,19 @@ Işık hesabı biraz daha ağır. Telefondaki FPS'i ancak kullanıcı görebilir
 | APK | 24,0 MB | 26,1 MB |
 
 En yüklü an Yanardağ Eteği'nde Kor ile Ayaz'ın maçı: 127 bin üçgen. Telefondaki FPS'i ancak kullanıcı görebilir.
+
+### 3. adımın sonucu: Donmuş Göl
+
+| Ölçü | Önce (fotoğraf) | Sonra (gerçek 3D) |
+|---|---|---|
+| Yerin üçgeni, buzdaki yansımayla | 9 bin | 20 bin (söz verilen sınır 30 bin) |
+| Bir karede üçgen (Ayaz ile Kor duruyor, gölgeyle) | 127 bin | 137 bin |
+| Bir karede çizim sayısı | 16 | 22 |
+| Dosyalar | 0,2 MB | 1,3 MB |
+| Ekran kartındaki görüntü | 46 MB | 71 MB (Yanardağ Eteği 69 MB) |
+
+Işık dokuya işlendiği için ışık hesabı eklenmedi. Yansıma, yavaş telefonda kendiliğinden kapanır.
+Gök ve uzak dağlar resim olarak kaldı. Yapıların gölgesi dövüşçülerin üstüne düşmez.
 
 ## İstenenlerden dikkat gerekenler
 

@@ -18,7 +18,7 @@ describe('görüntü kademesi', () => {
       const [better, lighter] = [QUALITY_LEVELS[i - 1], QUALITY_LEVELS[i]];
       for (const key of Object.keys(better) as (keyof typeof better)[]) expect(Number(lighter[key])).toBeLessThanOrEqual(Number(better[key]));
     }
-    expect(QUALITY_LEVELS[LAST]).toMatchObject({ expressions: false, cloth: false, glow: false, litter: 0 });
+    expect(QUALITY_LEVELS[LAST]).toMatchObject({ expressions: false, cloth: false, glow: false, mirror: false, litter: 0 });
   });
 
   it('akıcı telefonda en güzel kademede kalır', () => {

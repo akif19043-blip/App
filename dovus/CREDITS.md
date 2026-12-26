@@ -4,8 +4,9 @@
 |---|---|---|
 | Dövüşçülerin insan vücudu (temel ağ, vücut şekilleri, yüz ifadeleri, iskelet ağırlıkları) | MakeHuman / MPFB2 verisi, `anny` 0.6.2 Python paketinin içinden | CC0 1.0 |
 | Dövüşçülerin cilt, göz, diş, kaş, saç ve kıyafetlerinin temeli | MakeHuman ve topluluk paketleri (suits01, dress01, hair01), `ara3d-data` 1.4.0 npm paketinin içinden: Data Collection AB, Joel Palmius, Jonas Hauquier, Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, mindfront | CC0 1.0 |
-| Orman, sahil, göl ve avlu fotoğrafları (Autumn Hockey, The Sky Is On Fire, Winter Lake 01, Abandoned Tank Farm 02) ve gece göğü (Dikhololo Night) | Poly Haven (eski adı HDRI Haven): https://polyhaven.com, `aframe-enviropacks` 0.10.0 npm paketinin içinden | CC0 1.0 |
-| Yıldızlı Çöl ve Yanardağ Eteği'nin taş ve kum yüzeyleri (Rock 05, Sandstone Cracks) | Poly Haven (eski adı Texture Haven), aynı paketten | CC0 1.0 |
+| Orman, sahil ve avlu fotoğrafları (Autumn Hockey, The Sky Is On Fire, Abandoned Tank Farm 02) ve gece göğü (Dikhololo Night) | Poly Haven (eski adı HDRI Haven): https://polyhaven.com, `aframe-enviropacks` 0.10.0 npm paketinin içinden | CC0 1.0 |
+| Yıldızlı Çöl, Yanardağ Eteği ve Donmuş Göl'ün taş ve kum yüzeyleri (Rock 05, Sandstone Cracks) | Poly Haven (eski adı Texture Haven), aynı paketten | CC0 1.0 |
+| Donmuş Göl'ün karı (Snow003) | ambientCG (eski adı CC0 Textures): https://ambientcg.com, aynı paketten | CC0 1.0 |
 | Vuruş, blok, düşme, buz ve çan seslerinin temeli | Kenney, "Impact Sounds": https://kenney.nl/assets/impact-sounds (`game-sound-effects` 0.2.5 npm paketinin içinden) | CC0 1.0 |
 | Dövüş müziği: Battle Theme A | cynicmusic (cynicmusic.com, pixelsphere.org): https://opengameart.org/content/battle-theme-a (`@netforge/asset-library-files` 0.2.0 npm paketinin içinden) | CC0 1.0 |
 | Menü müziği: The 9th Circle V2 | Joth: https://opengameart.org/content/the-9th-circle (Ubuntu'nun `cdogs-sdl-data` 2.0.0 paketinin içinden) | CC0 1.0 |
@@ -15,7 +16,7 @@
 | Oda sunucusunun kurulum aracı: Wrangler (oyunun içinde yoktur) | https://github.com/cloudflare/workers-sdk | MIT, Apache 2.0 |
 
 Dövüşçülerin yüzleri, vücut ölçüleri, kıyafetlerinin renkleri ve parçaları, animasyonları bu proje için yapıldı.
-Yıldızlı Çöl ve Yanardağ Eteği (taç kapı, sütunlar, bayraklar ve öbür yapılar) `arena/` betikleriyle, savrulma, ateş, alev, el çırpma, parmak şıklatma, rüzgâr, su, yıldırım, gök gürültüsü,
+Yıldızlı Çöl, Yanardağ Eteği (taç kapı, sütunlar, bayraklar ve öbür yapılar) ve Donmuş Göl (gök, dağlar, buz tapınağı, donmuş dalga) `arena/` betikleriyle, savrulma, ateş, alev, el çırpma, parmak şıklatma, rüzgâr, su, yıldırım, gök gürültüsü,
 buzda kayma, çiçek ve zıplama sesleri
 `sound/build.py` ile, logo ve uygulama simgesi `logo/build.py` ile bu proje için üretildi.
 

@@ -159,6 +159,7 @@ export class Stage {
     if (this.wantedArena !== id || this.arena === look) return;
     if (this.arena) this.hide(this.arena);
     this.arena = look;
+    look.mirror?.(this.quality.mirror);
     this.scene.add(look.root);
     this.weather.set(id);
     this.effects.litter.arena = id;
@@ -210,11 +211,14 @@ export class Stage {
     for (const restore of undo) restore();
   }
 
-  /** Görünmeyen yerin fotoğrafını ekran kartından atar. */
-  private hide({ root }: ArenaLook): void {
+  /** Görünmeyen yerin resimlerini ve modelini ekran kartından atar; yeniden gösterilince kendiliğinden yüklenir. */
+  private hide({ root, light }: ArenaLook): void {
     this.scene.remove(root);
+    light.dispose();
     root.traverse((object) => {
-      if (object instanceof THREE.Mesh) (object.material as THREE.MeshBasicMaterial).map?.dispose();
+      if (!(object instanceof THREE.Mesh)) return;
+      object.geometry.dispose();
+      (object.material as THREE.MeshBasicMaterial).map?.dispose();
     });
   }
 
@@ -248,6 +252,7 @@ export class Stage {
     shadow.map?.dispose();
     shadow.map = null;
     this.glow.enabled = this.quality.glow;
+    this.arena?.mirror?.(this.quality.mirror);
     this.effects.litter.amount = this.quality.litter;
     for (const view of this.views) if (view) this.enliven(view);
     this.resize();

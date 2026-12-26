@@ -30,6 +30,18 @@ for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovu
 /tmp/dovus/venv/bin/python arena/build.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/yer public/arenas
 ```
 
+Gerçek 3D yerler (şimdilik `gol`; yarım saat kadar sürer). `yapi`, `zemin` ve `isik` 4'er GB bellek ister:
+15 GB'lık bilgisayarda `isik` öbürleri bitince koşar. `oyun` en son çalışır.
+Sona `0.5 8` yazılırsa birkaç dakikalık küçük bir deneme çıkar; o zaman `oyun` bölümüne de `0.5` yazılır.
+
+```sh
+yer() { /tmp/dovus/venv/bin/python arena/bake.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/gol gol "$@"; }
+yer gok 1 48 & yer zemin 1 32 & yer yapi 1 32 & wait
+yer isik 1 64 && yer oyun 1 && cp /tmp/dovus/gol/oyun/* public/arenas/
+yer bak 1 12 0,5 3,7   # pişirmeden hızlı bakış: oyundaki kameranın x ve z yeri
+yer yapi 1 24 basamak,sutun   # küçük düzeltmeden sonra yalnızca bu yüzeyler (ardından yine `oyun`)
+```
+
 | Dosya | İçindeki |
 |---|---|
 | `kor.py`, `poyraz.py`, `derya.py`, `toprak.py`, `simsek.py`, `ayaz.py` | Altı dövüşçünün her biri: vücut, yüz, saç, kıyafet, renk |
@@ -51,4 +63,7 @@ for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovu
 | `../arena/render.py` | Yıldızlı Çöl ve Yanardağ Eteği sahneleri |
 | `../arena/temple.py` | Yanardağ Eteği'nin taş yapıları: döşeme, taç kapı, duvar, sütun, zincir, ön taşlar |
 | `../arena/build.py` | Fotoğrafı oyuna hazırlama: kesit, küçük resim, ışık, önde duran yapılar |
+| `../arena/gol.py` | Donmuş Göl: gök, dağlar, buz ve taş malzemeleri, zemin, bütün yapılar, ışıklar, pus |
+| `../arena/solid.py` | 3D yerlerin araçları: gürültü, ızgara yüzeyler, malzeme yazma, dokuya dizme, oyunun hafif modeli |
+| `../arena/bake.py` | 3D yerin ışığını dokulara işleme ve `public/arenas/` dosyalarını yazma |
 | `../logo/build.py` | Logo ve uygulama simgesi |
