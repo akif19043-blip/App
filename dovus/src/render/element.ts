@@ -7,5 +7,9 @@ const OWNERS = new Map<AttackId, SpecialId>(
   ),
 );
 
+/** Yumruktan başka yeriyle yaptığı hareketlerde gücün çıktığı yer. */
+const LIMBS: Partial<Record<AttackId, 'foot' | 'knee'>> = { bolt: 'foot', knee: 'knee', whirlkick: 'foot' };
+export const limbOf = (attack: AttackId): 'fist' | 'foot' | 'knee' => LIMBS[attack] ?? 'fist';
+
 /** Hareketin gücü; yumruk ve tekme gibi ortak hareketlerde yoktur. */
 export const elementOf = (attack: AttackId | null): SpecialId | null => (attack && OWNERS.get(attack)) ?? null;

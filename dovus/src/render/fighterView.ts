@@ -17,6 +17,8 @@ const SHIVER = 0.03;
 /** Rakibe dönmenin kare başına payı. */
 const TURN_SPEED = 1 / 9;
 const WHOLE_TURN = 2 * Math.PI;
+/** Hortumun kaldırdığı kişinin karede döndüğü açı. */
+const TWIRL = WHOLE_TURN / 22;
 /** Hareketlerin yazıldığı boy; `blender/motion.py` ile aynıdır (metre). */
 const DRAWN_HEIGHT = 1.8;
 
@@ -176,6 +178,7 @@ export class FighterView {
 
     this.previousSpin = this.spin;
     if (spin !== null) this.spin = spin;
+    else if (f.state === 'aloft') this.spin += TWIRL;
     else if (this.spin !== 0) {
       // Dönmesi yarıda kesilen, en yakın tam dönüşe usulca varır.
       const whole = Math.round(this.spin / WHOLE_TURN) * WHOLE_TURN;

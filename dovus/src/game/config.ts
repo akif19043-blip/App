@@ -6,8 +6,10 @@
 
 export type SpecialId = 'ember' | 'gale' | 'tide' | 'quake' | 'bolt' | 'frost';
 /** Bir yöne basarken Özel'e basınca çıkan güçler. */
-export type PowerId = 'knee' | 'firewall' | 'pillar';
-export type AttackId = 'punch' | 'kick' | 'lowKick' | 'airKick' | 'hook' | 'finisher' | 'uppercut' | 'grab' | SpecialId | PowerId;
+export type PowerId = 'knee' | 'firewall' | 'pillar' | 'pull' | 'drift' | 'twister';
+/** Kendi kombolarının vuruşları. */
+export type ComboId = 'uppercut' | 'whirlkick';
+export type AttackId = 'punch' | 'kick' | 'lowKick' | 'airKick' | 'hook' | 'finisher' | 'grab' | SpecialId | PowerId | ComboId;
 export const CHARACTER_IDS = ['kor', 'poyraz', 'derya', 'toprak', 'simsek', 'ayaz'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 /** Soldaki ve sağdaki dövüşçü. */
@@ -27,7 +29,7 @@ export interface AttackConfig {
   /** Vuruştan sonra savunmasız kalınan süre. */
   recovery: number;
   damage: number;
-  /** Rakibin toplam ne kadar geri itildiği. */
+  /** Rakibin toplam ne kadar geri itildiği. Eksiyse vurana doğru çekilir. */
   pushback: number;
   /** Vurulan rakibin hareket edemediği süre. */
   hitStun: number;
@@ -35,7 +37,7 @@ export interface AttackConfig {
   blockStun: number;
   /** Hitbox: karakterin ortasından ileriye ve yerden yukarıya. */
   box: { from: number; to: number; bottom: number; top: number };
-  /** İleri atılma mesafesi. Hazırlığın yarısında başlar; değince veya vuruş bitince durur. */
+  /** İleri atılma mesafesi. Hazırlığın yarısında başlar; değince veya vuruş bitince durur. Eksiyse geri süzülür. */
   lunge: number;
   /** Değince oyunun donduğu süre. */
   freeze: number;
@@ -62,6 +64,10 @@ export interface AttackConfig {
   air?: boolean;
   /** Bloklanmazsa rakibi yere düşürür; `hitStun` yerine düşme ve kalkma süresi geçer. */
   fells?: boolean;
+  /** Bloklanmazsa rakibi bu hızla havaya kaldırır; vurulmadan inen sırtüstü düşer. */
+  lifts?: number;
+  /** Bu kareler arasında vurulamaz ve tutulamaz. */
+  evades?: readonly [from: number, to: number];
   /** Vurmaz, tutar: blok durdurmaz. Hasarı fırlatılan rakip yere çarpınca verir (`THROW`). */
   grabs?: boolean;
 }
@@ -260,6 +266,66 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     shake: 0.8,
     projectile: { speed: 0.1, frames: 60, halfWidth: 0.28 },
   },
+  // Çeken Rüzgâr (ileri + Özel): uzaktaki rakibi dibine getirir. Az can götürür; üstünden zıplanır.
+  pull: {
+    startup: 15,
+    active: 6,
+    recovery: 16,
+    damage: 5,
+    pushback: -1.7,
+    hitStun: 28,
+    blockStun: 13,
+    box: { from: 0.4, to: 2.9, bottom: 0.5, top: 1.4 },
+    lunge: 0,
+    freeze: 5,
+    shake: 0.4,
+  },
+  // Süzülüş (geri + Özel): havalanıp geriye kayar, kayarken vuruşlar değmez. Durduğu yerde bıraktığı esinti üstüne geleni iter.
+  drift: {
+    startup: 4,
+    active: 16,
+    recovery: 9,
+    damage: 6,
+    pushback: 1,
+    hitStun: 20,
+    blockStun: 12,
+    box: { from: 0.2, to: 0.45, bottom: 0, top: 1.3 },
+    lunge: -2.4,
+    freeze: 5,
+    shake: 0.35,
+    evades: [2, 20],
+    projectile: { speed: 0, frames: 18, halfWidth: 0.45 },
+  },
+  // Hortum (aşağı + Özel): rakibin durduğu yerde önce toz döner, sonra hortum onu havaya kaldırır. İnerken vurulabilir.
+  twister: {
+    startup: 16,
+    active: 6,
+    recovery: 16,
+    damage: 8,
+    pushback: 0,
+    hitStun: 30,
+    blockStun: 14,
+    box: { from: 0.2, to: 0.8, bottom: 0, top: 2 },
+    lunge: 0,
+    freeze: 7,
+    shake: 0.5,
+    lifts: 0.165,
+    projectile: { speed: 0, frames: 36, halfWidth: 0.28, delay: 24, seek: 3.4 },
+  },
+  // Poyraz'ın kendi kombosu: tekmesi değince dönüp ikinci tekmeyle rakibi uzağa savurur.
+  whirlkick: {
+    startup: 9,
+    active: 4,
+    recovery: 17,
+    damage: 7,
+    pushback: 1.6,
+    hitStun: 24,
+    blockStun: 9,
+    box: { from: 0.2, to: 1.2, bottom: 0.8, top: 1.5 },
+    lunge: 0.75,
+    freeze: 8,
+    shake: 0.6,
+  },
   // Derya'nın özel hareketi: yerden ilerleyen geniş su dalgası. Yavaş gider, kolay zıplanır.
   tide: {
     startup: 17,
@@ -337,7 +403,11 @@ export const CHARACTERS: Record<CharacterId, CharacterConfig> = {
     powers: { forward: 'knee', back: 'firewall', down: 'pillar' },
     combo: { hook: { button: 'punch', attack: 'uppercut' } },
   },
-  poyraz: { special: 'gale' },
+  poyraz: {
+    special: 'gale',
+    powers: { forward: 'pull', back: 'drift', down: 'twister' },
+    combo: { kick: { button: 'kick', attack: 'whirlkick' } },
+  },
   derya: { special: 'tide' },
   toprak: { special: 'quake' },
   simsek: { special: 'bolt' },

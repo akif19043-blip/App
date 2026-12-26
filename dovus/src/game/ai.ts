@@ -1,4 +1,4 @@
-import { AI, ATTACKS, BODY, CHARACTERS, DASH, FIGHTER, followUps, THROW, type AiConfig, type AttackId, type Level } from './config';
+import { AI, ATTACKS, BODY, CHARACTERS, DASH, FIGHTER, followUps, THROW, type AiConfig, type AttackId, type Level, type PowerDirection, type PowerId } from './config';
 import type { Fight } from './fight';
 import type { Fighter } from './fighter';
 import { NO_INPUT, type Button, type InputFrame, type InputSource } from './input';
@@ -16,7 +16,7 @@ const crouched = ({ state, attack }: View) => state === 'crouch' || (attack !== 
 /** Tutulabilir mi? Havadaki, yerdeki ve sersemlemiş olan tutulamaz. */
 const holdable = ({ state }: View) => ['idle', 'walk', 'crouch', 'block', 'attack', 'dash', 'backdash'].includes(state);
 /** Yere düşmüş veya kalkmakta. */
-const grounded = ({ state }: View) => state === 'knockdown' || state === 'rise';
+const grounded = ({ state }: View) => state === 'knockdown' || state === 'rise' || state === 'aloft';
 const PRESS: Record<'punch' | 'kick' | 'lowKick', Button[]> = { punch: ['punch'], kick: ['kick'], lowKick: ['down', 'kick'] };
 /** Vuruş menzilinin bu kadar dışındaki rakip bir iki adımda menzile girer. */
 const LUNGE = 0.45;
@@ -53,6 +53,25 @@ const CLOSER = 0.05;
 /** Hazırladığı karşılığı komboya çevirme olasılığı. */
 const READY_COMBO = 0.5;
 const LEARNED_COMBO = 0.9;
+/** Bir gücün ne zaman işe yaradığı. Mesafe `from` ile `to` arasındayken yapılır; `to` yazılmazsa değebildiği en uzak yerdir. */
+interface Use {
+  from?: number;
+  to?: number;
+  /** Üstüne bir şey atılınca veya yürününce yapılır. */
+  wards?: boolean;
+  /** Dibindeki rakipten de bununla kurtulur veya ona bununla vurur. */
+  close?: boolean;
+}
+const USES: Record<PowerId, Use> = {
+  knee: { close: true },
+  firewall: { wards: true },
+  pillar: { from: reach('knee') },
+  pull: { from: 1.7 },
+  drift: { to: 0, close: true },
+  twister: { from: 1.5 },
+};
+const DIRECTIONS: readonly PowerDirection[] = ['back', 'forward', 'down'];
+
 /** Yerde yatana bundan fazla sokulmaz (metre). */
 const BESIDE = 1.5;
 /** Bloklayanı, duranı tuttuğundan bu kadar kat sık tutar. */
@@ -308,7 +327,8 @@ export class AiInput implements InputSource {
 
     if (this.grab(seen, gap, forward)) return;
     const { powers } = CHARACTERS[me.character];
-    if (powers && me.specialWait === 0 && this.chance(this.config.special * CLOSE_POWER)) return this.hold([forward, 'special'], 2);
+    const close = powers && DIRECTIONS.find((way) => USES[powers[way]].close);
+    if (close && me.specialWait === 0 && this.chance(this.config.special * CLOSE_POWER)) return this.hold([{ forward, back, down: 'down' as const }[close], 'special'], 2);
     if (seen.state === 'attack' && this.chance(guard)) return this.hold(['block'], this.between(12, 26));
     if (this.chance(wary)) return this.hold(['block'], this.between(16, 30));
     if (seen.state === 'hit' && this.chance(punish) && this.strike(seen, gap, 'fast')) return;
@@ -318,7 +338,7 @@ export class AiInput implements InputSource {
     this.hold(this.chance(0.25) ? ['down'] : [], this.pause());
   }
 
-  /** Dolu Özel'i mesafeye göre seçer: üstüne gelenin önüne duvar, biraz uzaktakine diz veya atılış, uzaktakine sütun. */
+  /** Dolu Özel'i mesafeye ve rakibin yaptığına göre seçer (`USES`). */
   private power(me: Fighter, seen: View, gap: number, forward: Button, back: Button): Button[] | null {
     const { special, powers } = CHARACTERS[me.character];
     const options: Button[][] = gap < reach(special) ? [['special']] : [];
@@ -326,9 +346,11 @@ export class AiInput implements InputSource {
       // Asıl atılışını öbürlerinden sık yapar.
       if (options.length > 0) options.push(...options);
       const shot = this.fight.projectiles.some(({ owner, frame }) => owner !== this.index && frame >= this.config.reaction);
-      if (shot || (seen.state === 'walk' && gap > FENCE.from && gap < FENCE.to)) options.push([back, 'special']);
-      if (gap < reach(powers.forward)) options.push([forward, 'special']);
-      if (gap > reach(powers.forward) && gap < reach(powers.down)) options.push(['down', 'special']);
+      const pressed = shot || (seen.state === 'walk' && gap > FENCE.from && gap < FENCE.to);
+      for (const way of DIRECTIONS) {
+        const { from = 0, to = reach(powers[way]), wards } = USES[powers[way]];
+        if (wards ? pressed : gap > from && gap < to) options.push([{ forward, back, down: 'down' as const }[way], 'special']);
+      }
     }
     return options.length > 0 ? options[this.between(0, options.length - 1)] : null;
   }

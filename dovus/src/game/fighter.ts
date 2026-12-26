@@ -12,6 +12,8 @@ export type FighterState =
   | 'attack'
   | 'block'
   | 'hit'
+  /** Hortum havaya kaldırdı; inince sırtüstü düşer. */
+  | 'aloft'
   | 'knockdown'
   | 'rise'
   /** Tuttuğu rakibi fırlatır; öbürü tutulmuştur. Yerlerini `throw.ts` belirler. */
@@ -287,6 +289,11 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
   hit(f, context) {
     if (f.stun === 0 && f.y === 0) decide(f, context);
   },
+  aloft(f) {
+    if (f.y > 0 || f.vy > 0) return;
+    enter(f, 'knockdown');
+    f.stateFrame = FIGHTER.fallFrames;
+  },
   knockdown(f) {
     // Canı biten kalkmaz.
     if (f.health > 0 && f.y === 0 && f.stateFrame >= FIGHTER.downFrames) enter(f, 'rise');
@@ -354,7 +361,8 @@ export function takeHit(f: Fighter, id: AttackId, direction: 1 | -1): boolean {
   const damage = blocked ? Math.max(1, Math.round(attack.damage * BLOCK.damage)) : attack.damage;
   const pushback = attack.pushback * (blocked ? BLOCK.pushback : 1);
   f.health = Math.max(0, f.health - damage);
-  f.hitsTaken = blocked ? 0 : f.state === 'hit' && f.stun > 0 ? f.hitsTaken + 1 : 1;
+  const helpless = (f.state === 'hit' && f.stun > 0) || f.state === 'aloft';
+  f.hitsTaken = blocked ? 0 : helpless ? f.hitsTaken + 1 : 1;
   // Sönerek ilerleyen hızın toplamı tam olarak `pushback` kadar yol eder.
   f.pushVelocity = direction * pushback * (1 - FIGHTER.pushFriction);
   f.vx = 0;
@@ -367,7 +375,8 @@ export function takeHit(f: Fighter, id: AttackId, direction: 1 | -1): boolean {
     f.stun = attack.blockStun;
   } else {
     f.stun = attack.hitStun;
-    enter(f, 'hit');
+    enter(f, attack.lifts ? 'aloft' : 'hit');
+    f.vy = attack.lifts ?? f.vy;
   }
   return blocked;
 }

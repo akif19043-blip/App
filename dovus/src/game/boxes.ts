@@ -20,9 +20,15 @@ export function contact(a: Box, b: Box): { x: number; y: number } {
   };
 }
 
+/** Vuruşların içinden geçtiği bir güç mü yapıyor? */
+function evades(f: Fighter): boolean {
+  const [from, to] = (f.attack && ATTACKS[f.attack].evades) || [0, 0];
+  return f.stateFrame >= from && f.stateFrame < to;
+}
+
 /** Karakterin vurulabildiği kutu. Yere düşen ve kalkmakta olan karaktere vurulamaz. */
 export function hurtbox(f: Fighter): Box | null {
-  return f.state === 'knockdown' || f.state === 'rise' ? null : bodybox(f);
+  return f.state === 'knockdown' || f.state === 'rise' || evades(f) ? null : bodybox(f);
 }
 
 /** Karakterin yer kapladığı kutu; başkası içinden geçemez. Canı biten ve fırlatma sırasında iç içe duran iki kişi yer kaplamaz. */

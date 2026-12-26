@@ -3,7 +3,7 @@ import { ATTACKS, type SpecialId } from '../game/config';
 import type { Projectile } from '../game/fight';
 
 /** Fırlatılan şeyin görünüşü. `time` fırlatılalı geçen kare. */
-interface Shape {
+export interface Shape {
   root: THREE.Object3D;
   animate(time: number): void;
 }
@@ -37,7 +37,7 @@ function crescent(): THREE.BufferGeometry {
   return geometry.setIndex(triangles);
 }
 
-function wind(): Shape {
+export function wind(): Shape {
   const root = new THREE.Group();
   const geometry = crescent();
   [0xffffff, 0x3fc9b2, 0x1f8f84].forEach((color, i) => {

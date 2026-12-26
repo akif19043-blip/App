@@ -6,10 +6,11 @@ import { BOLT, FIRE, ICE, ROCK, STONE, WATER, WIND } from './acts/act';
 import { Arcs } from './arcs';
 import { Blaze } from './blaze';
 import { Debris } from './debris';
-import { elementOf } from './element';
+import { elementOf, limbOf } from './element';
 import { FinaleView } from './finales';
 import { Litter } from './litter';
-import { Particles } from './particles';
+import { Particles, type Burst } from './particles';
+import { PowerView } from './powers';
 import { iceMaterial, ProjectileView } from './projectiles';
 
 const SPARK = [0xffffff, 0xffe9a8, 0xffb347];
@@ -23,8 +24,10 @@ const colorsOf = (attack: AttackId): readonly number[] => {
   const element = elementOf(attack);
   return element ? ELEMENT[element] : SPARK;
 };
-/** Kor'un ateşi hangi hareketinde nereden çıkar? */
-const BURNS: Partial<Record<AttackId, 'fist' | 'knee'>> = { ember: 'fist', uppercut: 'fist', firewall: 'fist', pillar: 'fist', knee: 'knee' };
+/** Kendi vuruşlarında elinin veya ayağının ardında kalan iz; Kor'unki alevdir. */
+const STREAKS: Partial<Record<AttackId, Omit<Burst, 'x' | 'y' | 'count'>>> = {
+  whirlkick: { colors: WIND, speed: 1.2, life: 0.32, size: 0.035, stretch: 0.05, alpha: 0.75, scatter: 0.16 },
+};
 
 type Hit = Extract<FightEvent, { type: 'hit' }>;
 /** Tutuşan ellerin yüksekliği (metre). */
@@ -52,13 +55,14 @@ export class Effects {
   readonly shards = new Debris(iceMaterial(), ICE, 1.7);
   readonly arcs = new Arcs();
   private readonly finale = new FinaleView(this);
-  /** Yumrukların ve dizlerin bir önceki çizimdeki yeri; alev aradaki yola yayılır. */
-  private readonly last = [0, 1].map(() => ({ fist: new THREE.Vector3(), knee: new THREE.Vector3() }));
+  private readonly powers = new PowerView(this);
+  /** Yumrukların, dizlerin ve ayakların bir önceki çizimdeki yeri; alev aradaki yola yayılır. */
+  private readonly last = [0, 1].map(() => ({ fist: new THREE.Vector3(), knee: new THREE.Vector3(), foot: new THREE.Vector3() }));
   /** Son çizimden beri geçen, donmamış adımlar. */
   private steps = 0;
 
   constructor() {
-    this.root.add(this.finale.root, this.projectiles.root, this.blaze.root, this.rocks.mesh, this.shards.mesh, this.litter.mesh, this.particles.mesh, this.arcs.mesh);
+    this.root.add(this.finale.root, this.powers.root, this.projectiles.root, this.blaze.root, this.rocks.mesh, this.shards.mesh, this.litter.mesh, this.particles.mesh, this.arcs.mesh);
   }
 
   /** Dövüşün her adımından sonra çağrılır. */
@@ -69,7 +73,7 @@ export class Effects {
       if (event.type === 'part') this.flash(event.x, HANDS, GUARD, 0.5);
       if (event.type === 'erupt') {
         this.blaze.erupt(event.attack, event.fighter);
-        this.erupt(event.x);
+        if (event.attack === 'pillar') this.erupt(event.x);
       }
       if (event.type === 'stopped') {
         this.flash(event.x, event.y, FIRE, 0.7);
@@ -82,6 +86,7 @@ export class Effects {
       }
     }
     this.finale.step(fight);
+    this.powers.step(fight);
     if (fight.frozen) return;
     this.steps++;
     for (const projectile of fight.projectiles) this.trail(projectile);
@@ -92,13 +97,20 @@ export class Effects {
     fight.fighters.forEach((f, i) => {
       const limb = limbs[i];
       if (!limb) return;
-      const burns = f.attack && BURNS[f.attack];
-      if (burns) this.flame(f, this.last[i][burns], limb[burns]);
+      const element = elementOf(f.attack);
+      if (element && f.attack) {
+        const part = limbOf(f.attack);
+        const streak = STREAKS[f.attack];
+        if (element === 'ember') this.flame(f, this.last[i][part], limb[part]);
+        if (streak) this.streak(f, this.last[i][part], limb[part], streak);
+      }
       if (f.attack === 'bolt') this.charge(f, limb);
       if (f.attack === 'frost') this.frostHand(f, limb.fist);
       this.last[i].fist.copy(limb.fist);
       this.last[i].knee.copy(limb.knee);
+      this.last[i].foot.copy(limb.foot);
     });
+    this.powers.draw(fight, limbs, this.steps, alpha, seconds);
     this.steps = 0;
     this.finale.draw(fight, limbs, seconds);
     this.projectiles.draw(fight.projectiles, fight.frozen ? 1 : alpha);
@@ -205,6 +217,13 @@ export class Effects {
           x: x - direction * 0.3, y: 0.05, angle, count: 1, colors: WATER, speed: 0.8, spread: 0.3, life: 0.5, size: 0.09, alpha: 0.35, solid: 0.8, scatter: 0.3,
         });
         return;
+      case 'drift':
+        this.particles.emit({
+          x, y: 0.1 + Math.random() * 1.2, angle: direction === 1 ? 0.5 : Math.PI - 0.5, count: 3, colors: WIND, speed: 3.4, spread: 0.7, life: 0.35, size: 0.026, stretch: 0.05, alpha: 0.75,
+          scatter: 0.7,
+        });
+        if (frame % 4 === 0) this.litter.puff(x);
+        return;
       case 'firewall':
       case 'pillar':
         // Isınan yerden de tek tük kor yükselir; tehlike oradan belli olur.
@@ -249,6 +268,14 @@ export class Effects {
         life: burning ? 0.4 : 0.25, size: burning ? 0.15 : 0.08, gravity: -3, alpha: 0.65, solid: 0.45, scatter: 0.1,
       });
     }
+  }
+
+  /** Kendi vuruşunun ardında kalan iz. */
+  private streak(f: Fighter, from: THREE.Vector3, to: THREE.Vector3, look: Omit<Burst, 'x' | 'y' | 'count'>): void {
+    const { startup, active } = ATTACKS[f.attack!];
+    if (f.stateFrame < startup / 2 || f.stateFrame > startup + active + 2) return;
+    const count = 5 * Math.min(this.steps, 4);
+    for (let i = 1; i <= count; i++) this.particles.emit({ ...look, x: from.x + ((to.x - from.x) * i) / count, y: from.y + ((to.y - from.y) * i) / count, count: 1 });
   }
 
   /** Şimşek'in gövdesinde kıvılcımlar çakar, uçarken arkasında elektrik kalır. */

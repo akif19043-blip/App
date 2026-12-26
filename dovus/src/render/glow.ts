@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ATTACKS, type SpecialId } from '../game/config';
 import type { Fight } from '../game/fight';
 import type { Limbs } from './effects';
-import { elementOf } from './element';
+import { elementOf, limbOf } from './element';
 import { shine } from './finales';
 
 /** Özel hareketlerin çevreye verdiği ışığın rengi. */
@@ -48,7 +48,7 @@ export function sources({ fighters, projectiles, finale }: Pick<Fight, 'fighters
     const flown = ATTACKS[f.attack].projectile !== undefined;
     const end = startup + (flown ? 0 : active);
     if (f.stateFrame > end) return;
-    const { x, y } = f.attack === 'bolt' ? limb.foot : f.attack === 'knee' ? limb.knee : limb.fist;
+    const { x, y } = limb[limbOf(f.attack)];
     const strength = f.stateFrame < startup ? GATHER * (f.stateFrame / startup) : STRIKE;
     found.push({ x, y, strength, special });
   });

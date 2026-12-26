@@ -1,34 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { AiInput } from '../src/game/ai';
-import { ATTACKS, CHARACTER_IDS, CHARACTERS, FIGHTER, SPECIAL, type AttackId, type CharacterId } from '../src/game/config';
-import { createFight, type Fight, type FightEvent } from '../src/game/fight';
+import { ATTACKS, CHARACTER_IDS, CHARACTERS, SPECIAL, type AttackId, type CharacterId } from '../src/game/config';
+import { createFight, type Fight } from '../src/game/fight';
 import type { Button } from '../src/game/input';
 import { createMatch, stepMatch } from '../src/game/match';
 import { summary } from '../src/net/rollback';
 import { ROSTER } from '../src/ui/roster';
+import { duel as duelOf, FULL, lost, play, total } from './duel';
 import { press, run } from './helpers';
 import { seeded } from './players';
 
-const FULL = FIGHTER.maxHealth;
-const total = (id: AttackId) => ATTACKS[id].startup + ATTACKS[id].active + ATTACKS[id].recovery;
-
-/** Özeli dolu iki dövüşçü; `side` 1 ise Kor sağdadır. */
-function duel(distance: number, rival: CharacterId = 'derya', side: 0 | 1 = 0): Fight {
-  const fight = createFight(side === 0 ? ['kor', rival] : [rival, 'kor']);
-  fight.fighters.forEach((f, i) => Object.assign(f, { specialWait: 0, x: (i - 0.5) * distance }));
-  return fight;
-}
-
-/** Kor `buttons` ile gücünü yapar, rakip her karede `answer(kare)` tuşlarına basar. Olanları verir. */
-function play(fight: Fight, buttons: Button[], frames: number, answer: (frame: number) => Button[] = () => []): FightEvent[] {
-  const seen: FightEvent[] = [];
-  for (let i = 0; i < frames; i++) {
-    run(fight, 1, i === 0 ? buttons : [], answer(i));
-    seen.push(...fight.events);
-  }
-  return seen;
-}
-const lost = (fight: Fight) => FULL - fight.fighters[1].health;
+const duel = (distance: number, rival?: CharacterId, side?: 0 | 1) => duelOf('kor', distance, rival, side);
 
 describe('yön + Özel', () => {
   it.each([[0, 'right', 'left'], [1, 'left', 'right']] as const)('%i. taraftaki Kor: yön, baktığı yere göre okunur', (side, ahead, back) => {

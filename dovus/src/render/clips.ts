@@ -1,4 +1,4 @@
-import { ATTACKS, CHARACTERS, DASH, FIGHTER, type AttackId, type PowerId, type SpecialId, type ThrowKind } from '../game/config';
+import { ATTACKS, CHARACTERS, DASH, FIGHTER, type AttackId, type ComboId, type PowerId, type SpecialId, type ThrowKind } from '../game/config';
 import { attackPhase, type Fighter } from '../game/fighter';
 
 export type ClipName =
@@ -25,7 +25,7 @@ export type ClipName =
   | 'special'
   /** Kendi güçleri ve kombosu; yalnızca sahibinin tablosunda vardır. */
   | PowerId
-  | 'uppercut'
+  | ComboId
   | 'hitHead'
   | 'hitBody'
   | 'hitLeg'
@@ -112,6 +112,10 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
   firewall: 3,
   pillar: 3,
   uppercut: 2,
+  pull: 3,
+  drift: 2,
+  twister: 3,
+  whirlkick: 2,
   hitHead: 2,
   hitBody: 2,
   hitLeg: 2,
@@ -160,6 +164,8 @@ export function clipFor(f: Fighter, hit: HitClip = 'hitHead'): ClipName {
       return isTired(f) ? 'tired' : 'idle';
     case 'held':
       return f.thrown ?? 'idle';
+    case 'aloft':
+      return 'spin';
     default:
       return f.state;
   }
@@ -261,20 +267,9 @@ export class ClipPlayer {
 
   private advance(f: Fighter, time: number): number {
     const info = this.table[this.clip];
+    // Herkesin vuruşları, güçler ve kendi komboları saldırının karesini izler.
+    if (this.clip === 'special' || this.clip in ATTACKS) return attackClipTime(f, info);
     switch (this.clip) {
-      case 'punch':
-      case 'kick':
-      case 'lowKick':
-      case 'airKick':
-      case 'hook':
-      case 'finisher':
-      case 'grab':
-      case 'special':
-      case 'knee':
-      case 'firewall':
-      case 'pillar':
-      case 'uppercut':
-        return attackClipTime(f, info);
       case 'jump':
         return jumpClipTime(f, info);
       // Atan ile tutulan aynı kareyi oynar.

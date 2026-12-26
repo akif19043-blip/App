@@ -449,6 +449,83 @@ def uppercut(g):
     return [(0, load), (5, shifted(load, hips=(0.05, 0, 0.02), rhand=(0.14, 0.12, 0.02), chest_turn=(26, 2, 0))), (9, strike), (13, hold), (23, back), (34, g)]
 
 
+def wind_pull(g):
+    """Poyraz, ileri + Özel: iki eliyle havayı kavrar, ipi çeker gibi beline asılır."""
+    reach = pose(
+        g, hips=(0.10, 0.01, 0.82), hip_turn=(-30, 10, 0), chest_turn=(-14, 18, 0), head_turn=(-8, 0, 0),
+        lhand=(0.80, 0.12, 1.36), lelbow=(0, 0.7, -0.7), lpalm=(0.4, -0.6, -0.7), rhand=(0.78, -0.12, 1.24), relbow=(0, -0.7, -0.7), rpalm=(0.4, 0.6, 0.7),
+        lfoot=(0.42, 0.08, 0), rfoot=(-0.38, -0.12, 0), rstep=(-40, 30), shrug=(12, 12), open=(1, 1),
+    )
+    yank = pose(
+        g, hips=(-0.16, 0, 0.78), hip_turn=(-72, -6, 0), chest_turn=(-82, -14, 0), head_turn=(-18, 4, 0),
+        lhand=(0.20, 0.10, 1.14), lelbow=(-0.3, 0.9, -0.5), lpalm=(0, -1, 0), rhand=(-0.14, -0.30, 1.04), relbow=(-1, -0.4, 0), rpalm=(0, 1, 0),
+        lfoot=(0.40, 0.08, 0), lstep=(-14, -14), rfoot=(-0.42, -0.14, 0), rstep=(-70, 0), rknee=(0.6, -1, 0.1), open=(0.1, 0.1),
+    )
+    hold = shifted(yank, hips=(-0.02, 0, -0.02), chest_turn=(-4, -2, 0))
+    back = pose(shifted(g, hips=(-0.05, 0, -0.03), chest_turn=(-8, -4, 0)), lhand=(0.38, 0.08, 1.26), open=(0.7, 0.7))
+    return [(0, g), (8, reach), (11, shifted(reach, hips=(0.02, 0, 0))), (15, yank), (21, hold), (29, back), (37, g)]
+
+
+def drift_back(g):
+    """Poyraz, geri + Özel: ayakları yerden kesilir, kolları açık, rüzgârın önünde geriye süzülür."""
+    lift = pose(
+        g, hips=(0.03, 0, 0.93), hip_turn=(-56, 8, 0), chest_turn=(-46, 14, 0), head_turn=(-14, 0, 0),
+        lhand=(0.62, 0.24, 1.18), rhand=(0.30, -0.44, 1.06), lpalm=(0.6, 0, -1), rpalm=(0.6, 0, -1), lfoot=(0.34, 0.07, 0.07), lstep=(-20, 34), rfoot=(-0.16, -0.12, 0.05), rstep=(-56, 44),
+    )
+    sail = pose(
+        g, hips=(0.0, 0, 1.03), hip_turn=(-58, -6, 0), chest_turn=(-50, -10, 0), head_turn=(-16, 8, 0),
+        lhand=(0.46, 0.50, 1.40), lelbow=(-0.2, 0.6, -0.9), rhand=(0.02, -0.62, 1.30), relbow=(-0.4, -0.6, -0.9), lpalm=(0.5, 0, -1), rpalm=(0.5, 0, -1),
+        lfoot=(0.32, 0.06, 0.20), lstep=(-24, 52), rfoot=(0.10, -0.10, 0.13), rstep=(-60, 56), lknee=(1, 0.1, 0.4), rknee=(1, -0.5, 0.5), shrug=(10, 10),
+    )
+    land = pose(
+        shifted(g, hips=(-0.04, 0, -0.09), chest_turn=(0, 10, 0)), lhand=(0.50, 0.24, 1.12), rhand=(0.10, -0.38, 1.04), lpalm=(0.4, -0.4, -1), rpalm=(0.4, 0.4, -1),
+        rfoot=(-0.36, -0.12, 0), rstep=(-62, 10), lfoot=(0.32, 0.08, 0.02),
+    )
+    return [(0, g), (4, lift), (10, sail), (15, shifted(sail, hips=(0, 0, -0.02), chest_turn=(3, 2, 0))), (20, land), (29, g)]
+
+
+def twister_call(g):
+    """Poyraz, aşağı + Özel: çöküp havayı yerden toplar, iki eliyle gökyüzüne kaldırır."""
+    gather = pose(
+        g, hips=(-0.02, 0, 0.60), hip_turn=(-56, 22, 0), chest_turn=(-50, 40, 0), head_turn=(-16, 4, 0),
+        lhand=(0.44, 0.30, 0.46), lelbow=(-0.2, 1, 0), lpalm=(0, -0.3, 1), rhand=(0.30, -0.42, 0.44), relbow=(-0.4, -1, 0), rpalm=(0, 0.3, 1),
+        lfoot=(0.36, 0.12, 0), lknee=(1, 0.3, 0.2), rfoot=(-0.34, -0.14, 0), rstep=(-60, 24), rknee=(0.9, -0.8, 0),
+    )
+    strike = pose(
+        g, hips=(0.03, 0, 0.955), hip_turn=(-42, -4, 0), chest_turn=(-30, -14, 0), head_turn=(-10, -14, 0),
+        lhand=(0.38, 0.27, 1.74), lelbow=(0.2, 1, -0.5), lpalm=(0, -0.3, 1), rhand=(0.24, -0.27, 1.78), relbow=(0, -1, -0.5), rpalm=(0, 0.3, 1),
+        lfoot=(0.26, 0.08, 0), lstep=(-16, 22), rfoot=(-0.24, -0.11, 0), rstep=(-50, 44), shrug=(24, 24),
+    )
+    hold = shifted(strike, hips=(0, 0, 0.012), lhand=(0.02, 0.04, 0.03), rhand=(0.02, -0.04, 0.03))
+    back = pose(shifted(g, chest_turn=(6, -2, 0)), lhand=(0.46, 0.18, 1.48), rhand=(0.24, -0.26, 1.40))
+    return [(0, g), (8, gather), (11, shifted(gather, hips=(0, 0, 0.03), lhand=(0, 0, 0.06), rhand=(0, 0, 0.06))), (16, strike), (22, hold), (30, back), (38, g)]
+
+
+def whirl_kick(g):
+    """Poyraz'ın ikinci tekmesi: ilkinden inen ayağının üstünde sırtını dönerek çevrilir, öbür topuğunu savurur."""
+    home = wound(g, -1)
+    load = pose(
+        g, hips=(0.10, -0.01, 0.88), hip_turn=(-112, 2, -6), chest_turn=(-124, 4, -6), head_turn=(-40, 4, 0),
+        lfoot=(0.46, 0.05, 0.24), lstep=(-100, 0), rfoot=(-0.24, -0.10, 0), rstep=(-108, 6), lhand=(0.24, -0.04, 1.28), rhand=(-0.16, -0.20, 1.22),
+    )
+    away = pose(
+        g, hips=(0.14, 0, 0.86), hip_turn=(-186, 6, 0), chest_turn=(-204, 6, 0), head_turn=(-120, 4, 0),
+        lfoot=(0.30, 0.04, 0), lstep=(-190, 16), lknee=(-0.8, 0.5, 0.1), rfoot=(-0.06, 0.16, 0.22), rstep=(-196, 34), rknee=(-1, 0.3, 0.3),
+        lhand=(-0.06, -0.26, 1.24), lelbow=(-0.2, -0.8, -0.8), rhand=(-0.12, 0.20, 1.24), relbow=(-0.2, 0.8, -0.8),
+    )
+    strike = pose(
+        g, hips=(0.20, 0.02, 0.90), hip_turn=(-272, -16, 0), chest_turn=(-286, -26, 0), head_turn=(-352, 0, 0),
+        rfoot=(1.12, 0.00, 1.18), rstep=(-272, 0), rknee=(0.3, 0.8, 0.6), lfoot=(0.22, 0.02, 0), lstep=(-262, 12), lknee=(0.2, 1, 0.1),
+        lhand=(-0.40, 0.10, 1.10), lelbow=(-0.5, -0.3, -0.8), rhand=(0.34, 0.24, 1.10), relbow=(0.2, 0.8, -0.8),
+    )
+    through = pose(strike, hip_turn=(-306, -14, 0), chest_turn=(-322, -20, 0), head_turn=(-366, 2, 0), rfoot=(0.90, -0.40, 0.98), rstep=(-310, 10), rknee=(0.6, -0.2, 0.8))
+    land = pose(
+        shifted(home, hips=(0.04, 0, -0.04), hip_turn=(26, 4, 0), chest_turn=(20, 6, 0)), rfoot=(0.02, -0.30, 0.06), rstep=(-388, 24), lfoot=(0.26, 0.05, 0), lstep=(-352, 6),
+        lhand=(0.44, 0.10, 1.26), rhand=(0.06, -0.26, 1.16),
+    )
+    return [(0, load), (4, away), (9, strike), (13, through), (21, land), (30, home)]
+
+
 def gale(g):
     """Poyraz'ın özel hareketi: rüzgârı belinde toplar, iki avcuyla ileri iter."""
     gather = pose(
@@ -1788,6 +1865,9 @@ POWERS = {
     "kor": {
         "knee": (burning_knee, [9, 14]), "firewall": (fire_wall, [14, 20]), "pillar": (fire_pillar, [16, 22]),
         "uppercut": (uppercut, [9, 13]),
+    },
+    "poyraz": {
+        "pull": (wind_pull, [15, 21]), "drift": (drift_back, [4, 20]), "twister": (twister_call, [16, 22]), "whirlkick": (whirl_kick, [9, 13]),
     },
 }
 

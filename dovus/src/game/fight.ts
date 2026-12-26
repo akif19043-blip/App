@@ -224,7 +224,7 @@ export function stepFight(fight: Fight, inputs: readonly [InputFrame, InputFrame
     }
     if ((f.state === 'dash' || f.state === 'backdash') && f.stateFrame === 0) events.push({ type: 'dash', fighter: i });
     if (f.state === 'jump' && f.stateFrame === 0) events.push({ type: 'jump', fighter: i });
-    if (wasInAir && f.y === 0) events.push({ type: 'land', fighter: i });
+    if (wasInAir && f.y === 0 && f.state !== 'aloft') events.push({ type: 'land', fighter: i });
     if (f.state === 'knockdown' && f.stateFrame === FIGHTER.fallFrames) events.push({ type: 'fall', fighter: i });
   }
   separate(fighters[0], fighters[1]);
