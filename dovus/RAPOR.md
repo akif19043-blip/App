@@ -17,7 +17,7 @@ Bu rapor hiçbir şey değiştirilmeden önce, 26 Aralık 2026'da yazıldı. Kod
 | Malzeme | Renk, kabartı ve pürüz dokusu. Metal, pürüz dokusunun içinde saklı; kıyafet rengini oyun boyar | `src/render/outfits.ts` |
 | Hareket | Her dövüşçüde 45-46 hareket, 25-31 kemik; yüz ve el biçimleri ayrı | `src/render/clips.ts`, `skeletonPose.ts` |
 | Kumaş | Kuşak, saç, kol ucu ve etek yayla sallanır | `src/render/sway.ts` |
-| Dövüş yeri | Bir büyük resim zemine ve arkadaki duvara yansıtılır. Yanardağ Eteği'nde önde duran ayrı yapılar var. Donmuş Göl'ün zemini ve yapıları gerçek 3D | `src/render/arena.ts` |
+| Dövüş yeri | Bir büyük resim zemine ve arkadaki duvara yansıtılır. Yanardağ Eteği'nde önde duran ayrı yapılar var. Donmuş Göl ve Sonbahar Ormanı'nın zemini ve yapıları gerçek 3D | `src/render/arena.ts` |
 | Ana menü | Düz düğme listesi; arkada iki dövüşçü ve seçili yer | `src/ui/menu.ts`, `menu.css` |
 | Dövüşçü seçimi | Solda 3D dövüşçü, sağda altı küçük resim. Hepsinin ışığı ve arkası aynı | aynı dosyalar |
 | Hız ayarı | FPS düşünce görüntü dört kademede sadeleşir | `src/render/quality.ts` |
@@ -115,6 +115,19 @@ En yüklü an Yanardağ Eteği'nde Kor ile Ayaz'ın maçı: 127 bin üçgen. Tel
 
 Işık dokuya işlendiği için ışık hesabı eklenmedi. Yansıma, yavaş telefonda kendiliğinden kapanır.
 Gök ve uzak dağlar resim olarak kaldı. Yapıların gölgesi dövüşçülerin üstüne düşmez.
+
+### 3. adımın sonucu: Sonbahar Ormanı
+
+| Ölçü | Önce (fotoğraf) | Sonra (gerçek 3D) |
+|---|---|---|
+| Yerin üçgeni | 9 bin | 15 bin (söz verilen sınır 30 bin) |
+| Bir karede üçgen (Toprak ile Kor duruyor, gölgeyle) | @@ESKI@@ | @@KARE@@ |
+| Bir karede çizim sayısı | @@ESKICIZIM@@ | @@CIZIM@@ |
+| Dosyalar | 1,7 MB | @@DOSYA@@ |
+| Ekran kartındaki görüntü | 46 MB | 89 MB |
+
+Zemin yansıtmaz, bu yüzden yapılar bir kez çizilir. Dallar, eğreltiler ve otlar saydam levhadır; kamera kayınca önündeki ve arkasındakiyle
+arası açılır ama kendi kalınlıkları yoktur. Uzak orman resimdir.
 
 ## İstenenlerden dikkat gerekenler
 

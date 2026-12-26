@@ -1,11 +1,12 @@
 """Gerçek 3D dövüş yerlerini kurar, ışıklarını dokulara işler ve oyunun dosyalarını yazar.
 
-    python arena/bake.py <taş ve kar taramaları> <çalışma klasörü> <gol> <bölüm> [ölçek] [örnek]
+    python arena/bake.py <yüzey taramaları> <çalışma klasörü> <gol|orman> <bölüm> [ölçek] [örnek]
 
 Bölümler ayrı ayrı çalışır; uzun sürenler yan yana koşabilir:
   gok     gök ve uzak dağlar (resim)
   zemin   zeminin dokusu
   yapi    yapıların dokusu
+  yaprak  varsa bitkiler: saydam levhaların resmi
   isik    dövüşçüleri aydınlatan ışık küresi ve seçim ekranındaki küçük resim
   oyun    öbürleri bitince: pus, renk ve `public/arenas/` dosyaları (`<çalışma klasörü>/oyun` içine)
           sonuna yüzey adları yazılırsa (yapi 1 32 basamak,sutun) yalnızca onlar yeniden işlenir
@@ -30,6 +31,8 @@ import solid
 SIDE, UP, DOWN = 72, 48, 6
 SKY = (2880, 1080)
 STONES, GROUND = (3072, 2048), (2048, 2048)
+# Bitki levhaları: resmin eni ve en çok boyu; bakış ekseninde bir metre ötedeki bir metre kaç piksel.
+LEAVES, LEAF_PIXELS = (2048, 1536), 1250
 
 
 def camera(at=(0, 0, 1.6), wide=None):
@@ -56,7 +59,7 @@ def furnish(place, root, scale, work, only=()):
     size = tuple(round(v * scale) for v in GROUND)
     masks = kept(os.path.join(work, f"paylar_{size[0]}.npy"), lambda: place.ground_masks(*size))
     floor = solid.Place()
-    place.ground(floor, place.lake(root, masks))
+    place.ground(floor, place.floor(root, masks))
     floor.build()
     floor.sheets[0].spot = (0, 0, *size)
     solid.write_uv(floor, *size)
@@ -69,7 +72,8 @@ def furnish(place, root, scale, work, only=()):
     for sheet, spot in zip(built.sheets, spots):
         sheet.spot = tuple(int(v) for v in spot)
     solid.write_uv(built, *big, only)
-    return floor, built, masks
+    layers = place.foliage() if hasattr(place, "foliage") else []
+    return floor, built, masks, layers
 
 
 def baked(made, size, samples, path, glossy, only=()):
@@ -124,7 +128,7 @@ def cleaned(rgb):
 def picture(place, root, work, scale, samples):
     place.far(root)
     wide = solid.Paint("ova")
-    wide.set(Base_Color=(0.55, 0.65, 0.80), Roughness=0.8)
+    wide.set(Base_Color=place.PLAIN, Roughness=0.8)
     bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, -0.02))
     bpy.context.object.data.materials.append(wide.material)
     camera(wide=(SIDE, UP, DOWN))
@@ -135,8 +139,82 @@ def picture(place, root, work, scale, samples):
     away = render.distances(os.path.join(work, "uzak.exr"), size, False)
     tilt = np.radians(UP - (np.arange(size[1]) + 0.5) * (UP + DOWN) / size[1])[:, None]
     # Göğün kendi pusu vardır; yalnızca dağlar ve ova puslanır.
-    land = place.haze(rgb, away, solid.EYE[2] + away * np.sin(tilt))
+    turn = ((np.arange(size[0]) + 0.5) / size[0] * 2 - 1) * SIDE
+    land = place.haze(rgb, away, solid.EYE[2] + away * np.sin(tilt), turn)
     np.save(os.path.join(work, "gok.npy"), np.where((away > 3e3)[..., None], rgb, land).astype(np.float16))
+
+
+def cards(place, layers, work, scale, samples):
+    """Her bitki katmanını kameranın yerinden saydam çeker, dolu yerlerini tek resme dizer.
+
+    Levha, bakış yönüne dik durur; kamera yerindeyken görüntü gerçek bitkinin aynısıdır.
+    """
+    per, side, up, down = LEAF_PIXELS * scale, 1.25, 0.78, -0.24
+    size = (round(2 * side * per), round((up - down) * per))
+    data = camera()
+    data.type, data.sensor_fit, data.angle_x, data.shift_y = "PERSP", "HORIZONTAL", 2 * math.atan(side), (up + down) / 2 / (2 * side)
+    for thing in bpy.data.objects:
+        thing.visible_camera = False
+    scene, pieces = bpy.context.scene, []
+    scene.render.use_border = scene.render.use_crop_to_border = True
+    for name, away, bunch, hung in layers:
+        across, high = (bunch.points[:, 0] / bunch.points[:, 1], (bunch.points[:, 2] - solid.EYE[2]) / bunch.points[:, 1])
+        left, right = max(0, math.floor((across.min() + side) * per) - 4), min(size[0], math.ceil((across.max() + side) * per) + 4)
+        low, top = max(0, math.floor((high.min() - down) * per) - 4), min(size[1], math.ceil((high.max() - down) * per) + 4)
+        scene.render.border_min_x, scene.render.border_max_x = left / size[0], right / size[0]
+        scene.render.border_min_y, scene.render.border_max_y = low / size[1], top / size[1]
+        bunch.object.visible_camera = True
+        path = os.path.join(work, f"levha_{name}.exr")
+        render.shoot(path, size, samples, True)
+        bunch.object.visible_camera = False
+        seen = render.pixels(path)
+        alpha = np.clip(seen[..., 3], 0, 1)
+        tilt = down + (low + seen.shape[0] - np.arange(seen.shape[0]) - 0.5)[:, None] / per
+        turn = np.degrees(np.arctan((left + np.arange(seen.shape[1]) + 0.5) / per - side))
+        rgb = place.haze(spread(seen[..., :3], alpha), np.full(alpha.shape, away), np.broadcast_to(solid.EYE[2] + away * tilt, alpha.shape), turn)
+        whole = np.dstack([render.developed(rgb), np.round(alpha * 255).astype(np.uint8)])
+        # Boş sütunlardan bölünür: soldaki ve sağdaki öbek ayrı levha olur.
+        full = np.convolve((alpha > 0.05).any(0), np.ones(9), "same") > 0
+        edges = np.flatnonzero(np.diff(np.concatenate([[0], full, [0]])))
+        for a, b in zip(edges[::2], edges[1::2]):
+            rows = np.flatnonzero((alpha[:, a:b] > 0.05).any(1))
+            if len(rows) < 6 or b - a < 6:
+                continue
+            c, d = rows[0], rows[-1] + 1
+            y = low + seen.shape[0]
+            pieces.append((whole[c:d, a:b], {
+                "far": away, "left": (left + a) / per - side, "right": (left + b) / per - side,
+                "top": down + (y - c) / per, "bottom": down + (y - d) / per, "hung": hung,
+            }))
+    scene.render.use_border = scene.render.use_crop_to_border = False
+    wide, tall = (round(v * scale) for v in LEAVES)
+    shrink = 1.0
+    while not (spots := solid._shelves([(math.ceil(p.shape[1] * shrink), math.ceil(p.shape[0] * shrink)) for p, _ in pieces], wide, tall, 8)):
+        shrink *= 0.97
+    print("levha", len(pieces), "küçültme", round(shrink, 2))
+    atlas = np.zeros((tall, wide, 4), np.uint8)
+    for (piece, card), (x, y, w, h) in zip(pieces, spots):
+        # Renk ve saydamlık ayrı küçülür; saydam yerlerin rengi zaten komşusunundur.
+        part = np.dstack([np.asarray(Image.fromarray(piece[..., :3]).resize((w, h), Image.LANCZOS)), np.asarray(Image.fromarray(piece[..., 3]).resize((w, h), Image.LANCZOS))])
+        atlas[tall - y - h:tall - y, x:x + w] = part
+        card["uv"] = [x / wide, y / tall, (x + w) / wide, (y + h) / tall]
+    Image.fromarray(atlas, "RGBA").save(os.path.join(work, "yaprak.png"))
+    with open(os.path.join(work, "yaprak.json"), "w") as f:
+        json.dump([{k: [round(n, 5) for n in v] if isinstance(v, list) else round(v, 5) for k, v in card.items()} for _, card in pieces], f)
+
+
+def spread(rgb, alpha):
+    """Saydam yerler en yakın yaprağın rengini alır; kenarlarda koyu çizgi kalmaz."""
+    levels = [(rgb, alpha[..., None])]
+    while min(levels[-1][0].shape[:2]) > 2:
+        c, a = levels[-1]
+        c, a = (np.pad(v, ((0, v.shape[0] % 2), (0, v.shape[1] % 2), (0, 0)), "edge") for v in (c, a))
+        levels.append(tuple((v[::2, ::2] + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2]) / 4 for v in (c, a)))
+    out = levels[-1][0] / np.maximum(levels[-1][1], 1e-4)
+    for c, a in levels[-2::-1]:
+        out = np.repeat(np.repeat(out, 2, 0), 2, 1)[:c.shape[0], :c.shape[1]]
+        out = c + out * (1 - a)
+    return out
 
 
 def probe(place, work, samples):
@@ -148,7 +226,7 @@ def probe(place, work, samples):
     render.shoot(path, (640, 360), samples)
     rgb = render.pixels(path)[..., :3]
     away = render.distances(os.path.join(work, "uzak2.exr"), (640, 360), False)
-    np.save(os.path.join(work, "kucuk.npy"), np.where((away > 3e3)[..., None], rgb, place.haze(rgb, away, np.full(away.shape, 1.6))).astype(np.float16))
+    np.save(os.path.join(work, "kucuk.npy"), np.where((away > 3e3)[..., None], rgb, place.haze(rgb, away, np.full(away.shape, 1.6), np.linspace(-31, 31, 640))).astype(np.float16))
     render.show_lights()
     camera((0, solid.FIGHT_Y, 1.3), (180, 90, 90))
     render.shoot(os.path.join(work, "isik.exr"), (512, 256), samples)
@@ -158,7 +236,7 @@ def finish(place, name, root, work, scale):
     """Pus, film eğrisi, sıkıştırma ve oyunun modeli."""
     out = os.path.join(work, "oyun")
     os.makedirs(out, exist_ok=True)
-    floor, built, masks = furnish(place, root, scale, work)
+    floor, built, masks, layers = furnish(place, root, scale, work)
     load = lambda key: np.load(os.path.join(work, f"{key}.npy")).astype(np.float32)
     # Film eğrisi `shoot` ayarlarıyla gelir.
     scene = bpy.context.scene
@@ -169,7 +247,8 @@ def finish(place, name, root, work, scale):
         if made is built:
             rgb = solid.unburied(rgb, made, at, place.height)
         away = np.nan_to_num(np.linalg.norm(at - solid.EYE, axis=-1))
-        return render.developed(place.haze(rgb, away, np.nan_to_num(at[..., 2]))[::-1])
+        turn = np.degrees(np.arctan2(at[..., 0], at[..., 1]))
+        return render.developed(place.haze(rgb, away, np.nan_to_num(at[..., 2]), np.nan_to_num(turn))[::-1])
 
     ground_size, stone_size = (tuple(round(v * scale) for v in size) for size in (GROUND, STONES))
     # Zeminin saydamlığı yansımadır: altından aynalanmış yapılar görünür.
@@ -186,6 +265,10 @@ def finish(place, name, root, work, scale):
     h, w = probe_light.shape[:2]
     small = probe_light.reshape(build.ENV[1], h // build.ENV[1], build.ENV[0], w // build.ENV[0], 3).mean(axis=(1, 3))
     given = dict(place.GAME)
+    if layers:
+        Image.open(os.path.join(work, "yaprak.png")).save(os.path.join(out, f"{name}-yaprak.webp"), quality=82, alpha_quality=85, method=6, exact=True)
+        with open(os.path.join(work, "yaprak.json")) as f:
+            given["leaves"] = json.load(f)
     small = np.roll(small * given.pop("gain"), -build.ENV[0] // 4, axis=1)[::-1]
     with open(os.path.join(out, f"{name}.json"), "w") as f:
         json.dump({"side": SIDE, "up": UP, "down": DOWN, "solid": True, **given, "envSize": build.ENV, "env": build.rgbe(small)}, f, indent=2)
@@ -212,10 +295,15 @@ def main():
         return
     if part in ("isik", "bak"):
         place.far(root)
+        # Uzaktakiler zemin ve yapılar işlenirken yoktur; burada da gölge düşürmesinler ki ışık aynı olsun.
+        for thing in bpy.data.objects:
+            thing.visible_shadow = False
     only = tuple(sys.argv[7].split(",")) if part == "yapi" and len(sys.argv) > 7 else ()
-    floor, built, _ = furnish(place, root, 0.5 if part in ("isik", "bak") else scale, work, only)
+    floor, built, _, layers = furnish(place, root, 0.5 if part in ("isik", "bak") else scale, work, only)
     if part == "isik":
         probe(place, work, samples)
+    elif part == "yaprak":
+        cards(place, layers, work, scale, samples)
     elif part == "bak":
         for i, (x, z) in enumerate(tuple(map(float, c.split(","))) for c in sys.argv[7:] or ["0,5"]):
             data = camera((x, solid.FIGHT_Y - z, 1.6))
@@ -224,6 +312,9 @@ def main():
             size, path = (round(740 * scale), round(360 * scale)), os.path.join(work, f"bak_{i}")
             render.shoot(path + ".exr", size, samples)
             rgb = render.pixels(path + ".exr")[..., :3]
+            away = render.distances(path + "_uzak.exr", size, False)
+            tilt = math.radians(17.5) * (1 - 2 * (np.arange(size[1]) + 0.5) / size[1])[:, None] - math.atan2(0.35, z)
+            rgb = np.where((away > 3e3)[..., None], rgb, place.haze(rgb, away, 1.6 + away * np.sin(tilt)))
             Image.fromarray(render.developed(render.bloom(rgb, 0.08))).save(path + ".png")
     else:
         camera()

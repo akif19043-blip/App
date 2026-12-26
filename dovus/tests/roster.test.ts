@@ -115,16 +115,32 @@ describe('dövüş yerleri', () => {
   });
 
   const solid = ARENA_IDS.filter((id) => JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString()).solid);
-  it('Donmuş Göl gerçek 3D', () => expect(solid).toContain('gol'));
+  it('Sonbahar Ormanı ve Donmuş Göl gerçek 3D', () => expect(solid).toEqual(['orman', 'gol']));
 
   it.each(solid)('%s: 3D modeli hafif, dövüş alanı düz ve boş', (id) => {
     for (const part of ['yapi', 'zemin']) expect(statSync(asset(`arenas/${id}-${part}.webp`)).size).toBeLessThan(2_500_000);
     const { corners, triangles } = arenaModel(id);
+    const { nature } = JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString());
     // Yapılar buzdaki aynaları için iki kez çizilir. Yer başına söz verilen sınır 30 bin üçgendir.
-    expect(triangles('zemin') + 2 * triangles('yapi')).toBeLessThan(27_000);
+    expect(triangles('zemin') + (nature ? 1 : 2) * triangles('yapi')).toBeLessThan(27_000);
     for (const [x, y, z] of corners('zemin')) if (Math.abs(x) < 6 && Math.abs(z) < 3.5) expect(Math.abs(y)).toBeLessThan(0.005);
     // Dövüşçüler ve kamera yapıların önünde kalır.
     for (const [, , z] of corners('yapi')) expect(z).toBeLessThan(-2.5);
+  });
+
+  it('Sonbahar Ormanı: yaprak levhaları ve ışık demetleri dövüşçülerin arkasında', () => {
+    const { leaves, beams } = JSON.parse(readFileSync(asset('arenas/orman.json')).toString());
+    expect(statSync(asset('arenas/orman-yaprak.webp')).size).toBeLessThan(1_500_000);
+    expect(leaves.length).toBeGreaterThan(10);
+    for (const { far, left, right, bottom, top, uv, hung } of leaves) {
+      expect(far).toBeGreaterThan(8); // Dövüşçüler kameradan 5 metre ötededir.
+      expect(right).toBeGreaterThan(left);
+      expect(top).toBeGreaterThan(bottom);
+      expect(Math.min(...uv)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...uv)).toBeLessThanOrEqual(1);
+      expect([0, 1]).toContain(hung);
+    }
+    for (const [, , , , z] of beams) expect(z).toBeLessThan(-2.5);
   });
 
   it('Donmuş Göl: buz alevleri çanakların üstünde', () => {

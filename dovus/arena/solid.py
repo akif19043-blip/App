@@ -148,6 +148,26 @@ class Place:
         given = {k: (v(a, t) if callable(v) else v) for k, v in shades.items()}
         return self.sheet(name, p[..., 0], p[..., 1], p[..., 2], material, rows, sides, seen, live, fine, **given)
 
+    def tube(self, name, path, radius, material, rows, sides, seam=(0, 1, -0.6), dense=(240, 96), shape=None, seen=0.33, live=0.0, fine=1.0, **shades):
+        """Bir yol boyunca uzayan boru: kök, dal, kütük.
+
+        `path`: aradan geçilecek noktalar, `radius`: her noktadaki yarıçap. `seam`: yüzeyin hiç görünmeyen yanı; yola koşut olmamalı.
+        `shape(açı, metre)`: yarıçapı çarpar. `seen`: dokuya giren payın yarısı. Kabuk deseni için `en` ve `boy` (metre) yazılır.
+        """
+        line, thick = curve(np.column_stack([np.asarray(path, float), np.broadcast_to(radius, len(path))]), dense[0])
+        length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+        way = np.gradient(line, axis=0)
+        way /= np.linalg.norm(way, axis=1, keepdims=True)
+        back = np.asarray(seam, float) - (way @ np.asarray(seam, float))[:, None] * way
+        back /= np.linalg.norm(back, axis=1, keepdims=True)
+        side = np.cross(way, back)
+        a, s = np.meshgrid(np.linspace(0, 2 * math.pi, dense[1]), length)
+        r = thick[:, None] * (1 if shape is None else shape(a, s))
+        p = line[:, None] + r[..., None] * (np.cos(a)[..., None] * back[:, None] + np.sin(a)[..., None] * side[:, None])
+        first = round((dense[1] - 1) * (0.5 - seen))
+        given = {k: (v(a, s, p) if callable(v) else v) for k, v in shades.items()}
+        return self.sheet(name, p[..., 0], p[..., 1], p[..., 2], material, rows, sides, (first, dense[1] - 1 - first), live, fine, en=a * float(thick.mean()), boy=s, **given)
+
     # --- Blender'a kurma ---
 
     def build(self):
@@ -189,6 +209,17 @@ class Place:
 
     def triangles(self):
         return sum(2 * (len(s.rows) - 1) * (len(s.columns) - 1) for s in self.sheets)
+
+
+def curve(points, count):
+    """Noktalardan geçen yumuşak yol; eşit aralıklı `count` nokta. İlk üç sütun yer, sonuncusu yarıçaptır."""
+    p = np.concatenate([[2 * points[0] - points[1]], points, [2 * points[-1] - points[-2]]])
+    t = np.linspace(0, 1, 24, endpoint=False)[:, None]
+    parts = [0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(p, p[1:], p[2:], p[3:])]
+    fine = np.concatenate([*parts, points[-1:]])
+    way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fine[:, :3], axis=0), axis=1))])
+    even = np.stack([np.interp(np.linspace(0, way[-1], count), way, fine[:, k]) for k in range(4)], -1)
+    return even[:, :3], np.maximum(even[:, 3], 0)
 
 
 def _turned(angles):
@@ -293,6 +324,18 @@ class Paint:
         node = self.nodes.new("ShaderNodeTexImage")
         node.image, node.projection, node.projection_blend = image, "BOX", 0.3
         self.links.new(self.scaled(1 / size, turn), node.inputs["Vector"])
+        return node.outputs["Color"]
+
+    def wrapped(self, image, size, plain=False):
+        """Boruya sarılan tarama: resmin dikine yönü borunun boyuna gider (`Place.tube`: `en`, `boy`)."""
+        image = bpy.data.images.load(image, check_existing=True)
+        if not plain:
+            image.colorspace_settings.name = "Non-Color"
+        node, where = self.nodes.new("ShaderNodeTexImage"), self.nodes.new("ShaderNodeCombineXYZ")
+        self.put(where.inputs[0], self.mul(self.value("en"), 1 / size))
+        self.put(where.inputs[1], self.mul(self.value("boy"), 1 / size))
+        node.image = image
+        self.links.new(where.outputs[0], node.inputs["Vector"])
         return node.outputs["Color"]
 
     def picture(self, data):

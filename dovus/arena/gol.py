@@ -59,12 +59,12 @@ def sky(x, y, z):
     return np.where((up < 0)[..., None], ground, out)
 
 
-def world(kept, wide):
-    """Göğü sahnenin ışığı yapar. `kept(en, hesap)` uzun hesabı saklar."""
+def world(kept, wide, look=sky):
+    """Göğü sahnenin ışığı yapar. `kept(en, hesap)` uzun hesabı saklar; `look`: göğü boyayan işlev."""
     high = wide // 2
     lon, lat = np.meshgrid(((np.arange(wide) + 0.5) / wide - 0.5) * 2 * np.pi, ((np.arange(high) + 0.5) / high - 0.5) * np.pi)
     data = np.ones((high, wide, 4), np.float32)
-    data[..., :3] = kept(wide, lambda: sky(np.sin(lon) * np.cos(lat), np.cos(lon) * np.cos(lat), np.sin(lat)).astype(np.float32))
+    data[..., :3] = kept(wide, lambda: look(np.sin(lon) * np.cos(lat), np.cos(lon) * np.cos(lat), np.sin(lat)).astype(np.float32))
     image = bpy.data.images.new("gok", wide, high, float_buffer=True)
     image.colorspace_settings.name = "Linear Rec.709"
     image.pixels.foreach_set(data.ravel())
@@ -99,12 +99,16 @@ def lights():
     glow((-13.5, 19.5, 1.8), 0.9, 1000, (0.12, 0.60, 0.95))
 
 
-def haze(rgb, away, height):
-    """Uzaklaştıkça basan soğuk pus; yere yakın daha koyudur."""
+def haze(rgb, away, height, turn=0.0):
+    """Uzaklaştıkça basan soğuk pus; yere yakın daha koyudur. Hangi yana (`turn`, derece) bakıldığı burada bir şey değiştirmez."""
     low = np.exp(-np.maximum(height, 0) / 1.8)
     thick = 1 - np.exp(-np.maximum(away - 9, 0) * (0.0045 + 0.011 * low))
     thick = np.minimum(thick, 0.26 + 0.36 * np.exp(-np.maximum(height, 0) / 11))[..., None]
     return rgb * (1 - thick) + np.array([0.050, 0.125, 0.215]) * thick
+
+
+# Uzak dağların durduğu düz ova.
+PLAIN = (0.55, 0.65, 0.80)
 
 
 def far(root):
@@ -201,7 +205,7 @@ def ice(name, deep, pale, root, clear=0.5):
     return p.material
 
 
-def lake(root, masks):
+def floor(root, masks):
     """Göl yüzeyi: rüzgârın süpürdüğü koyu buz, süt beyazı çatlaklar, yer yer kar. `masks`: `ground_masks` resmi."""
     p = Paint("gol")
     snow, crack, shine = p.split(p.picture(masks))[:3]
@@ -250,6 +254,15 @@ def ground_grid(wide, tall):
     return s * (4.8 + 0.86 * np.maximum(y + 0.5, 0)), y
 
 
+def carving(dx, dy):
+    """Dövüş alanının ortasındaki oyma arma: kıymıkların içi ve ışıyan çizgiler. Uzaklıklar alanın ortasından."""
+    away = np.hypot(dx, dy)
+    shard, rim = temple.emblem(dx / 2.42, dy / 2.42)
+    line = lambda distance, width: smooth(width, width * 0.45, np.abs(distance))
+    spokes = np.abs(np.sin(np.arctan2(dy, dx) * 18)) * away / 18
+    return shard, np.maximum.reduce([line(rim * 2.42, 0.034), line(away - 2.58, 0.026), line(away - 3.02, 0.036), line(spokes, 0.014) * (away > 2.62) * (away < 2.98)])
+
+
 def ground_masks(wide, tall):
     """Zemin dokusunun her noktasında kar, çatlak ve ışıyan oyma payı; dördüncüsü yansıma."""
     x, y = ground_grid(wide, tall)
@@ -257,10 +270,7 @@ def ground_masks(wide, tall):
     away = np.hypot(dx, dy)
     snow = smooth(0.50, 0.66, fractal(x * 0.42, y * 0.42, 2.0, 11.0, 6) + 0.30 * smooth(4.2, 9.0, away) - 0.13 * smooth(5.0, 2.0, away))
     snow = np.maximum(snow, smooth(0.03, 0.14, drift(x, y))) * (1 - 0.92 * smooth(3.5, 2.9, away))
-    shard, rim = temple.emblem(dx / 2.42, dy / 2.42)
-    line = lambda distance, width: smooth(width, width * 0.45, np.abs(distance))
-    spokes = np.abs(np.sin(np.arctan2(dy, dx) * 18)) * away / 18
-    carved = np.maximum.reduce([line(rim * 2.42, 0.034), line(away - 2.58, 0.026), line(away - 3.02, 0.036), line(spokes, 0.014) * (away > 2.62) * (away < 2.98)])
+    shard, carved = carving(dx, dy)
     worn = smooth(0.24, 0.52, fractal(x * 1.3, y * 1.3, 0.0, 8.0))
     net = np.maximum(cracks(x, y, 3.4, 4.0, 0.022), 0.6 * cracks(x, y, 1.5, 9.0, 0.010)) * smooth(0.30, 0.55, fractal(x * 0.5, y * 0.5, 3.0, 21.0))
     crack = np.clip(net * (1 - 0.6 * smooth(3.0, 2.4, away)) + 0.30 * shard, 0, 1)
@@ -276,11 +286,12 @@ def height(x, y):
     return lift * np.clip(smooth(6.4, 7.6, np.abs(x)) + smooth(6.6, 8.2, np.abs(y - FIGHT_Y)), 0, 1)
 
 
-def ground(place, material, wide=700, tall=560):
+def ground(place, material, wide=700, tall=560, rise=height):
+    """`rise`: zeminin yüksekliğini veren işlev."""
     x, y = ground_grid(wide, tall)
     flat = np.searchsorted(y[:, 0], (NEAR, -1.0, 1.5, 4.0, 6.5, 8.0))
     rows = np.concatenate([flat, np.linspace(np.searchsorted(y[:, 0], 8.6), tall - 1, 34).astype(int)])
-    return place.sheet("zemin", x, y, height(x, y), material, rows, 57, live=1.0)
+    return place.sheet("zemin", x, y, rise(x, y), material, rows, 57, live=1.0)
 
 
 # --- Parçalar ---

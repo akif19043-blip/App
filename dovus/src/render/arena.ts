@@ -27,6 +27,12 @@ interface ArenaInfo {
   lava?: boolean;
   /** Yer resim değil gerçek 3D'dir (`arena/bake.py`): zemin ve yapılar `ad.glb` içinde, gök resimdedir. */
   solid?: boolean;
+  /** 3D yerin türü. Yazılmazsa buz: zemin yansıtır, gökte kuzey ışığı vardır. Ormanda zemin mattır, yapraklar kımıldar. */
+  nature?: 'forest';
+  /** Bitkiler: `ad-yaprak.webp` içinden kesilen saydam levhalar. `hung` 1 ise üstten sarkar, 0 ise yerden çıkar. */
+  leaves?: (Card & { hung: number })[];
+  /** Süzülen ışık demetleri: üst ve alt ucun x ve yüksekliği, z, iki uçtaki en, güç (metre). */
+  beams?: [number, number, number, number, number, number, number, number][];
   envSize: [number, number];
   /** Işık küresi: RGBE pikselleri, base64. */
   env: string;
@@ -291,47 +297,108 @@ function behind(front: THREE.BufferGeometry): THREE.BufferGeometry {
   return geometry.setIndex(triangles);
 }
 
+/** Bitki levhaları tek parçadır. `_live`: köşenin rüzgârda kaç metre oynadığı; sapın bağlı olduğu yan kımıldamaz. */
+function foliage(cards: NonNullable<ArenaInfo['leaves']>): THREE.BufferGeometry {
+  const geometry = standing(cards);
+  // `standing` uzaktan yakına dizer; köşeler sol alt, sağ alt, sağ üst, sol üsttür.
+  const sway = [...cards].sort((a, b) => b.far - a.far).flatMap(({ hung, top, bottom, far }) => {
+    const reach = Math.min(0.09, (top - bottom) * far * 0.03);
+    return hung ? [reach, reach, 0, 0] : [0, 0, reach, reach];
+  });
+  return geometry.setAttribute('_live', new THREE.Float32BufferAttribute(sway, 1));
+}
+
+/** Süzülen ışık: her demet yana yatık bir dörtgen. `_live`: gücü. */
+function shafts(beams: NonNullable<ArenaInfo['beams']>): THREE.BufferGeometry {
+  const points: number[] = [];
+  const uvs: number[] = [];
+  const triangles: number[] = [];
+  // Uçlarının eni farklıdır; dilimlenmezse iki üçgenin birleştiği köşegen belli olur.
+  const slices = 10;
+  beams.forEach(([x0, y0, x1, y1, z, top, bottom]) => {
+    for (let k = 0; k <= slices; k++) {
+      const up = k / slices;
+      const [x, y, half] = [x1 + (x0 - x1) * up, y1 + (y0 - y1) * up, (bottom + (top - bottom) * up) / 2];
+      const corner = points.length / 3;
+      points.push(x - half, y, z, x + half, y, z);
+      uvs.push(0, up, 1, up);
+      if (k < slices) triangles.push(corner, corner + 1, corner + 3, corner, corner + 3, corner + 2);
+    }
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('_live', new THREE.Float32BufferAttribute(beams.flatMap((beam) => Array<number>(2 * slices + 2).fill(beam[7])), 1));
+  return geometry.setIndex(triangles);
+}
+
 /**
  * Gerçek 3D yer. Işıkları dokuya işlenmiştir, bu yüzden ışık hesabı istemez. Buz gerçekten yansıtır: yapılar ve gök,
  * zeminin altında bir kez daha ters çizilir; zeminin saydam yerlerinden, alçaktan bakınca daha çok, görünürler.
  */
 async function loadSolid(base: string, info: ArenaInfo, ground: Glow['ground']): Promise<Parts> {
-  const [sky, stones, floor, model] = await Promise.all([
+  const [sky, stones, floor, leaves, model] = await Promise.all([
     picture(`${base}.webp`),
     picture(`${base}-yapi.webp`),
     picture(`${base}-zemin.webp`),
+    info.leaves ? picture(`${base}-yaprak.webp`) : null,
     new GLTFLoader().loadAsync(`${base}.glb`),
   ]);
   // Modelin doku yerleri yukarıdan aşağıdır.
   stones.flipY = floor.flipY = false;
   const part = (name: string) => (model.scene.getObjectByName(name) as THREE.Mesh).geometry;
   const time = { value: 0 };
-  const paint = (map: THREE.Texture, kind: Surface, more: THREE.MeshBasicMaterialParameters = {}) =>
+  const paint = (map: THREE.Texture | null, kind: Surface, more: THREE.MeshBasicMaterialParameters = {}) =>
     solidLit(new THREE.MeshBasicMaterial({ map, toneMapped: false, side: THREE.DoubleSide, ...more }), kind, ground, time);
 
-  const above = new THREE.Mesh(dome(info), paint(sky, 'sky', { depthWrite: false, depthTest: false }));
+  const forest = info.nature === 'forest';
+  const above = new THREE.Mesh(dome(info), paint(sky, forest ? 'woods' : 'sky', { depthWrite: false, depthTest: false }));
+  const slide = ({ position }: THREE.PerspectiveCamera) => {
+    above.position.set(position.x * 0.92, EYE.y + (position.y - EYE.y) * 0.9, position.z);
+  };
+  const draw = (now: number) => {
+    time.value = now;
+  };
+  const inOrder = (seen: Seen[]) => {
+    seen.forEach((mesh, i) => {
+      mesh.frustumCulled = false;
+      mesh.renderOrder = i - 10;
+    });
+    return seen;
+  };
+  if (forest) {
+    const earth = paint(floor, 'earth');
+    const seen: Seen[] = [above, new THREE.Mesh(part('zemin'), earth), new THREE.Mesh(behind(part('zemin')), earth), new THREE.Mesh(part('yapi'), paint(stones, 'carved'))];
+    // Yaprak kenarı saydamlıkla değil kenar yumuşatmayla incelir; böylece sıraya dizmek gerekmez.
+    if (leaves) seen.push(new THREE.Mesh(foliage(info.leaves!), paint(leaves, 'leaf', { alphaTest: 0.35, alphaToCoverage: true })));
+    if (info.beams) {
+      const light = paint(null, 'beam', { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      light.defines = { USE_UV: '' };
+      seen.push(new THREE.Mesh(shafts(info.beams), light));
+    }
+    return { seen: inOrder(seen), draw, slide };
+  }
   const mirrored = new THREE.Mesh(part('yapi'), paint(stones, 'mirror'));
   // Saydam ama hemen aynanın üstüne çizilir: dövüşçülerden ve efektlerden önce.
   const ice = paint(floor, 'floor', { blending: THREE.CustomBlending });
   const seen: Seen[] = [above, mirrored, new THREE.Mesh(part('zemin'), ice), new THREE.Mesh(behind(part('zemin')), ice), new THREE.Mesh(part('yapi'), paint(stones, 'stone'))];
-  seen.forEach((mesh, i) => {
-    mesh.frustumCulled = false;
-    mesh.renderOrder = i - 10;
-  });
   return {
-    seen,
-    draw: (now) => (time.value = now),
+    seen: inOrder(seen),
+    draw,
     mirror: (on) => {
       mirrored.visible = on;
       ice.blending = on ? THREE.CustomBlending : THREE.NormalBlending;
     },
-    slide: ({ position }) => above.position.set(position.x * 0.92, EYE.y + (position.y - EYE.y) * 0.9, position.z),
+    slide,
   };
 }
 
-type Surface = 'sky' | 'mirror' | 'floor' | 'stone';
+type Surface = 'sky' | 'mirror' | 'floor' | 'stone' | 'woods' | 'earth' | 'carved' | 'leaf' | 'beam';
 
-/** Özel hareketin ışığını, kristallerin nabzını ve kuzey ışığının akışını işlenmiş dokuya ekler. */
+/** Yapraklar rüzgârda sallanır: yakın levhalar aynı esintiyle, sırayla kımıldar. */
+const BREEZE = 'transformed.x += _live * (sin(time * 1.1 + position.z * 0.7 + position.x * 0.3) + 0.4 * sin(time * 2.7 + position.x));';
+
+/** Özel hareketin ışığını, oymaların nabzını, kuzey ışığının akışını ve ormanın esintisini işlenmiş dokuya ekler. */
 function solidLit(material: THREE.MeshBasicMaterial, kind: Surface, ground: Glow['ground'], time: { value: number }): THREE.MeshBasicMaterial {
   const pulse = '(0.5 + 0.5 * sin(time * 1.15 + vPlace.x * 0.35))';
   const look = {
@@ -358,20 +425,41 @@ function solidLit(material: THREE.MeshBasicMaterial, kind: Surface, ground: Glow
     stone: `
       vec3 seen = texture2D(map, vMapUv).rgb;
       seen *= 1.0 + vLive * 0.3 * (${pulse} - 0.5);`,
+    // Uzak ağaçların tepeleri hafifçe oynar; gövdeler ve yer kımıldamaz.
+    woods: `
+      float high = smoothstep(${UV_CALM}, ${UV_ALIVE}, vMapUv.y);
+      vec3 seen = texture2D(map, vMapUv + high * 0.0007 * vec2(sin(time * 0.9 + vMapUv.y * 90.0 + vMapUv.x * 60.0), sin(time * 0.7 + vMapUv.x * 110.0))).rgb;`,
+    // Oymaların payı dokunun saydamlığındadır.
+    earth: `
+      vec4 whole = texture2D(map, vMapUv);
+      vec3 seen = whole.rgb * (1.0 + (1.0 - whole.a) * 0.6 * (${pulse} - 0.5));`,
+    carved: `
+      vec3 seen = texture2D(map, vMapUv).rgb;
+      seen *= 1.0 + vLive * smoothstep(0.30, 0.65, seen.r - seen.b) * 0.5 * (${pulse} - 0.5);`,
+    leaf: `
+      vec4 whole = texture2D(map, vMapUv);
+      vec3 seen = whole.rgb;
+      diffuseColor.a = whole.a;`,
+    beam: `
+      float across = 1.0 - abs(vUv.x * 2.0 - 1.0);
+      float dust = 0.72 + 0.28 * sin(vUv.x * 11.0 + time * 0.16 + vPlace.z) * sin(vUv.x * 27.0 - time * 0.11);
+      float power = across * across * smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.75, vUv.y) * dust * (0.82 + 0.18 * sin(time * 0.5 + vPlace.z * 2.0));
+      vec3 seen = vec3(1.0, 0.74, 0.38) * vLive * power;`,
   }[kind];
-  const glows = kind === 'stone' || kind === 'floor' ? `
+  const flat = kind === 'floor' || kind === 'earth';
+  const glows = flat || kind === 'stone' || kind === 'carved' || kind === 'leaf' ? `
       vec3 away = glowAt - vPlace;
       float near = dot(away, away);
       vec3 surface = mix(seen, vec3(dot(seen, vec3(0.3, 0.6, 0.1)) + 0.03), 0.5);
-      seen += surface * glowColor * max(${kind === 'floor' ? 'away.y' : 'length(away) * 0.6'}, 0.0) / (near * sqrt(near));` : '';
+      seen += surface * glowColor * max(${flat ? 'away.y' : 'length(away) * 0.6'}, 0.0) / (near * sqrt(near));` : '';
   material.customProgramCacheKey = () => `yer-${kind}`;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { glowAt: ground.at, glowColor: ground.color, time });
-    const live = kind === 'sky' ? '0.0' : '_live';
+    const far = kind === 'sky' || kind === 'woods';
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${kind === 'sky' ? '' : 'attribute float _live;'}\nvarying vec3 vPlace;\nvarying float vLive;`)
+      .replace('#include <common>', `#include <common>\n${far ? '' : 'attribute float _live;'}\nuniform float time;\nvarying vec3 vPlace;\nvarying float vLive;`)
       // Ayna, zeminin üstünde kalan yarının tersidir; yere gömülü dipler yukarı çıkmaz.
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPlace = position;\nvLive = ${live};${kind === 'mirror' ? '\ntransformed.y = -max(position.y, 0.0) - 0.01;' : ''}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPlace = position;\nvLive = ${far ? '0.0' : '_live'};${kind === 'leaf' ? `\n${BREEZE}` : ''}${kind === 'mirror' ? '\ntransformed.y = -max(position.y, 0.0) - 0.01;' : ''}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 glowAt, glowColor;\nuniform float time;\nvarying vec3 vPlace;\nvarying float vLive;')
       .replace('#include <map_fragment>', `${look}${glows}\ndiffuseColor.rgb = seen * diffuseColor.rgb;`);
