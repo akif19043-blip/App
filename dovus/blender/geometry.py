@@ -38,6 +38,20 @@ class Noise:
             p = p * 2.03 + 7.1
         return total / norm
 
+    def cracks(self, p, scale):
+        """Çatlamış kabuğun çizgilerine uzaklık: 0 çatlak, büyüdükçe parçanın içi. Parçalar yaklaşık 1/scale metre."""
+        q = np.asarray(p, dtype=float) * scale
+        cell = np.floor(q).astype(int)
+        near, second = np.full(len(q), 9.0), np.full(len(q), 9.0)
+        for step in np.ndindex(3, 3, 3):
+            at = cell + step - 1
+            i = at & 31
+            spot = np.stack([self.table[(i[:, 0] + k) & 31, i[:, 1], (i[:, 2] + 2 * k) & 31] for k in (0, 7, 13)], axis=1)
+            far = np.linalg.norm(at + 0.5 + 0.48 * spot - q, axis=1)
+            second = np.minimum(second, np.maximum(near, far))
+            near = np.minimum(near, far)
+        return second - near
+
     def _sample(self, p):
         base = np.floor(p).astype(int)
         f = p - base

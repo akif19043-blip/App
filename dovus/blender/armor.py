@@ -6,6 +6,7 @@ import numpy as np
 from mathutils import Vector
 
 from geometry import Piece, bump, smoothstep
+from ornament import scroll
 
 SIDES = (("Left", 1), ("Right", -1))
 
@@ -49,7 +50,7 @@ class Frame:
         return np.outer(np.cos(angles), self.front) + np.outer(np.sin(angles), self.side)
 
     def reach(self, surfaces, heights, angles, soft=1, closed=True, outside=False, far=0.32):
-        """Yüzeylerin eksene uzaklığı: (boy, açı). heights: her sıranın boyu ya da her noktanınki.
+        """Yüzeylerin eksene uzaklığı: (boy, açı) sırası. heights: her sıranın boyu ya da her noktanınki.
         `outside`: dışarıdan bakar, en dıştaki yüzeyi bulur.
         """
         ways = self.out(angles)
@@ -135,6 +136,139 @@ class Armor:
         heights = np.column_stack([heights[:, 0], heights, heights[:, -1]])
         piece.add_strip(frame.place(heights, angles, radius), self.bone_weights(Hips=1), closed=False)
         self._outward(piece, frame)
+        return piece
+
+    def lame(self, frame, low, high, span, surfaces, lift, paint, count=11, rows=3, thick=0.005, rim=0.006, raised=0.0026, soft=3, rise=None):
+        """Kenarı kalın ve kıvrık levha; ortası `frame.front` yönündedir.
+
+        low, high: boyunun iki ucu (metre) ya da (açı) -> boy. span: yarım genişliği (derece). lift: yüzeyden yüksekliği.
+        paint: (yer, kenara uzaklık, boy, açı) -> renk, pürüz, yükseklik, metal payı.
+        """
+        end = np.radians(span)
+        low, high = (v if callable(v) else (lambda a, v=v: np.full(np.shape(a), float(v))) for v in (low, high))
+
+        def finish(p, flat):
+            along, a, far = frame.measure(p)
+            edge = np.min([along - low(a), high(a) - along, (end - np.abs(a)) * far], axis=0)
+            return paint(p, edge, along, a)
+
+        angles = np.linspace(-end, end, count)
+        a, b = low(angles), high(angles)
+        rows = [(0, 0.5 * thick, -thick), (0, 0, raised * 0.5), (0, rim * 0.45, raised), (0, rim * 1.1, 0.0)] \
+            + [(t, 0, 0.0) for t in np.linspace(0, 1, rows + 2)[1:-1]] \
+            + [(1, -rim * 1.1, 0.0), (1, -rim * 0.45, raised), (1, 0, raised * 0.5), (1, -0.5 * thick, -thick)]
+        heights = np.array([a + (b - a) * t + off for t, off, _ in rows])
+        radius = frame.reach(surfaces, heights, angles, soft, closed=False)
+        # Kasın yumrusu ve kumaşın kırışığı demire geçmesin.
+        for _ in range(soft * 2):
+            radius[1:-1] = (radius[:-2] + 2 * radius[1:-1] + radius[2:]) / 4
+        radius += lift + np.array([up for _, _, up in rows])[:, None]
+        if rise:
+            radius += rise(heights, np.broadcast_to(angles, heights.shape))
+        tip = np.radians(0.3)
+        angles = np.concatenate([[-end - tip], angles, [end + tip]])
+        radius = np.column_stack([radius[:, 0] - thick, radius, radius[:, -1] - thick])
+        heights = np.column_stack([heights[:, 0], heights, heights[:, -1]])
+        piece = Piece(self.bones, self.hard(finish))
+        piece.add_strip(frame.place(heights, angles, radius), self.bone_weights(Hips=1), closed=False)
+        self._outward(piece, frame)
+        return piece
+
+    def banner(self, name, frame, span, top, length, surfaces, paint, lining, tongues=3, ragged=0.22, flare=0.05, count=13, rows=8, sway=0.5):
+        """Belden sarkan, ucu yırtık kumaş: önü ve içi iki ayrı parça. İki kemikle sallanır.
+
+
+        name: `sway.ts` içindeki kumaş türü ve sırası. span: yarım genişliği (metre). paint: (yer, yandan uzaklık -1..1, boyunca 0..1, uca uzaklık; metre) -> renk, pürüz, yükseklik, metal.
+        """
+        across = np.linspace(-1, 1, count)
+        wide = float(frame.reach(surfaces, [top], np.array([0.0]), 0, outside=True)[0, 0])
+        number = int(name[-1])
+        rng = np.random.default_rng(number * 7 + 3)
+        # Uçtaki yırtık diller: her biri başka boyda.
+        cell = (across + 1) / 2 * tongues
+        tall = rng.uniform(0.25, 1.0, tongues + 1)
+        notch = np.abs((cell % 1) - 0.5) * 2
+        torn = ragged * (notch ** 1.3 * 0.75 + 0.25 * tall[np.minimum(cell.astype(int), tongues)])
+        steps = np.linspace(0, 1, rows)
+        base = frame.place([top], np.array([0.0]), np.array([[wide]]))[0, 0]
+        out, side = frame.front, frame.side
+        reach = np.array([frame.reach(surfaces, [top - min(length * t, 0.16)], across * span / wide, 1, closed=False, outside=True)[0] for t in steps])
+        reach = np.maximum.accumulate(reach, axis=0)
+
+        def place(back):
+            grid = np.zeros((rows, count, 3))
+            for i, t in enumerate(steps):
+                half = span * (1 + flare * 4 * t)
+                angle = across * half / wide
+                fold = 0.007 * smoothstep(0, 0.6, t) * np.cos(across * 7.5 + number * 1.7) + 0.004 * t * np.cos(across * 17)
+                r = reach[i] + 0.008 + flare * t + fold - back * (1 - np.abs(across) ** 6) * (0 < i < rows - 1)
+                grid[i] = frame.origin + np.outer(np.cos(angle) * r, out) + np.outer(np.sin(angle) * r, side) + np.outer(top - length * t * (1 - torn * smoothstep(0.25, 1, t)), frame.way)
+            return grid
+
+        front = place(0.0)
+        middle = lambda t: base - frame.way * length * t + out * (0.008 + flare * t)
+        upper = self.sway_bone(f"{name}Up", middle(0), middle(sway), "Hips")
+        lower = self.sway_bone(f"{name}Low", middle(sway), middle(1), f"Sway{name}Up")
+        weights = np.zeros((rows, count, len(self.bones)))
+        for i, t in enumerate(steps):
+            loose, late = smoothstep(0.02, 0.35, t), smoothstep(sway - 0.22, sway + 0.22, t)
+            weights[i, :, [self.bones.index("mixamorig:Hips"), upper, lower]] = np.array([1 - loose, loose * (1 - late), loose * late])[:, None]
+
+        def finish(p, flat, dye):
+            q = p - base
+            t = np.clip(-(q @ frame.way) / length, 0, 1)
+            x = np.arctan2((p - frame.origin) @ side, (p - frame.origin) @ out) * wide / (span * (1 + flare * 4 * t))
+            end = length * (1 - np.interp(x, across, torn)) + (q @ frame.way)
+            return dye(p, x, t, np.minimum(end, (1 - np.abs(x)) * span))
+
+        pieces = []
+        for grid, dye in ((front, paint), (place(0.0035), lining)):
+            layer = self.hard(lambda p, flat, dye=dye: finish(p, flat, dye), shaded=0.15 if dye is lining else 0.5)
+            piece = Piece(self.bones, layer)
+            piece.add_strip(grid, weights, closed=False)
+            self._outward(piece, frame)
+            if dye is lining:
+                self.layers[layer].size = 0.45
+                for f in piece.bm.faces:
+                    f.normal_flip()
+                piece.bm.normal_update()
+            pieces.append(piece)
+        return pieces
+
+    def trail_legs(self, piece, waist, drop):
+        """Belden sarkan sert parça: yukarısı kalçada durur, aşağısı bacakla gider."""
+        layer = piece.deform
+        hips, legs = self.bones.index("mixamorig:Hips"), [self.bones.index(f"mixamorig:{s}UpLeg") for s, _ in SIDES]
+        for v in piece.bm.verts:
+            t = float(smoothstep(waist, waist - drop, v.co.z)) * 0.92
+            right = float(smoothstep(0.07, -0.07, v.co.x))
+            v[layer].clear()
+            v[layer][hips], v[layer][legs[0]], v[layer][legs[1]] = 1 - t, t * (1 - right), t * right
+        return piece
+
+    def ring(self, piece, at, out, size, thick=0.0035, sides=12):
+        """Kayışların bağlandığı demir halka."""
+        out = unit(out)
+        up = unit(np.cross(out, [1, 0, 0] if abs(out[0]) < 0.8 else [0, 1, 0]))
+        side = np.cross(up, out)
+        rings = []
+        for a in np.linspace(0, 2 * np.pi, sides, endpoint=False):
+            way = side * np.cos(a) + up * np.sin(a)
+            rings.append([at + way * (size + thick * np.cos(b)) + out * thick * np.sin(b) for b in np.linspace(0, 2 * np.pi, 5, endpoint=False)])
+        piece.add_strip([*rings, rings[0]], self.bone_weights(Hips=1))
+        return piece
+
+    def spike(self, piece, at, way, tall, wide, bend=(0, 0, 0), sides=6, flat=0.62):
+        """Kökü geniş, ucu sivri ve kıvrık demir diken."""
+        way, bend = unit(way), np.asarray(bend, dtype=float)
+        side = unit(np.cross(way, [0, 1, 0.3]))
+        up = np.cross(side, way)
+        turn = np.linspace(0, 2 * np.pi, sides, endpoint=False)
+        rings = []
+        for t, r in ((-0.12, 1.12), (0.05, 1.0), (0.35, 0.72), (0.68, 0.40), (0.90, 0.16), (1.0, 0.02)):
+            middle = at + way * tall * t + bend * tall * max(t, 0) ** 2
+            rings.append([middle + (side * np.cos(a) + up * np.sin(a) * flat) * wide / 2 * r for a in turn])
+        piece.add_strip(rings, self.bone_weights(Hips=1))
         return piece
 
     @staticmethod
@@ -288,6 +422,68 @@ class Armor:
         lace = bump(far, 0, wide * 1.25) * smoothstep(-0.45, 0.05, beat)
         color = mix(color * (1 - 0.45 * groove)[:, None], thread, np.clip(lace * 1.3, 0, 1))
         return color, height - 0.0008 * groove + 0.0014 * lace
+
+    def hide_plate(self, p, edge, seed=0.0, burnt=0.15, tone=1.15, pattern=None, thread=None):
+        """Kalın deri levha: kenarında pirinç şerit, içinde dikiş, istenirse preslenmiş desen."""
+        color, rough, height = self.hide_paint(p, edge - 0.005, burnt, seed, tone)
+        along = p[:, 2] + 0.8 * p[:, 0] + 0.5 * p[:, 1]
+        color, height = self.stitched(color, height, edge - 0.0125, along, self.hide_worn * 1.2 if thread is None else thread)
+        if pattern is not None:
+            groove = bump(pattern, 0, 0.0014)
+            inside = smoothstep(0, 0.002, pattern)
+            color = mix(color * (1 - 0.55 * groove)[:, None], self.hide_worn * 0.85, 0.35 * inside)
+            height = height + 0.0013 * inside - 0.0010 * groove
+        gold, dull, bumps = self.brass_paint(p, seed)
+        band = smoothstep(0.0052, 0.0044, edge)
+        color = mix(color * (1 - 0.6 * bump(edge, 0.0056, 0.0012))[:, None], gold, band)
+        return color, rough + (dull - rough) * band, height * (1 - band) + (bumps + 0.0009) * band, band
+
+    def brass_paint(self, p, seed=0.0):
+        """Eskimiş pirinç: çukurları kararmış, tepeleri parlak."""
+        old = self.noise(p + seed, 38, 3)
+        fine = self.noise(p + seed, 150, 2)
+        color = mix(self.brass * [0.42, 0.36, 0.34], self.brass * 1.18, smoothstep(-0.35, 0.35, old + 0.5 * fine))
+        return color, 0.40 - 0.10 * fine + 0.14 * smoothstep(0.1, -0.4, old), 0.00035 * old + 0.00015 * fine
+
+    def crust_paint(self, p, amount, scale=34, seed=0.0, thin=0.10):
+        """Kor çatlakları: kabuk kabuk kararmış yüzeyin arasından sızan ateş. amount: nerede ne kadar (0-1).
+
+        Döndürdüğü: çatlağın payı ve rengi, çevresindeki yanığın payı. Bu renk oyunda kendi ışığıyla parlar (`outfits.ts`).
+        """
+        q = p + seed + 0.010 * np.stack([self.noise(p + k, 40, 2) for k in (1.0, 5.0, 9.0)], axis=1)
+        far = self.noise.cracks(q, scale)
+        width = np.maximum(thin * np.clip(amount, 0, 1) * np.clip(0.75 + 0.9 * self.noise(p + 3, 22, 2), 0.05, 1.6), 1e-4)
+        fire = smoothstep(width, width * 0.35, far) * (amount > 0.04)
+        core = smoothstep(width * 0.55, 0, far)
+        color = mix(np.array([0.93, 0.16, 0.02]), np.array([1.0, 0.62, 0.14]), core)
+        return fire, color, np.clip(smoothstep(width * 4 + 0.10, width, far) * np.clip(amount * 1.6, 0, 1), 0, 1)
+
+    def forged(self, p, edge, seed=0.0, heat=0.25, trim=0.0075, pattern=None, fire=0.0, scale=34, bright=0.0):
+        """Dövme levha: kenarında pirinç şerit, üstünde kabartma desen, içinden sızan kor.
+
+        pattern: kabartma, artı değer içeride (metre). fire: kor çatlaklarının payı.
+        """
+        color, rough, height = self.iron_paint(p, edge - trim, heat, seed, bright)
+        gold, dull, bumps = self.brass_paint(p, seed)
+        band = smoothstep(trim + 0.0005, trim - 0.0005, edge)
+        groove = bump(edge, trim + 0.0004, 0.0013)
+        raise_ = band * 0.0011
+        if pattern is not None:
+            inside = smoothstep(-0.0004, 0.0005, pattern)
+            groove = np.maximum(groove, bump(pattern, -0.0009, 0.0011) * (1 - band))
+            band = np.maximum(band, inside)
+            raise_ = np.maximum(raise_, 0.0017 * smoothstep(-0.0008, 0.0018, pattern))
+        color = mix(color, gold, band) * (1 - 0.62 * groove)[:, None]
+        rough = rough + (dull - rough) * band + 0.15 * groove
+        height = height * (1 - band) + bumps * band + raise_ - 0.0011 * groove
+        metal = np.ones(len(p))
+        if np.any(np.asarray(fire) > 0):
+            hot, glow, burnt = self.crust_paint(p, fire * (1 - 0.8 * band), scale, seed)
+            color = mix(mix(color, self.char * 1.3, 0.80 * burnt), glow, hot)
+            rough = rough + (0.85 - rough) * np.maximum(0.7 * burnt, hot)
+            height = height - 0.0018 * smoothstep(0, 1, np.maximum(hot, 0.5 * burnt))
+            metal = metal * (1 - np.maximum(hot, 0.85 * burnt))
+        return color, rough, height, metal
 
     def iron_paint(self, p, edge=None, heat=0.0, seed=0.0, bright=0.0):
         """Dövme demir: çekiç izleri, karanlık çukur, parlak kenar, ateşte renk değiştiren yerler."""

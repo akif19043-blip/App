@@ -17,6 +17,7 @@ import { Glow } from './glow';
 import { loadModel, releaseModel, type FighterModel } from './models';
 import { QUALITY_LEVELS } from './quality';
 import { Shake } from './shake';
+import { CLOCK, EDGE } from './surface';
 import { Weather } from './weather';
 
 /** Kameranın baktığı yer: dövüşte ikisinin ortası, menüde boş kalan yana sığacak biçimde dövüşçüler. */
@@ -103,8 +104,8 @@ export class Stage {
     const { sun } = this;
     sun.castShadow = true;
     sun.shadow.bias = -0.0006;
-    sun.shadow.normalBias = 0.02;
-    sun.shadow.radius = 5;
+    sun.shadow.normalBias = 0.045;
+    sun.shadow.radius = 2;
     const area = sun.shadow.camera;
     [area.left, area.right, area.top, area.bottom, area.near, area.far] = [-6.8, 6.8, 5, -5, 1, 22];
     this.scene.add(sun, sun.target, this.glow.light, this.effects.root, this.weather.root, this.braziers.root, this.banners.root, this.boxes.root);
@@ -175,6 +176,7 @@ export class Stage {
     this.sun.position.fromArray(sun).multiplyScalar(11);
     this.sun.color.setRGB(...sunColor);
     this.sun.intensity = sunPower;
+    EDGE.value.setRGB(...sunColor).multiplyScalar(Math.min(0.42, 0.09 * sunPower));
     // Efektler dövüşün ortasında ilk kez görünürken takılmasın diye şimdiden hazırlanır.
     this.renderer.compile(this.effects.root, this.camera, this.scene);
     this.warmShadows();
@@ -286,6 +288,7 @@ export class Stage {
     this.weather.draw(this.look.x, flow);
     this.braziers.draw(flow);
     this.clock += Math.min(flow, 0.1);
+    CLOCK.value = this.clock;
     this.arena?.draw(this.clock);
     this.banners.draw(this.clock, this.dusk * DUSK);
     this.renderer.render(this.scene, this.camera);

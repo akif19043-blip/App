@@ -172,6 +172,8 @@ export class FighterView {
     this.previousTurn = this.turn;
     if (f.health === FIGHTER.maxHealth) this.soot = 0;
     this.flash = Math.max(0, this.flash - 0.12);
+    this.model.dye.surface.charged = f.specialWait === 0;
+    this.model.dye.surface.step();
     // Vuruş anında dövüş donsa da yüz tepki verir.
     this.face.step(lookFor(f, this.show ?? clipFor(f, this.player.hit)));
     if (frozen) {

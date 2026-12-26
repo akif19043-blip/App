@@ -48,6 +48,7 @@ class Fighter(Detail, Armor):
     targets = {}
     people = "caucasian"  # Yüz ifadelerinin hangi yüz tipine göre okunacağı.
     fingers = 0  # Bitirişinde sağ elinin kaç parmağını tek tek kaldırdığı.
+    embers = False  # Üstünde kendi ışığıyla parlayan yer var mı (kor çatlağı, buz)?
     dyes = ()  # Kıyafetin oyunda değişebilen iki rengi: ana renk ve ikinci renk (sınıftaki adları).
 
     def __init__(self, human, wardrobe):
@@ -146,7 +147,7 @@ class Fighter(Detail, Armor):
         weave: kumaşın dokuması (`WEAVES`); yoksa kumaş değildir.
         """
         self.layers.append(SimpleNamespace(photo=photo, dye=dye, normal=normal, folds=folds, rough=rough, crush=crush,
-                                           shaded=shaded, weave=weave, draped=None, crease=1.0, seams=None, pulled=None, fade=1.0, finish=None, patches=None))
+                                           shaded=shaded, weave=weave, draped=None, crease=1.0, seams=None, pulled=None, fade=1.0, finish=None, patches=None, size=1.0))
         return len(self.layers) - 1
 
     def hard(self, finish, shaded=1.0):
@@ -352,8 +353,8 @@ class Fighter(Detail, Armor):
             piece.cut(a + (b - a) * amount, b - a, lambda c, s=sign, z=a[2]: c.x * s > (0.17 if c.z > z - 0.08 else low))
         return piece
 
-    def sash(self, z, tall, thick, garment, dye, knot_side=0.35, weave="linen", knot=True):
-        """Belden dolanan kuşak: çevreyi giysiden ölçer, önde düğüm ve iki uç bırakır. knot: False ise uçlar alttan sarkar."""
+    def sash(self, z, tall, thick, garment, dye, knot_side=0.35, weave="linen", knot=True, ends=True):
+        """Belden dolanan kuşak: çevreyi giysiden ölçer, önde düğüm ve iki uç bırakır. knot: False ise uçlar alttan sarkar, ends: False ise hiç sarkmaz."""
         p = Piece(self.bones, self.layer(photo="flat", dye=dye, folds=0.002, weave=weave))
         around = 40
         angles = np.linspace(0, 2 * np.pi, around, endpoint=False)
@@ -380,6 +381,8 @@ class Fighter(Detail, Armor):
         weights = self.bone_weights(Hips=0.6, Spine=0.4)
         p.add_strip(rings, weights)
 
+        if not ends:
+            return p
         # Düğüm önde, hafif yandadır.
         a = -np.pi / 2 + knot_side
         k = int(round(a % (2 * np.pi) / (2 * np.pi) * around)) % around
@@ -518,7 +521,8 @@ class Fighter(Detail, Armor):
     def _bandage(self, p, turns, amount, color, rough, height):
         seam = smoothstep(0, 0.12, turns) * smoothstep(1, 0.93, turns)
         weave = self.noise(p, 900)
-        cloth = self.wrap_color * (0.62 + 0.34 * seam + 0.06 * weave + 0.10 * self.noise(p, 30, 3))[:, None]
+        dirt = 0.22 * smoothstep(-0.1, 0.5, self.noise(p + 7, 26, 3))
+        cloth = self.wrap_color * (0.50 + 0.44 * seam + 0.08 * weave + 0.10 * self.noise(p, 30, 3) - dirt)[:, None]
         return (lerp(color, cloth, amount), rough * (1 - amount) + 0.92 * amount,
                 height * (1 - amount) + amount * (0.0018 * turns * seam + 0.00012 * weave))
 

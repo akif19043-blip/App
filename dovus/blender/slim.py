@@ -10,7 +10,7 @@ import struct
 import numpy as np
 
 SIZE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
-FLOAT, SHORT, WHOLE = 5126, 5122, 5123
+FLOAT, SHORT, WHOLE, BYTE = 5126, 5122, 5123, 5121
 # Atılan karenin çizgiden en çok ne kadar sapabileceği: dönüş (radyan) ve yer (metre).
 STRAY = {"rotation": 0.004, "translation": 0.001}
 # Bir yüz veya el biçiminde bundan az oynayan nokta oynamamış sayılır: yer (metre) ve yüzeyin yönü.
@@ -118,23 +118,36 @@ def squeeze(doc, blob):
 
 
 def tighten(doc, blob):
-    """Doku yerini ve kemik paylarını 16 bite indirir: dosya küçülür, telefon da daha az veri okur."""
+    """Doku yerini ve kemik paylarını 16 bite, köşenin türünü 8 bite indirir: dosya küçülür, telefon da daha az veri okur."""
     done = {}
     for mesh in doc["meshes"]:
         for primitive in mesh["primitives"]:
             for name, index in primitive["attributes"].items():
                 accessor = doc["accessors"][index]
-                if index in done or name not in ("TEXCOORD_0", "WEIGHTS_0") or accessor["componentType"] != FLOAT:
+                if index in done or name not in ("TEXCOORD_0", "WEIGHTS_0", "_KIND", "NORMAL") or accessor["componentType"] != FLOAT:
                     continue
                 values = numbers(doc, blob, index)
+                if name == "NORMAL":
+                    # Yüzeyin yönü: üç sayı ve dörde tamamlayan bir boşluk.
+                    packed = np.zeros((len(values), 4), "<i2")
+                    packed[:, :3] = np.round(np.clip(values, -1, 1) * 32767)
+                    blob += b"\0" * (-len(blob) % 4)
+                    doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": packed.nbytes, "byteStride": 8, "target": 34962})
+                    accessor.update(bufferView=len(doc["bufferViews"]) - 1, componentType=SHORT, normalized=True)
+                    blob += packed.tobytes()
+                    done[index] = True
+                    for key in ("extensionsUsed", "extensionsRequired"):
+                        doc[key] = sorted({*doc.get(key, []), "KHR_mesh_quantization"})
+                    continue
                 if name == "WEIGHTS_0":
                     values = values / values.sum(1, keepdims=True)
                 if values.min() < 0 or values.max() > 1:
                     continue
-                packed = np.round(values * 65535).astype("<u2")
+                small = name == "_KIND"
+                packed = np.round(values * (255 if small else 65535)).astype("<u1" if small else "<u2")
                 blob += b"\0" * (-len(blob) % 4)
                 doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": packed.nbytes, "target": 34962})
-                accessor.update(bufferView=len(doc["bufferViews"]) - 1, componentType=WHOLE, normalized=True)
+                accessor.update(bufferView=len(doc["bufferViews"]) - 1, componentType=BYTE if small else WHOLE, normalized=True)
                 for key in ("byteOffset", "min", "max"):
                     accessor.pop(key, None)
                 blob += packed.tobytes()

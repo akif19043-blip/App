@@ -124,4 +124,10 @@ def wrinkles(folds, points, normals, reach=0.03):
     way = (folds.normals[corners] * share[..., None]).sum(1)
     way /= np.linalg.norm(way, axis=1, keepdims=True) + 1e-12
     here &= (way * normals).sum(1) > 0.35
+    # Derin kıvrımın dik duvarı ışığı ayna gibi yansıtır; eğim yaklaşık 38 derecede durur, daha dik yer düzleşir.
+    slope = np.clip((way * normals).sum(1), -1, 1)[:, None]
+    flat = way - slope * normals
+    steep = np.linalg.norm(flat, axis=1, keepdims=True)
+    tilt = 0.66 * np.clip((slope - 0.35) / 0.44, 0, 1) ** 0.7
+    way = np.where(slope < 0.79, np.sqrt(1 - (tilt * 0.93) ** 2) * normals + flat * tilt * 0.93 / np.maximum(steep, 1e-9), way)
     return np.where(here[:, None], way, normals), np.where(here, (folds.depth[corners] * share).sum(1), 0)

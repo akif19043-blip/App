@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 15'te Kor ayrıntılandı, ama kullanıcı görünüşü hâlâ yeterli bulmadı. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcı önce görünüşe geçmek istedi: Aşama 16'nın 2. adımında yeni Kor yapıldı. Kullanıcının yeni Kor'a bakması bekleniyor; beğenirse öbür beş dövüşçü aynı kalitede yapılır.
+**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcı görünüş için altı adımlık kendi sırasını verdi (Aşama 16). 1. adım, yani Kor'un kalite ölçüsüne getirilmesi yapıldı; kullanıcının bakması bekleniyor. Beğenirse 2. adımda öbür beş dövüşçü aynı ölçüye gelir.
 
 ## Oyun
 
@@ -29,7 +29,7 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 13 | Denge, öğretici, turnuva | Yeni oynayan da öğreniyor; 5 rakibi yenen kupa alıyor | Bitti |
 | 14 | Arkadaşınla internetten maç | İki telefon oda koduyla aynı maçı oynuyor | Yapılıyor |
 | 15 | Ayrıntılı dövüşçüler: saç, kas, deri, kıyafet | Dövüşçüler yakından da gerçek duruyor, telefonda yine 60 FPS | Kor yapıldı; devamı Aşama 16'da |
-| 16 | Yeni görünüş: dünya, vücut ve kıyafet, efekt | Oyun baştan sona daha görkemli duruyor, telefonda yine 60 FPS | Yapılıyor (yeni Kor'a bakılması bekleniyor) |
+| 16 | Yeni görünüş: dünya, vücut ve kıyafet, efekt | Oyun baştan sona daha görkemli duruyor, telefonda yine 60 FPS | Yapılıyor (1. adım, Kor: bakılması bekleniyor) |
 | 17 | Kor'un güçleri ve kendi kombosu; daha kısa bekleme, sık dolan Özel, uzun tutma | Kor öbürlerinden farklı dövüşüyor | Yapıldı |
 | 18 | Öbür beş dövüşçünün güçleri ve komboları | Altı dövüşçünün altı ayrı tarzı var | Yapıldı, oynanması bekleniyor |
 | 19 | Güç çubuğu, kombodan kurtulma, son koz | Geride kalan da maçı çevirebiliyor | Aşama 16'dan sonra |
@@ -457,7 +457,18 @@ Bu arada düzelen eski kusurlar: yumrukta elin sırtından çıkan parmak ucu, p
 
 ## Aşama 16: Yeni görünüş
 
-Önce tek bir örnek: Kor ve onun yeri olan Yanardağ Eteği. Her adımdan sonra durulur, kullanıcı bakar.
+Kullanıcının verdiği sıra. Her adımdan sonra durulur, kullanıcı bakar. Ayrıntılı inceleme `RAPOR.md` dosyasında.
+
+| Adım | İş | Durum |
+|---|---|---|
+| 1 | Kor'u görsel kalite ölçüsüne getirmek | Yapıldı, bakılması bekleniyor |
+| 2 | Öbür beş dövüşçüyü aynı kaliteye yükseltmek | 1. adım beğenilince |
+| 3 | Dövüş yerlerini fotoğraftan gerçek 3D ortama taşımak | Bekliyor |
+| 4 | Işık, gölge ve sinematik efektler | Bekliyor |
+| 5 | Ana menüyü daha kaliteli ve sinematik yapmak | Bekliyor |
+| 6 | Android telefonlarda hız testi | Bekliyor (her adımda FPS yine sorulur) |
+
+Bu sıradan önce ilk örnek yapılmıştı: Kor ve onun yeri olan Yanardağ Eteği.
 Vuruşlar, denge, isimler ve Kor'un turuncu, altın ve siyah renkleri değişmez. Oyun kansız ve özgün kalır; ücretli araç kullanılmaz.
 
 **1. Dünya**
@@ -485,7 +496,23 @@ Kullanıcının isteği: öbürlerinin de görünüşü düzelsin, daha ayrınt�
 | Üçgen | 17.052 | 25.831 |
 | Dosya | 2,45 MB | 2,27 MB |
 
-Kor beğenilirse öbürleri. Ana renkleri değişmez:
+**1. adım: Kor kalite ölçüsü**
+
+- [x] Kabartmalı demir: omuzlukta altın kıvrımlar ve dikenler, sağ göğüste levha, dizlik ve baldırlık
+- [x] Demirin ve derinin çatlaklarında parlayan kor; Özel dolunca daha parlak yanar
+- [x] Önde ve arkada ucu yanık, işlemeli kumaş; yürürken ve vururken sallanır, bacağı izler
+- [x] Kalçada üst üste deri levhalar, isli ve kirli bandaj, paçaya doğru kararan pantolon
+- [x] Tende gözenek ve içine işleyen ışık, gözde parıltı, kenardan vuran ışık, daha doğal kaş
+- [x] Tendeki ince ızgara izi gitti (sebep: gölge tenin kendi üstüne düşüyordu)
+- [x] 45 harekete, vuruşlara, güçlere, bitirişlere ve üç kıyafet rengine oyunun içinde bakıldı
+- [ ] Kullanıcı telefonda baktı ve beğendi; FPS 60'ın altına düşmüyor
+
+| Kor | İlk hâli | Önceki | Şimdi |
+|---|---|---|---|
+| Üçgen | 17.052 | 25.831 | 29.250 |
+| Dosya | 2,45 MB | 2,27 MB | 2,48 MB |
+
+**2. adım: öbür beşi.** Kor beğenilirse başlar. Ana renkleri değişmez:
 
 | Dövüşçü | Yeni görünüş |
 |---|---|
@@ -495,12 +522,11 @@ Kor beğenilirse öbürleri. Ana renkleri değişmez:
 | Şimşek | Kısa dövüş ceketi, bakır şeritler, parmaksız eldiven, dizlik, bot |
 | Ayaz | Uzun buz ceketi, kristal omuzluk, gümüş işleme, kürk yaka; yakasındaki sivri uç düzelir |
 
-**3. Grafik ve efekt**
+**4. adıma kalan efekt işleri**
 
 - [ ] Gerçek alev, kıvılcım, duman ve daha güçlü ışık
 - [ ] Ateş Yumruğu'nda dövüşçülerin iç içe geçmesi (önce sebebi bulunacak)
 
-Örnek beğenilirse öbür beş yer ve beş dövüşçü sırayla gelir.
 
 ## Aşama 17: Kor'un güçleri
 

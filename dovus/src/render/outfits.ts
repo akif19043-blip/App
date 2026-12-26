@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CharacterId } from '../game/config';
+import { Surface } from './surface';
 
 /** Kıyafetin ana rengi ve ikinci rengi. */
 export interface Outfit {
@@ -72,6 +73,7 @@ export class Dye {
   readonly crustDark = { value: new THREE.Color() };
   readonly crustLight = { value: new THREE.Color() };
   readonly crustEdge = { value: 0.12 };
+  readonly surface = new Surface();
 
   constructor(private readonly id: CharacterId) {}
 
@@ -83,9 +85,12 @@ export class Dye {
     this.accent.value.copy(newDye(own.accent, wanted.accent));
   }
 
-  /** Pürüz dokusunun kırmızısı ana rengin, mavisi ikinci rengin payıdır. İkisi birden doluysa orası metaldir. */
-  apply(material: THREE.MeshStandardMaterial): void {
+  /** Pürüz dokusunun kırmızısı ana rengin, mavisi ikinci rengin payıdır. İkisi birden doluysa orası metaldir. `detailed`: köşeleri türünü biliyor mu? */
+  apply(material: THREE.MeshStandardMaterial, detailed = false): void {
+    // İki ayrı gölgelendirici çıkar; adı farklı olmazsa biri öbürünün yerine kullanılır.
+    material.customProgramCacheKey = () => (detailed ? 'ayrıntılı' : 'düz');
     material.onBeforeCompile = (shader) => {
+      if (detailed) this.surface.write(shader);
       Object.assign(shader.uniforms, { dyeMain: this.main, dyeAccent: this.accent, dyeOn: this.on, soot: this.soot, crust: this.crust, crustDark: this.crustDark, crustLight: this.crustLight, crustEdge: this.crustEdge });
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>

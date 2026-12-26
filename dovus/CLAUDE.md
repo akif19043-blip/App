@@ -57,6 +57,9 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Kıyafet renkleri `src/render/outfits.ts` içindedir. İlk renk `blender/roster.py` içindeki `dyes` ile aynı olmalı.
 - Deri ve demir parçalar `blender/armor.py` ile kurulur. Kıyafetin pürüz dokusunda iki renk payı (kırmızı ve mavi) birden doluysa orası
   metaldir; parlaklığını `src/render/outfits.ts` verir ve renk seçimi orayı değiştirmez.
+- Yakın plan malzeme (gözenek, tene işleyen ışık, göz parıltısı, kenar ışığı, parlayan kor) `src/render/surface.ts` içindedir. Neyin ne olduğunu
+  modelin köşelerindeki `_KIND` söyler (`blender/build.py`: ten, ışıyabilir, göz, dokuma); bu bilgisi olmayan eski model eskisi gibi çizilir.
+  Çok doygun ateş ve buz rengi kendiliğinden parlar (`embers = True`), Özel dolunca daha çok. Kabartma süsler `blender/ornament.py` ile çizilir.
 - Yüz (`src/render/face.ts`), sallanan kumaş (`src/render/sway.ts`) ve yorgun duruş yalnızca görünüştür.
   Dövüşçülerin duruşu ve vuruşu farklı görünür, ama vuruş kareleri ve süreleri `blender/motion.py` içinde hepsinde aynıdır.
 - Sesler `public/sounds/` içindedir ve `sound/build.py` ile üretilir; WAV dosyalarını elle değiştirme.

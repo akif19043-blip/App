@@ -12,11 +12,16 @@ interface Cloth {
   limit: number;
   /** Uyluğun içine girmesin. */
   hitsLegs?: boolean;
+  /** Geniş kumaş hep bacağın kendi yanında (önünde ya da arkasında) kalır: uyluğa uzaklığı ve yarı genişliği (metre). */
+  apron?: { room: number; half: number };
 }
 
 /** `blender/fighters.py` içindeki sallanan kemikler; adları `Sway` ile başlar. */
 const CLOTHS: Record<string, Cloth> = {
   Tail: { length: 0.15, spring: 26, drag: 4.5, gravity: 9.8, limit: 1.5, hitsLegs: true },
+  /** Dize inen önlük ve arkadaki etek: kuşaktan uzun ve ağır. */
+  Panel: { length: 0.22, spring: 24, drag: 4.2, gravity: 9.8, limit: 1.3, apron: { room: 0.14, half: 0.09 } },
+  Train: { length: 0.18, spring: 24, drag: 4.2, gravity: 9.8, limit: 0.5, apron: { room: 0.098, half: 0.03 } },
   Hair: { length: 0.16, spring: 520, drag: 15, gravity: 0, limit: 0.2 },
   Sleeve: { length: 0.2, spring: 70, drag: 7, gravity: 9.8, limit: 1.1 },
   Hem: { length: 0.3, spring: 300, drag: 13, gravity: 0, limit: 0.13 },
@@ -35,6 +40,7 @@ const head = new THREE.Vector3();
 const arm = new THREE.Vector3();
 const local = new THREE.Vector3();
 const near = new THREE.Vector3();
+const way = new THREE.Vector3();
 const turn = new THREE.Quaternion();
 
 /** Uyluk: kalçadan dize uzanan, kumaşın giremediği silindir. */
@@ -63,6 +69,9 @@ class Strand {
     readonly along: THREE.Vector3,
     /** Dinlenirken ucun uyluğun ortasına uzaklığı. */
     readonly clearance: number,
+    /** Sallanmayan ilk üst kemik ve kumaşın ona göre baktığı yön. */
+    readonly body: THREE.Object3D,
+    readonly outward: THREE.Vector3,
   ) {}
 }
 
@@ -96,8 +105,12 @@ export class Sway {
       const rest = new THREE.Quaternion().setFromRotationMatrix(relative);
       const along = new THREE.Vector3(0, 1, 0).applyQuaternion(rest);
       const tip = new THREE.Vector3(0, cloth.length, 0).applyMatrix4(bound.get(bone)!);
+      // Kalçadan bakınca kumaşın önde mi arkada mı durduğu; kendi üst kemiği de sallandığı için kalçaya göre tutulur.
+      let body = bone.parent;
+      while (Sway.owns(body.name) && body.parent && bound.has(body.parent)) body = body.parent;
+      const outward = tip.clone().sub(place(body)).setX(0).setY(0).normalize().transformDirection(bound.get(body)!.clone().invert());
       const distances = this.legs.map(({ hip, knee }) => nearest(tip, place(hip), place(knee), near).distanceTo(tip));
-      this.strands.push(new Strand(bone, cloth, rest, along, cloth.hitsLegs ? Math.min(...distances) * 0.96 : 0));
+      this.strands.push(new Strand(bone, cloth, rest, along, cloth.hitsLegs ? Math.min(...distances) * 0.96 : 0, body, outward));
     }
   }
 
@@ -168,7 +181,19 @@ export class Sway {
   }
 
   /** Ucu kumaşın boyunda, izin verilen açıda ve bacakların dışında tutar. */
-  private hold({ cloth, tip, clearance }: Strand): void {
+  private hold({ cloth, tip, clearance, body, outward }: Strand): void {
+    if (cloth.apron) {
+      const { room, half } = cloth.apron;
+      way.copy(outward).transformDirection(body.matrixWorld);
+      for (const { from, to } of this.legs) {
+        nearest(tip, from, to, near);
+        near.subVectors(tip, near);
+        const ahead = near.dot(way);
+        const aside = Math.max(0, near.addScaledVector(way, -ahead).setY(0).length() - half);
+        const short = Math.sqrt(Math.max(0, room * room - aside * aside)) - ahead;
+        if (aside < room && short > 0) tip.addScaledVector(way, short);
+      }
+    }
     if (cloth.hitsLegs) {
       for (const { from, to } of this.legs) {
         nearest(tip, from, to, near);

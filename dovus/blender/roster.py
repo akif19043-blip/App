@@ -13,6 +13,7 @@ from mathutils import Vector
 from armor import Frame, unit
 from fighters import SIDES, Fighter, lerp, rgb
 from geometry import Piece, bump, smoothstep
+from ornament import scroll
 from wardrobe import sample
 
 
@@ -57,7 +58,7 @@ class Person(Fighter):
                     piece.face_away([0, self.j.Head[1], self.eye["l"][2]])
                 self.swinging_hair(piece)
             photo = source.get(self.hair_photo if kind == "hair" else "diffuse") or source["diffuse"]
-            brow = self.beard_color * (1.6 if self.rooted else 0.75)
+            brow = self.beard_color * (2.4 if self.rooted else 0.75)
             out.append((piece, photo, dye or (lambda texels, c=brow: np.tile(c, (len(texels), 1)))))
         if self.locks:
             out.append((self.lock_pieces(), self.lock_photo(), lambda photo: self.hair_color * photo.mean(1)[:, None] * self.hair_gain))
@@ -99,10 +100,11 @@ class Kor(Person):
     skin_photo, skin_tint = "skin_middleage_caucasian_male.jpg", (0.86, 0.78, 0.72)
     hair, hair_color, hair_gain, hair_cards = "short01", rgb("2A1D16"), 1.7, True
     beard, brows = 0.95, "eyebrow010"
-    wrap_range, wrap_color = (0.72, 1.35), rgb("B9A889")
+    wrap_range, wrap_color = (0.72, 1.35), rgb("9A8565")
     brawn, veins, matte, carved = 1.6, 1.5, 1.0, 0.95
-    rooted, locks, brow_gain = True, 70, 1.6
+    rooted, locks, brow_gain = True, 70, 0.95
     hair_rough, hair_relief, hair_contrast = 0.78, 1.2, 1.5
+    embers = True
     orange, gold, dark = rgb("C04A1A"), rgb("CF963A"), rgb("2C2728")
     dyes = ("orange", "gold")
 
@@ -111,8 +113,9 @@ class Kor(Person):
         flesh = self.ground.surface()
         pants = self.trousers()
         vest, piping = self.vest(pants)
-        boots = self.boots(flesh)
-        sash = self.sash(self.waist + 0.02, 0.120, 0.010, np.vstack([vest.points, pants.points]), self.dyed("gold", gain=1.05), knot_side=0.55, knot=False)
+        boots = self.boots(flesh, pants)
+        skirts = self.skirts(pants)
+        sash = self.sash(self.waist + 0.02, 0.120, 0.010, np.vstack([vest.points, pants.points]), self.dyed("gold", gain=0.80), ends=False)
         belt, metal = self.belt(sash)
         clothes = [pants, vest, *boots]
         # Yeleğin açıklıklarının kenarında ten biraz içeride de sürsün; kol kalkınca boşluk görünmesin.
@@ -121,8 +124,10 @@ class Kor(Person):
         foot = lambda q: (self.shin(q) > 0.44) & ~ankle(q)
         # Yeleğin altındaki ten yelekle birlikte gider; omuz oynayınca kenardan taşmaz.
         skin = self.skin(clothes, always=foot, keep=inner).move_with(vest, reach=0.03)
+        # Yelekten kola geçişte ten birden değil, yavaş yavaş kola katılır; kol kalkınca koltuk altı katlanmaz.
+        skin.soften_weights(lambda q: (np.abs(self.opening(q) - 0.045) < 0.055) & (np.abs(q[:, 0]) > 0.10) & (q[:, 2] > self.waist + 0.10), times=12)
         return [(skin, 6600), (self.eyes(), 700), (self.teeth(), 420), (pants, 2400), (vest, 2200), (piping, None), (sash, None),
-                (belt, None), (metal, None), (boots[0], 1500), *((boot, None) for boot in boots[1:]), *self.bracers(flesh), *self.pauldron(flesh, vest)]
+                (belt, None), (metal, None), (boots[0], 1500), *((boot, None) for boot in boots[1:]), *self.bracers(flesh), *self.pauldron(flesh, vest, piping), *skirts]
 
     def paint_skin(self, p, opened, photo):
         """Sol üst kolda alev dövmesi, sağ yanağında eski bir yara izi."""
@@ -146,6 +151,9 @@ class Kor(Person):
             ink = np.maximum(ink, smoothstep(0.03, -0.03, off - half) * smoothstep(-0.03, 0.03, off - hollow) * (t < 0.745) * (s < 1))
         ink = ink * mine * np.clip(0.82 + 0.5 * self.noise(p, 60, 2), 0, 1)
         color = lerp(color, color * [0.20, 0.25, 0.28] + [0.010, 0.016, 0.020], 0.86 * ink)
+        # Dövmenin içi kor gibi çatlaktır; oyunda kendi ışığıyla parlar.
+        fire, glow, _ = self.crust_paint(p, 1.1 * smoothstep(0.55, 0.95, ink), 62, 2, 0.11)
+        color, height = lerp(color, glow, fire), height - 0.0007 * fire
         # Yara kaşın ucundan elmacık kemiğine iner; göz çukurunu atlar.
         eye = self.eye["r"]
         s = (eye[2] + 0.036 - p[:, 2]) / 0.080
@@ -155,6 +163,10 @@ class Kor(Person):
         # Bilek, çizmenin içinde kalan koyu çoraptır; ayak bükülünce aradan görünür.
         sock = smoothstep(0.46, 0.44, p[:, 2])
         color = lerp(color, self.char * 1.5, sock)
+        # Yumruğa yakın bandaj yanıp kararmıştır.
+        t, _ = self.forearm(p)
+        singed = smoothstep(1.05, 1.45, t + 0.22 * self.noise(p + 5, 34, 3)) * (t > 0.72) * (t < 1.45)
+        color = lerp(color, self.char * 1.8, 0.62 * singed)
         return color, lerp(rough[:, None], 0.95 + 0 * rough[:, None], sock)[:, 0], height - 0.0007 * scar
 
     def trousers(self):
@@ -165,10 +177,10 @@ class Kor(Person):
             light = photo.mean(1)
             # Hazır kumaşın bel altındaki siyah etiketi görünmesin.
             light = np.where((np.abs(uv[:, 0] - 0.098) < 0.02) & (np.abs(uv[:, 1] - 0.542) < 0.013), 0.85, light)
-            color = self.orange * np.clip(0.25 + light * 0.95, 0, 1.3)[:, None]
-            # Ateşe yaklaşan paçalar kararmıştır.
-            burnt = smoothstep(knee[2] + 0.10, knee[2] - 0.14, p[:, 2]) * np.clip(0.55 + 0.9 * self.noise(p, 11, 3), 0, 1)
-            return lerp(color, self.char * 1.6, 0.62 * burnt)
+            color = self.orange * np.clip(0.16 + light * 0.86, 0, 1.0)[:, None] * [0.96, 0.90, 0.88]
+            # Ateşe yaklaşan paçalar kararmıştır; is yukarı doğru alev gibi tırmanır.
+            soot = smoothstep(knee[2] + 0.17, knee[2] - 0.10, p[:, 2] + 0.09 * self.noise(p * [1, 1, 0.35], 16, 3))
+            return lerp(color, self.char * 1.8, 0.82 * soot)
 
         def patches(p, color, rough, height):
             """Deri parçalar: dış yanda uzun şerit, dizde yama. Kenarlarında altın dikiş."""
@@ -188,10 +200,10 @@ class Kor(Person):
 
         pants = self.wear("outfits", "male_worksuit01", paint, keep=[0], loose=0.004, weave="linen")
         self.ankle_cut(pants.cut((0, 0, waist), (0, 0, 1)), 0.47)
-        self.drape_trousers(self.billow(pants, waist, 0.47, 0.036, belly=0.16))
+        self.drape_trousers(self.billow(pants, waist, 0.47, 0.030, belly=0.02))
         self.layers[pants.region].patches = patches
         # Paça çizmenin içine girer.
-        return self.hug(pants, 0.004, lambda q: smoothstep(0.30, 0.39, self.shin(q)) * (q[:, 2] < knee[2]))
+        return self.hug(pants, 0.004, lambda q: smoothstep(0.16, 0.31, self.shin(q)) * (q[:, 2] < knee[2]))
 
     def opening(self, q):
         """Yelekte kesilecek yer artı (metre): önde V, boyun ve kol evi."""
@@ -241,8 +253,63 @@ class Kor(Person):
         vest.tuck(piping, reach=0.014, gap=0.003)
         return vest, piping
 
-    def boots(self, flesh):
-        """Topuklu ayakkabı, üstünde baldıra kadar koncu ve iki tokalı kayışı."""
+    def skirts(self, pants):
+        """Kemerden sarkanlar: önde ve arkada ucu yanık, işlemeli kumaş; iki kalçada üst üste ikişer deri levha."""
+        waist = self.waist
+        middle = [0, self.ring_middle_at(pants, waist - 0.05), 0]
+        around = lambda angle: Frame(middle, (0, 0, 1), (np.sin(np.radians(angle)), -np.cos(np.radians(angle)), 0))
+        surface = pants.surface()
+        out = []
+        for name, angle, span, length, tongues in (("Panel1", 0, 0.088, 0.47, 3), ("Train2", 180, 0.105, 0.38, 4)):
+            cloth = lambda p, x, t, edge, span=span, length=length: self.burnt_cloth(p, x, t, edge, span, length)
+            lining = lambda p, x, t, edge: (self.orange * [0.34, 0.30, 0.34] * (1.0 + 0.4 * self.noise(p, 30, 2))[:, None], np.full(len(p), 0.92), 0.0004 * self.noise(p, 300), np.zeros(len(p)))
+            out += self.banner(name, around(angle), span, waist - 0.022, length, [surface], cloth, lining, tongues)
+        for sign in (1, -1):
+            frame = around(sign * 66)
+            round_ = lambda low, end: lambda a: low + 0.030 * (a / np.radians(end)) ** 2
+            for low, high, span, lift, seed in ((waist - 0.225, waist - 0.090, 28, 0.007, 21), (waist - 0.130, waist - 0.020, 32, 0.016, 23)):
+                def leather(p, edge, along, a, low=low, high=high, seed=seed):
+                    x = a * 0.17 / 0.066
+                    pattern = np.minimum(scroll(x, (along - low) / 0.11 + 0.35, 0.066), (edge - 0.018)) if seed == 21 else None
+                    return self.hide_plate(p, edge, seed + sign, 0.35, 0.95, pattern)
+                plate = self.lame(frame, round_(low, span), high, span, [surface], lift, leather, count=9, rows=2, thick=0.006)
+                out.append(self.trail_legs(plate, waist, 0.16))
+                # Alttaki levhanın köşelerinde perçin.
+                studs = Piece(self.bones, self.hard(self.stud_paint))
+                here = plate.surface()
+                for k in (-0.72, 0.72):
+                    a = np.radians(span) * k
+                    self.rivets(studs, [self.spot(frame, a, low + 0.036, [here])], [frame.out(np.array([a]))[0]], 0.0058, 0.0040)
+                out.append(self.trail_legs(studs, waist, 0.16))
+        return [(piece, None) for piece in out]
+
+    def stud_paint(self, p, flat):
+        color, rough, height = self.brass_paint(p, 4)
+        return color * 1.1, rough, height, np.ones(len(p))
+
+    def burnt_cloth(self, p, x, t, edge, span, length):
+        """Turuncu kumaş: altın işleme, iki yanında şerit; ucuna doğru kararır, yırtığın kenarı kor gibi yanar."""
+        weave = self.noise(np.column_stack([x * span * 420, t * length * 60, 0 * t])) + self.noise(np.column_stack([x * span * 60, t * length * 420, 0 * t + 5]))
+        fold = np.cos(x * 7.5) * smoothstep(0, 0.6, t)
+        color = self.orange * (0.86 + 0.07 * weave + 0.12 * fold + 0.16 * self.noise(p, 14, 3))[:, None]
+        rough, height = np.full(len(p), 0.86), 0.00016 * weave
+        size = span * 0.72
+        pattern = scroll(x / 0.72, t * length / (size * 1.55) + 0.2, size)
+        side = (1 - np.abs(x)) * span
+        line = np.maximum(smoothstep(0.0028, 0.0020, np.abs(side - 0.0125)), smoothstep(0.0012, 0.0006, np.abs(side - 0.0075)))
+        gold = np.maximum(smoothstep(-0.0003, 0.0004, pattern), line)
+        thread = 0.5 + 0.5 * np.cos((x * span * 0.6 + t * length) * 2 * np.pi / 0.0016)
+        color = lerp(color * (1 - 0.45 * bump(pattern, -0.0006, 0.0012))[:, None], self.gold * (0.80 + 0.30 * thread)[:, None], gold)
+        rough, height = rough - 0.34 * gold, height + (0.0007 + 0.0002 * thread) * gold
+        ash = smoothstep(0.42, 0.98, t + 0.16 * self.noise(p, 13, 3))
+        color = lerp(color, self.char * (1.2 + 0.5 * self.noise(p, 40, 2))[:, None], 0.90 * ash)
+        # Yanan kenar: en dışta kül, hemen içinde kor.
+        ember = bump(edge + 0.0025 * self.noise(p, 90, 2), 0.0040, 0.0028) * smoothstep(0.55, 0.75, t) * smoothstep(-0.25, 0.25, self.noise(p, 30, 2))
+        color = lerp(color, np.array([1.0, 0.40, 0.05]), smoothstep(0.35, 0.75, ember))
+        return color, rough + 0.10 * ash, height, np.zeros(len(p))
+
+    def boots(self, flesh, pants):
+        """Topuklu ayakkabı, üstünde baldıra kadar koncu, dövme demir baldırlık, iki tokalı kayış ve dizlik."""
         shoes = self.wear("shoes", "shoes03", None, keep=[0, 1])  # Çorabı ve bağcığı almaz.
         # Topuk yerin altında kalmasın: tabanı yere çeker, bileği yerinde bırakır.
         q = shoes.points
@@ -267,6 +334,7 @@ class Kor(Person):
         strap_layer = self.hard(self.strap_paint(0.024))
         iron_layer = self.hard(lambda p, flat: (*self.iron_paint(p, None, 0.15, bright=0.35), np.ones(len(p))))
         shafts, straps, irons = (Piece(self.bones, k) for k in (shaft_layer, strap_layer, iron_layer))
+        guards, cloth = [], pants.surface()
         for side, sign in SIDES:
             frame, length = self.limb(f"{side}Leg", f"{side}Foot")
             top, end = 0.40 * length, length + 0.004
@@ -274,9 +342,34 @@ class Kor(Person):
                     (0.92 * length, 0.011), (0.96 * length, 0.005), (end + 0.012, 0.002)]
             shaft = self.tube(shaft_layer, frame, lift, [flesh], 18, soft=1)
             shaft.hold_on(self.ground)
+            leaf = lambda top, tall, wide: lambda a: top - tall * np.exp(-(a / np.radians(wide)) ** 2)
+            ridge = lambda h, a: 0.007 * np.exp(-(a / np.radians(11)) ** 2)
+            low, high = 0.300 * length, 0.925 * length
+
+            def shin_guard(p, edge, along, a, sign=sign):
+                pattern = np.minimum(scroll(a / np.radians(50), (along - low) / 0.115 + 0.45, 0.046), edge - 0.0125)
+                fire = 0.75 * smoothstep(0.62, 0.95, along / high) * (np.abs(a) < 1.2)
+                return self.forged(p, edge, 31 + sign, 0.30, 0.0065, np.where(along < 0.70 * length, pattern, -0.01), fire, 48)
+
+            guard = self.lame(frame, leaf(low, 0.050, 26), leaf(high, -0.012, 30), 62, [shaft.surface(), cloth], 0.0065, shin_guard, count=13, rows=4, rise=ridge)
+            guards.append(guard.hold_on(shaft))
             here = shaft.surface()
+            around = [here, guard.surface()]
+            # Dizlik diz bükülünce yarı yarıya döner; iki yanı birbirinden kopmaz.
+            hip, knee = getattr(self.j, f"{side}UpLeg"), getattr(self.j, f"{side}Leg")
+            joint = Frame(knee, unit(self.points_end(side) - hip), (0, -1, 0))
+
+            def knee_guard(p, edge, along, a, sign=sign):
+                r = np.hypot(a * 0.075, along + 0.004)
+                pattern = np.minimum(np.maximum(0.0035 - np.abs(r - 0.030), self.emblem(a * 0.075 / 0.024, -(along + 0.004) / 0.024) * 0.010), edge - 0.010)
+                return self.forged(p, edge, 41 + sign, 0.30, 0.0065, pattern)
+
+            shield = lambda end, curve, point: lambda a: end + curve * (a / np.radians(50)) ** 2 - point * np.exp(-(a / np.radians(22)) ** 2)
+            dome = lambda h, a: 0.014 * np.exp(-(h / 0.040) ** 2 - (a / 0.75) ** 2)
+            cap = self.lame(joint, shield(-0.044, 0.030, 0.026), shield(0.050, -0.030, -0.018), 50, [cloth], 0.008, knee_guard, count=11, rows=4, rise=dome)
+            guards.append(self.bound(cap, self.bone_weights(**{f"{side}UpLeg": 0.5, f"{side}Leg": 0.5})))
             for at in (0.56, 0.88):
-                strap = self.tube(strap_layer, frame, [(at * length + h, out) for h, out in ((-0.012, -0.001), (-0.012, 0.003), (-0.010, 0.0042), (0.010, 0.0042), (0.012, 0.003), (0.012, -0.001))], [here], 18, soft=0)
+                strap = self.tube(strap_layer, frame, [(at * length + h, out) for h, out in ((-0.012, -0.001), (-0.012, 0.003), (-0.010, 0.0042), (0.010, 0.0042), (0.012, 0.003), (0.012, -0.001))], around, 22, soft=0, tight=True)
                 strap.hold_on(shaft)
                 buckle = Piece(self.bones, iron_layer)
                 angle = sign * np.radians(62)
@@ -287,7 +380,10 @@ class Kor(Person):
                 irons.absorb(buckle)
                 straps.absorb(strap)
             shafts.absorb(shaft)
-        return [shoes, shafts, straps, irons]
+        return [shoes, shafts, straps, irons, *guards]
+
+    def points_end(self, side):
+        return getattr(self.j, f"{side}Foot")
 
     def shaft_paint(self, p, flat):
         t = self.shin(p)
@@ -345,6 +441,12 @@ class Kor(Person):
         return belt, metal
 
     @staticmethod
+    def ring_middle_at(piece, z):
+        """Parçanın verilen boydaki kesitinin ortası (önden arkaya)."""
+        q = piece.points[np.abs(piece.points[:, 2] - z) < 0.03]
+        return float((q[:, 1].min() + q[:, 1].max()) / 2)
+
+    @staticmethod
     def ring_middle(piece):
         q = piece.points
         return (q[:, 1].min() + q[:, 1].max()) / 2
@@ -362,7 +464,7 @@ class Kor(Person):
         return np.maximum(np.maximum(big, left), right)
 
     def bracers(self, flesh):
-        """Deri kolluk, üstünde üç demir dilim ve iki kayış."""
+        """Deri kolluk, üstünde dört demir dilim ve iki kayış. Dilimlerin arasında kor yanar."""
         hide = self.hard(lambda p, flat: self.bracer_paint(p))
         strap = self.hard(self.strap_paint(0.016))
         iron = self.hard(lambda p, flat: (*self.iron_paint(p, self.bar_edge(flat), 0.35, seed=7), np.ones(len(p))))
@@ -395,13 +497,17 @@ class Kor(Person):
     def bracer_paint(self, p):
         t, _ = self.forearm(p)
         color, rough, height = self.hide_paint(p, np.minimum(np.abs(t - 0.20), np.abs(t - 0.86)) * 0.26, 0.2, seed=5)
-        return color, rough, height, np.zeros(len(p))
+        # İki kayışın arası: demirlerin altındaki kor tabakası.
+        coal = smoothstep(0.35, 0.40, t) * smoothstep(0.71, 0.66, t)
+        fire, glow, burnt = self.crust_paint(p, 1.2 * coal, 72, 5, 0.17)
+        color = lerp(lerp(color, self.char, 0.85 * coal), glow, fire)
+        return color, lerp(rough[:, None], 0.9 + 0 * rough[:, None], coal)[:, 0], height - 0.0012 * fire + 0.0010 * coal * (1 - burnt), np.zeros(len(p))
 
     @staticmethod
     def bar_edge(flat):
         return np.minimum(flat[:, 0], 9)
 
-    def pauldron(self, flesh, vest):
+    def pauldron(self, flesh, vest, piping):
         """Arkadaki (kameraya bakan) omuzda üst üste binen üç dövme demir levha ve göğsü çapraz geçen kayış."""
         side, sign = "Right", -1
         frame, length = self.limb(f"{side}Arm", f"{side}ForeArm")
@@ -411,38 +517,55 @@ class Kor(Person):
 
         def iron(p, flat):
             along, angle, far = frame.measure(p)
-            edge = np.min([np.abs(along - end) for end in (0.058, 0.100, 0.146)], axis=0)
-            color, rough, height = self.iron_paint(p, edge, 0.30 + 0.5 * smoothstep(0.05, 0.13, along), seed=1)
-            return color, rough, height, np.ones(len(p))
+            edge = np.minimum(0.058 - along, along + 0.100)
+            pattern = np.minimum(scroll(angle / np.radians(62), (along + 0.075) / 0.118 + 0.30, 0.062), edge - 0.014)
+            return self.forged(p, edge, 1, 0.30, 0.008, pattern)
+
+        def ember(p, edge, along, a):
+            return self.forged(p, edge, 2, 0.35, 0.007, None, 0.95 * np.clip(0.75 + 0.8 * self.noise(p, 12, 2), 0, 1), 40)
 
         layer = self.hard(iron)
         ridge = lambda h, a: 0.010 * np.exp(-(a / np.radians(9)) ** 2) * smoothstep(0.055, 0.01, h) * smoothstep(-0.085, -0.03, h)
         plates = []
-        for (low, high), wide, lift, share in (((0.080, 0.146), 90, 0.010, {"RightArm": 1.0}), ((0.036, 0.100), 100, 0.017, {"RightArm": 0.85, "RightShoulder": 0.15}),
+        lower = []
+        for (low, high), wide, lift, share in (((0.074, 0.150), 84, 0.010, {"RightArm": 1.0}), ((0.032, 0.104), 94, 0.017, {"RightArm": 0.85, "RightShoulder": 0.15}),
                                                ((-0.088, 0.058), 108, 0.025, {"RightArm": 0.60, "RightShoulder": 0.40})):
             top = low < 0
-            # En üst levhanın boyna bakan kenarı yukarı kalkar; boynu korur.
-            start = [(low, 0.004), (low - 0.010, 0.030), (low - 0.006, 0.034), (low + 0.002, 0.031), (low + 0.018, 0.020)] if top else [(low + 0.003, lift - 0.005), (low, lift), (low + 0.004, lift + 0.001)]
-            rows = [*start, *((low + (high - low) * t, lift + 0.004 * t) for t in ((0.36, 0.54, 0.74) if top else (0.3, 0.7))),
-                    (high - 0.011, lift + 0.005), (high - 0.009, lift + 0.0085), (high - 0.002, lift + 0.0085), (high, lift + 0.006), (high - 0.003, lift - 0.001)]
-            angles = np.radians(np.linspace(-wide, wide, 17))
-            plate = self.plate(layer, frame, rows, angles, body, thick=0.007, soft=3, rise=ridge if top else None, round_off=0.0 if top else 0.45)
             weights = self.bone_weights(**share)
-            plates.append(self.bound(plate, weights))
+            if top:
+                # En üst levhanın boyna bakan kenarı yukarı kalkar; boynu korur.
+                rows = [(low, 0.004), (low - 0.010, 0.030), (low - 0.006, 0.034), (low + 0.002, 0.031), (low + 0.018, 0.020),
+                        *((low + (high - low) * t, lift + 0.004 * t) for t in (0.36, 0.54, 0.74)),
+                        (high - 0.011, lift + 0.005), (high - 0.009, lift + 0.0085), (high - 0.002, lift + 0.0085), (high, lift + 0.006), (high - 0.003, lift - 0.001)]
+                plate = self.plate(layer, frame, rows, np.radians(np.linspace(-wide, wide, 17)), body, thick=0.007, soft=3, rise=ridge)
+                plates.append(self.bound(plate, weights))
+                crown = plate.surface()
+            else:
+                # Alttaki levhaların ortası dirseğe doğru sivrilir, iki ucu kısalır.
+                point = lambda a, high=high, wide=wide: high + 0.020 * np.exp(-(a / np.radians(24)) ** 2) - 0.022 * (np.abs(a) / np.radians(wide)) ** 3
+                plate = self.lame(frame, low, point, wide, body, lift, ember, count=17, rows=2, thick=0.007, rim=0.007, raised=0.003, soft=4)
+                lower.append(self.bound(plate, weights))
+                high = high - 0.020
             # Levhayı kayışa bağlayan perçinler.
             for a in np.radians([-wide * 0.72, wide * 0.72]):
                 at = self.spot(frame, a, high - 0.026, [plate.surface()], outside=False)
                 studs = self.rivets(Piece(self.bones, layer), [at], [frame.out(np.array([a]))[0]], 0.0062, 0.0042)
                 plates.append(self.bound(studs, weights))
+        # Tepede üç kısa, kıvrık diken.
+        for along, tall, wide in ((-0.052, 0.046, 0.030), (-0.012, 0.064, 0.036), (0.028, 0.048, 0.030)):
+            at = self.spot(frame, 0.02, along, [crown], outside=False)
+            thorn = self.spike(Piece(self.bones, self.hard(lambda p, flat: (*self.iron_paint(p, None, 0.45, 3, 0.25), np.ones(len(p))))), at, frame.front + 0.35 * frame.way, tall, wide, bend=-0.35 * frame.way)
+            lower.append(self.bound(thorn, self.bone_weights(RightArm=0.60, RightShoulder=0.40)))
         irons = Piece(self.bones, layer)
         for plate in plates:
             irons.absorb(plate)
+        guard = self.breast_guard(flesh, vest, piping)
 
         # Kayış omuzdan karşı koltuk altına iner, sırttan döner.
         over, under = np.array([sign * 0.095, 0.0, self.j.RightArm[2] + 0.03]), np.array([-sign * 0.155, 0.0, self.j.RightArm[2] - 0.225])
         way = unit(np.cross(under - over, [0, 1, 0]))
         strap_frame = Frame((over + under) / 2 + [0, self.j.Spine1[1] - 0.01, 0], way, (0, -1, 0))
-        strap = self.band(self.hard(self.strap_paint(0.040)), strap_frame, 0.040, 0.0048, [flesh, vest.surface()], 52)
+        strap = self.band(self.hard(self.strap_paint(0.040)), strap_frame, 0.040, 0.0048, [flesh, vest.surface(), guard.surface()], 52)
         strap.hold_on(vest)
         here = strap.surface()
         at = self.spot(strap_frame, 0.62, 0, [here])
@@ -450,7 +573,26 @@ class Kor(Person):
         buckle = Piece(self.bones, self.hard(lambda p, flat: (*self.iron_paint(p, None, 0.1, bright=0.35), np.ones(len(p)))))
         self.buckle(buckle, at, out, np.cross(way, out), 0.046, 0.054, 0.006)
         self.held(buckle, vest, at)
-        return [(irons, None), (strap, None), (buckle, None)]
+        return [(irons, None), *((piece, None) for piece in lower), (guard, None), (strap, None), (buckle, None)]
+
+    def breast_guard(self, flesh, vest, piping):
+        """Sağ göğsü örten kabartmalı demir levha; omuzluğun kayışı onu da tutar."""
+        arm = self.j.RightArm
+        angle = np.radians(-36)
+        frame = Frame([0, self.j.Spine2[1] - 0.045, 0], (0, 0, 1), (np.sin(angle), -np.cos(angle), 0))
+        low = lambda a: arm[2] - 0.170 + 0.035 * (np.abs(a) / 0.6) ** 2.2 - 0.016 * np.exp(-((a - 0.05) / 0.22) ** 2)
+        high = lambda a: arm[2] - 0.004 - 0.045 * smoothstep(-0.05, -0.60, a) - 0.010 * smoothstep(0.1, 0.6, a)
+
+        def iron(p, edge, along, a):
+            # Desen levhanın ortasından iki yana açılır.
+            pattern = np.minimum(scroll(a / 0.52, (along - arm[2] + 0.170) / 0.125 + 0.32, 0.085), edge - 0.0135)
+            return self.forged(p, edge, 51, 0.25, 0.0075, pattern)
+
+        dome = lambda h, a: 0.011 * np.exp(-((h - arm[2] + 0.085) / 0.055) ** 2 - (a / 0.45) ** 2)
+        plate = self.lame(frame, low, high, 32, [flesh, vest.surface(), piping.surface()], 0.0140, iron, count=15, rows=6, thick=0.006, soft=3, rise=dome)
+        # Yelek göğüsle birlikte gerilir; levha da onunla gider, yoksa kol açılınca içine gömülür.
+        plate.hold_on(vest).soften_weights(lambda q: np.ones(len(q), bool), times=8)
+        return plate
 
 
 class Poyraz(Person):

@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { Sway } from '../src/render/sway';
 
-/** Kalçadan sarkan iki parçalı kuşak ve sağ uyluk. */
-function model() {
+/** Kalçadan sarkan iki parçalı kuşak (ya da önlük) ve sağ uyluk. */
+function model(kind = 'Tail1') {
   const bone = (name: string, x: number, y: number, z: number, turn = 0) => {
     const made = new THREE.Bone();
     made.name = name;
@@ -16,8 +16,8 @@ function model() {
   const leg = bone('mixamorigRightUpLeg', 0, 0, 0);
   const knee = bone('mixamorigRightLeg', 0, -0.5, 0);
   // Kemiğin kendi yukarısı aşağı bakar; kuşak uyluğun 15 cm önünden sarkar.
-  const upper = bone('mixamorigSwayTail1Up', 0, 0, 0.15, Math.PI);
-  const lower = bone('mixamorigSwayTail1Low', 0, 0.15, 0);
+  const upper = bone(`mixamorigSway${kind}Up`, 0, 0, 0.15, Math.PI);
+  const lower = bone(`mixamorigSway${kind}Low`, 0, 0.15, 0);
   hips.add(leg, upper);
   leg.add(knee);
   upper.add(lower);
@@ -67,6 +67,16 @@ describe('sallanma', () => {
       root.position.z += 0.06;
       expect(tip().z - root.position.z + 0.06).toBeGreaterThan(0.1);
     });
+  });
+
+  it('diz kalkınca önlük bacağın üstüne serilir, içinden geçmez', () => {
+    const { step, tip, leg } = model('Panel1');
+    step(60);
+    const hanging = tip().y;
+    step(60, 1 / 60, (frame) => (leg.rotation.x = -Math.min(1.2, frame * 0.06)));
+    const thigh = new THREE.Vector3(0, -0.3, 0).applyQuaternion(leg.quaternion);
+    expect(tip().y).toBeGreaterThan(hanging + 0.05);
+    expect(tip().z).toBeGreaterThan(thigh.z * 0.6);
   });
 
   it('kumaş uzamaz ve yer değiştiren dövüşçünün peşinden sürüklenmez', () => {

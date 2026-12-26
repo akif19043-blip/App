@@ -23,7 +23,7 @@ export async function loadModel(id: CharacterId): Promise<FighterModel> {
   ]);
   const dye = new Dye(id);
   gltf.scene.traverse((object) => {
-    if (object instanceof THREE.Mesh) dress(object.material as THREE.MeshStandardMaterial, dye);
+    if (object instanceof THREE.Mesh) dress(object.material as THREE.MeshStandardMaterial, dye, object.geometry.hasAttribute('_kind'));
   });
   return {
     scene: gltf.scene,
@@ -33,12 +33,12 @@ export async function loadModel(id: CharacterId): Promise<FighterModel> {
   };
 }
 
-function dress(material: THREE.MeshStandardMaterial, dye: Dye): void {
+function dress(material: THREE.MeshStandardMaterial, dye: Dye, detailed: boolean): void {
   if (material.map) material.map.anisotropy = 4;
   if (!material.name.endsWith('_hair')) {
     // Metal kanalında kıyafet renginin payı durur (`blender/rig.py`).
     material.metalness = 0;
-    return dye.apply(material);
+    return dye.apply(material, detailed);
   }
   // Saç telleri saydam değil, kesik çizilir: sıralama hatası olmaz, telefonda da hızlıdır.
   material.transparent = false;

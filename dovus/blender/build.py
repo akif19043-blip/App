@@ -16,6 +16,8 @@ from texture import fill_gaps, frames, normal_map, occlusion, rasterize, turned 
 from wardrobe import Wardrobe, sample  # noqa: E402
 
 COLOR_SIZE, DETAIL_SIZE = 2048, 1024
+# Oyundaki malzemenin (`src/render/surface.ts`) her köşeden okuduğu dört sayı: ten mi, içinden ışıyabilir mi, göz mü, dokuması ne kadar.
+KIND = "_KIND"
 HAIR_SIZE = 1024
 # Deri fotoğrafının ince ayrıntısı bu kadar güçlenir; oyunda dövüşçü uzaktan görünür.
 SKIN_DETAIL = 1.35
@@ -117,6 +119,9 @@ def unwrap(obj, fighter):
             scale = 3.0
         if region == f"region{SKIN}" and in_mouth(source[loops].mean(0)):
             scale = 0.3
+        layer = fighter.layers[int(region.removeprefix("region"))]
+        if layer:
+            scale = layer.size
         uv[loops] = uv[loops].mean(0) + (uv[loops] - uv[loops].mean(0)) * scale
     mesh.uv_layers.active.uv.foreach_set("vector", uv.ravel())
     bpy.ops.object.mode_set(mode="EDIT")
@@ -158,6 +163,23 @@ def save_image(name, pixels, path, color):
     image.file_format = "PNG"
     image.save()
     return image
+
+
+def ember(color):
+    """Kendi ışığıyla parlayan yerin payı: çok doygun ateş ya da buz rengi. `src/render/surface.ts` ile aynı ölçü."""
+    linear = np.clip(color, 0, 1) ** 2.2
+    return smoothstep(0.55, 0.80, np.abs(linear[:, 0] - linear[:, 2]))
+
+
+def kinds(mesh, fighter):
+    """Her köşenin ne olduğu; bir köşe tek katmandadır."""
+    names = [int(m.name.removeprefix("region")) for m in mesh.materials]
+    out = np.zeros((len(mesh.vertices), 4), dtype=np.float32)
+    for polygon in mesh.polygons:
+        region = names[polygon.material_index]
+        layer = fighter.layers[region]
+        out[list(polygon.vertices)] = (region == SKIN, fighter.embers and (region == SKIN or bool(layer and layer.finish)), region == EYE, bool(layer and layer.weave))
+    mesh.attributes.new(KIND, "FLOAT_COLOR", "POINT").data.foreach_set("color", out.ravel())
 
 
 def shrink(image, size):
@@ -231,6 +253,9 @@ def paint(obj, fighter, folder):
             if layer.finish:  # Işık girmeyen yer parlamaz.
                 r = r + (1 - r) * 0.7 * smoothstep(0.75, 0.25, t[:, 8])
             light = 1 + (light * (1 + 0.30 * cavity)[:, None] - 1) * layer.shaded
+        if fighter.embers and region != EYE:
+            light = light + (1 - light) * ember(c)[:, None]
+        if region > EYE:
             if layer.normal:
                 slope = (sample(images.image(layer.normal), st)[:, :2] * 2 - 1) * layer.crush
                 bend[here] += turned(slope, source, target, owner[here])
@@ -352,6 +377,7 @@ def build_model(fighter, folder):
     body = join([p.to_object(f"{fighter.name}_{i}", budget) for i, (p, budget) in enumerate(fighter.pieces())])
     unwrap(body, fighter)
     images = paint(body, fighter, folder)
+    kinds(body.data, fighter)
     strands = fighter.strand_pieces()
     atlas, relief = strand_atlas(fighter, strands, folder)
     hair = join([p.to_object(f"{fighter.name}_hair{i}", budget) for i, ((p, _, _), budget) in enumerate(zip(strands, fighter.strand_budget))])
