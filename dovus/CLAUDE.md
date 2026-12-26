@@ -34,8 +34,11 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   `TouchControls.covered` onu da ölçmeli.
 - Güçler: bir yön + Özel. Hangi yönde ne çıktığı ve kendi kombosu `config.ts` (`CHARACTERS`: `powers`, `combo`), adları `src/ui/roster.ts`,
   hareketi `blender/motion.py` (`POWERS`) içindedir; vuruş kareleri iki dosyada aynı olmalı. Hepsi aynı dolmayı harcar (`spendsSpecial`).
-  Yerinde duran ateş, hızı 0 olan bir atıştır: `delay` ısınma süresi, `seek` rakibin yerini bulma, `stops` atılanı söndürme. Görüntüsü
-  `src/render/blaze.ts`, rengi `src/render/element.ts` içindedir. Şimdilik yalnızca Kor'da vardır.
+  Yerinde duran güç (duvar, tuzak, girdap, kar), hızı 0 olan bir atıştır: `delay` ısınma süresi, `seek` rakibin yerini bulma, `stops` atılanı
+  söndürme, `solid` geçit vermeme. Aynısı ikinci kez yapılınca ilki kaybolur. Vuruşun öbür etkileri de `config.ts` alanlarıdır: `lifts`, `evades`,
+  `behind`, `reflects`, `roots`, `slows`, `counters`, `armours`; süren etkiler dövüşçünün `rooted`, `slowed` ve `armour` sayaçlarıdır.
+  Rakibin bir gücü ne zaman seçeceği `src/game/ai.ts` (`USES`) içindedir. Görüntüleri `src/render/powers.ts` (Kor'unki `blaze.ts`) kurar, rengi
+  `src/render/element.ts` verir. Yeni güç: `config.ts`, `ai.ts`, `motion.py`, `powers.ts`, `src/audio/cues.ts`, `roster.ts`.
 - Fırlatmanın kuralları `src/game/throw.ts`, kareleri `config.ts` (`THROW`, `THROWS`), hareketi `blender/motion.py` (`THROWS`, `HELD`)
   içindedir; iki dosyadaki kareler aynı olmalı. Görünüş dövüşçüye göre değişir, süre ve hasar hepsinde aynıdır.
 - Hitbox ve hurtbox basit kutulardır. Fizik motoru kullanma.

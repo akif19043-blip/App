@@ -14,4 +14,10 @@ function rules() {
 }
 
 // Göreli yol: oyun sunucunun kökünde de, claude.ai sayfasında da açılabilsin.
-export default { base: './', build: { chunkSizeWarningLimit: 900 }, define: { __RULES__: JSON.stringify(rules()) } };
+export default {
+  base: './',
+  build: { chunkSizeWarningLimit: 900 },
+  define: { __RULES__: JSON.stringify(rules()) },
+  // Denge testleri yüzlerce maç oynatır.
+  test: { testTimeout: 20_000 },
+};

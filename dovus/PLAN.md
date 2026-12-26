@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 15'te Kor ayrıntılandı, ama kullanıcı görünüşü hâlâ yeterli bulmadı. Aşama 16'nın (yeni görünüş) ilk adımı bitti: yeni Yanardağ Eteği. Aşama 17 (Kor'un güçleri ve kombosu) yapıldı. Kullanıcının ikisini de telefonda denemesi bekleniyor.
+**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 15'te Kor ayrıntılandı, ama kullanıcı görünüşü hâlâ yeterli bulmadı. Aşama 16'nın (yeni görünüş) ilk adımı bitti: yeni Yanardağ Eteği. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcının Aşama 18'i telefonda denemesi bekleniyor.
 
 ## Oyun
 
@@ -30,9 +30,9 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 14 | Arkadaşınla internetten maç | İki telefon oda koduyla aynı maçı oynuyor | Yapılıyor |
 | 15 | Ayrıntılı dövüşçüler: saç, kas, deri, kıyafet | Dövüşçüler yakından da gerçek duruyor, telefonda yine 60 FPS | Kor yapıldı; devamı Aşama 16'da |
 | 16 | Yeni görünüş: dünya, vücut ve kıyafet, efekt | Oyun baştan sona daha görkemli duruyor, telefonda yine 60 FPS | Yapılıyor (1. adım bitti) |
-| 17 | Kor'un güçleri ve kendi kombosu; daha kısa bekleme, sık dolan Özel, uzun tutma | Kor öbürlerinden farklı dövüşüyor | Yapıldı, oynanması bekleniyor |
-| 18 | Öbür beş dövüşçünün güçleri ve komboları | Altı dövüşçünün altı ayrı tarzı var | Aşama 17 beğenilince |
-| 19 | Güç çubuğu, kombodan kurtulma, son koz | Geride kalan da maçı çevirebiliyor | Sırada |
+| 17 | Kor'un güçleri ve kendi kombosu; daha kısa bekleme, sık dolan Özel, uzun tutma | Kor öbürlerinden farklı dövüşüyor | Yapıldı |
+| 18 | Öbür beş dövüşçünün güçleri ve komboları | Altı dövüşçünün altı ayrı tarzı var | Yapıldı, oynanması bekleniyor |
+| 19 | Güç çubuğu, kombodan kurtulma, son koz | Geride kalan da maçı çevirebiliyor | Aşama 18 beğenilince |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -502,14 +502,26 @@ Vuruşlar, denge, isimler ve Kor'un turuncu, altın ve siyah renkleri değişmez
 - [x] İnternetten maçta kesinleşmemiş bir karenin "bitti" sayılabildiği küçük hata düzeltildi
 - [ ] Kullanıcı telefonda oynadı ve beğendi; FPS 60'ın altına düşmüyor
 
-**Aşama 18 için taslak:**
+## Aşama 18: Öbür beş dövüşçünün güçleri
 
-| Dövüşçü | Türü | Rakibe doğru + Özel | Geriye + Özel | Aşağı + Özel |
-|---|---|---|---|---|
-| Poyraz | Mesafeyi ayarlar | Rakibi rüzgârla çeker | Geriye süzülür | Hortumla havaya kaldırır |
-| Derya | Karşılık verir | Uzun su kamçısı | Atılanı geri yollar | Ayağını yakalayan girdap |
-| Toprak | Ağır, tutar | Koşup yakalar | Bir vuruşu yutan taş zırh | Taş duvar |
-| Şimşek | En hızlısı | Rakibin arkasına geçer | Elektrik tuzağı | Uzağa yıldırım |
-| Ayaz | Tuzak kurar | Buz dikenleri | Vuruşu geri çeviren ayna | Yavaşlatan kar |
+Güçler özgündür: bir yön ve Özel ile yapılır. Parantezdeki sayı hasardır. Yumruk, Yumruk, Tekme herkeste kalır.
+
+| Dövüşçü | Türü | Rakibe doğru + Özel | Geriye + Özel | Aşağı + Özel | Kendi kombosu |
+|---|---|---|---|---|---|
+| Poyraz | Mesafeyi ayarlar | Rakibi rüzgârla çeker (5) | Geriye süzülür (6) | Hortumla havaya kaldırır (8) | Tekme, Tekme: uzağa savurur (5) |
+| Derya | Karşılık verir | Uzun su kamçısı (11) | Atılanı atana geri yollar (9) | Ayağını yakalayan girdap (9) | Yumruk, Tekme: biraz havaya kaldırır (12) |
+| Toprak | Ağır, tutar | Koşup yakalar, blok durdurmaz (12) | Bir vuruşu yutan taş zırh, 3 saniye | Taş duvar (8) | Tekme, Yumruk: yere düşürür (6) |
+| Şimşek | En hızlısı | Kaybolup rakibin arkasında çıkar (7) | Yere elektrik tuzağı kurar (7) | Uzağa yıldırım düşürür (8) | 4 kez Yumruk (4 ve 9) |
+| Ayaz | Tuzak kurar | Buz dikenleri (9) | Vuruşu vurana geri çeviren ayna (10) | Yavaşlatan kar (6) | Tekme, Yumruk: kısa süre dondurur (8) |
+
+- [x] On beş yeni güç, beş yeni kombo; hareketleri, görüntüleri ve sesleri
+- [x] Bilgisayar rakip hepsini kullanıyor ve karşılığını biliyor: tuzağın üstünden zıplıyor, duvarı kırıyor, koşanı tekmeyle durduruyor
+- [x] Öğreticiye "Güçler" adımı geldi: 8 adım
+- [x] "Hareketler" ekranı altı dövüşçü için de tam
+- [x] Zorluk ölçüldü: hareketlerini karıştıran oyuncu kolayda %100, normalde %97, ortada %91, zorda %25 kazanıyor. Zor, Aşama 17'den önceki yerine (%26) döndü
+- [x] Dövüşçüler birbirine karşı ölçüldü: ortada %45 ile %55, zorda %42 ile %59, kolayda %40 ile %64 arasında kazanıyorlar
+- [x] Bunun için Kor'un Ateşli Aparkat'ı 7 yerine 10 can götürüyor
+- [x] Sonsuz kombo arandı, bulunmadı: en uzun kombo canın %41'ini götürüyor
+- [ ] Kullanıcı telefonda oynadı ve beğendi; FPS 60'ın altına düşmüyor
 
 **Sonraya kalanlar:** dövüştükçe toz ve ter izi; uzakta kuşlar, sis ve bulut; Google Play için imzalı sürüm.

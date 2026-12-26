@@ -177,6 +177,35 @@ export class Stage {
     this.sun.intensity = sunPower;
     // Efektler dövüşün ortasında ilk kez görünürken takılmasın diye şimdiden hazırlanır.
     this.renderer.compile(this.effects.root, this.camera, this.scene);
+    this.warmShadows();
+  }
+
+  /** `compile` gölgeleri hazırlamaz; gölge düşüren efektler bir kez küçük, görünmeyen bir resme çizilir. */
+  private warmShadows(): void {
+    const undo: (() => void)[] = [];
+    const casters: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
+    this.effects.root.traverse((object) => {
+      if (object instanceof THREE.Light) return;
+      const { visible, frustumCulled } = object;
+      undo.push(() => Object.assign(object, { visible, frustumCulled }));
+      Object.assign(object, { visible: true, frustumCulled: false });
+      if (object instanceof THREE.Mesh && object.castShadow) casters.push(object);
+      if (object instanceof THREE.InstancedMesh && object.count === 0) {
+        undo.push(() => (object.count = 0));
+        object.count = 1;
+      }
+    });
+    const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+    this.renderer.setRenderTarget(target);
+    // Tek yüzlü ve iki yüzlü olanların gölgesi ayrı programdır; karışık çizilirse biri eksik kalır.
+    for (const twoSided of [false, true]) {
+      for (const mesh of casters) mesh.castShadow = (mesh.material.side === THREE.DoubleSide) === twoSided;
+      this.renderer.render(this.scene, this.camera);
+    }
+    this.renderer.setRenderTarget(null);
+    target.dispose();
+    for (const mesh of casters) mesh.castShadow = true;
+    for (const restore of undo) restore();
   }
 
   /** Görünmeyen yerin fotoğrafını ekran kartından atar. */
