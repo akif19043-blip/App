@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import bmesh
 import numpy as np
 
+from detail import Detail
 from drape import drape
 from geometry import Noise, Piece, bump, nowhere, smoothstep
 from hands import COUNT, CURL, OPEN, STRAIGHT, bend_fingers
@@ -40,7 +41,7 @@ def lerp(a, b, t):
     return a + (b - a) * np.asarray(t)[..., None]
 
 
-class Fighter:
+class Fighter(Detail):
     name = ""
     height = 1.8
     targets = {}
@@ -75,9 +76,9 @@ class Fighter:
             self.weights[:, self.bones.index(target)] += weights[:, i]
         self.weights /= np.maximum(self.weights.sum(1, keepdims=True), 1e-9)
 
-        self.points = points
         self.joints = {n: joints[n] for n in self.bones}
         self.j = SimpleNamespace(**{n.split(":")[1]: joints[n][0] for n in self.bones})
+        points = self.points = self.muscled(points)
         self.eye = {s: points[self._verts(f"helper-{s}-eye")].mean(0) for s in "lr"}
         self.eye_radius = np.ptp(points[self._verts("helper-l-eye")][:, 0]) / 2
         self.top_z = points[: 13380, 2].max()
@@ -144,7 +145,7 @@ class Fighter:
         weave: kumaşın dokuması (`WEAVES`); yoksa kumaş değildir.
         """
         self.layers.append(SimpleNamespace(photo=photo, dye=dye, normal=normal, folds=folds, rough=rough, crush=crush,
-                                           shaded=shaded, weave=weave, draped=None, crease=1.0))
+                                           shaded=shaded, weave=weave, draped=None, crease=1.0, seams=None, pulled=None, fade=1.0))
         return len(self.layers) - 1
 
     def dyed(self, color, low=0.0, gain=1.0):
@@ -380,7 +381,7 @@ class Fighter:
         base = np.array([*center, z]) + out * (radius[k] + thick)
         turn = np.linspace(0, 2 * np.pi, 8, endpoint=False)
         blob = [base + out * (0.004 + 0.022 * np.sin(v)) + (np.outer(np.cos(turn), side) * 0.034
-                + np.outer(np.sin(turn), [0, 0, 1]) * tall * 0.5) * np.cos(v) for v in np.linspace(0, 1.45, 4)]
+                + np.outer(np.sin(turn), [0, 0, 1]) * tall * 0.5) * np.cos(v) for v in np.linspace(0, np.pi / 2, 4)]
         p.add_strip(blob, self.bone_weights(Hips=1))
         self.tails(p, base, out, ((-0.018, 0.30, -0.10), (0.022, 0.24, 0.16)))
         return p
@@ -456,6 +457,15 @@ class Fighter:
         drops = smoothstep(0.62, 0.74, self.noise(p, 230)) * wet
         rough = 0.54 - 0.19 * wet + 0.05 * self.noise(p, 90, 2) - 0.12 * drops + 0.06 * pores
         height = height + 0.00012 * drops
+        if self.matte:
+            # Ter tek parça parlamaz: gözeneklerin arasında küçük benekler kalır.
+            patch = np.clip(0.5 + 1.1 * self.noise(p, 75, 3), 0, 1)
+            dull = 0.66 - 0.17 * wet * patch - 0.10 * drops + 0.05 * self.noise(p, 90, 2) + 0.05 * pores
+            rough = rough + (dull - rough) * self.matte
+            line = self.worried(p, ax, eye_z, eye_y)
+            height = height - self.matte * (0.00030 * line + 0.00007 * pores)
+            color = color * (1 - 0.16 * self.matte * line)[:, None]
+        color, rough, height = self.paint_arms(p, color, rough, height)
         if self.beard:
             lips = bump(ax, 0, 0.026) * bump(p[:, 2], eye_z - 0.0735, 0.0085) * (p[:, 1] < eye_y + 0.01)
             low = self.j.Neck[2] + 0.030 + 0.42 * (p[:, 1] - eye_y)  # Çene altı çizgisi arkaya yükselir.
@@ -470,6 +480,7 @@ class Fighter:
             color = lerp(color, shade, np.clip(amount * grain, 0, 1) * self.beard)
             height = height + 0.0007 * amount * strand
             rough = rough + 0.25 * amount
+        color, rough, height = self.paint_roots(p, color, rough, height, eye_z, eye_y)
         return self._paint_wraps(opened, color, rough, height)
 
     def flushed(self, p, ax, eye_z, eye_y):
@@ -530,12 +541,22 @@ class Fighter:
         rough = np.full(len(p), layer.rough) if np.isscalar(layer.rough) else layer.rough(photo)
         crease = self.noise(p * (0.4, 0.4, 2.2) + 0.03 * self.noise(p, 11)[:, None], 22, 3)
         fold = layer.folds * np.clip(1 - np.abs(crease) * 2.2, -0.6, 1)
+        if layer.pulled:
+            fold = fold + layer.pulled(p)
         depth = depth + fold
         thread, bumps = self.threads(layer.weave, flat)
+        if layer.seams:
+            # Dikiş: içe çökük çizgi, iki yanında ilmek, çevresinde büzülen kumaş.
+            far, along = layer.seams(p)
+            line = bump(far, 0, 0.0013)
+            stitch = bump(far, 0.0042, 0.0008) * (np.cos(along * 2 * np.pi / 0.0055) > -0.2)
+            pucker = self.noise(np.column_stack([along * 130, far * 25, np.full(len(p), 4.5)])) * smoothstep(0.016, 0.002, far)
+            bumps = bumps - 0.0008 * line + 0.0003 * stitch + 0.0005 * pucker
+            thread = thread - 0.35 * line + 0.30 * stitch + 0.10 * pucker
         # Kırışığın dibine ışık girmez; sürtünen tepesi solar.
         deep = np.clip(-depth / 0.007, 0, 1)
         worn = np.clip(depth / 0.007, 0, 1) if layer.weave else 0 * depth
-        light = (1 + 0.09 * self.noise(p, 6, 3) + thread) * (1 - 0.42 * deep + 0.14 * worn)
+        light = (1 + 0.09 * self.noise(p, 6, 3) + thread) * (1 - 0.42 * deep + 0.14 * layer.fade * worn)
         color = color * light[:, None]
         if layer.weave:
             grey = color.mean(1, keepdims=True)

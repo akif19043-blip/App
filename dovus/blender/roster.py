@@ -10,7 +10,7 @@ Ayaz   : buz. Soluk tenli, beyaz saçlı; buz rengi takım elbise.
 import numpy as np
 
 from fighters import SIDES, Fighter, lerp, rgb
-from geometry import smoothstep
+from geometry import bump, smoothstep
 from wardrobe import sample
 
 
@@ -33,10 +33,14 @@ class Person(Fighter):
     hair, hair_photo = "short01", "dye"
     hair_gain = 1.0
     hair_cards = False  # Saç üst üste binen ince şeritlerse True; hepsi dışa baktırılır.
-    strand_budget = (4200, 160, 220)
+    strand_budget = (4200, 160, 220, None)
 
     def dye_hair(self, photo):
-        return self.hair_color * np.clip(photo.mean(1) * self.hair_gain, 0, 2.2)[:, None]
+        light = photo.mean(1)
+        if self.hair_contrast != 1:
+            middle = light.mean()
+            light = middle * (light / middle) ** self.hair_contrast
+        return self.hair_color * np.clip(light * self.hair_gain, 0, 2.2)[:, None]
 
     def strand_pieces(self):
         out = []
@@ -47,8 +51,10 @@ class Person(Fighter):
                     piece.face_away([0, self.j.Head[1], self.eye["l"][2]])
                 self.swinging_hair(piece)
             photo = source.get(self.hair_photo if kind == "hair" else "diffuse") or source["diffuse"]
-            brow = self.beard_color * 0.75
+            brow = self.beard_color * (1.6 if self.rooted else 0.75)
             out.append((piece, photo, dye or (lambda texels, c=brow: np.tile(c, (len(texels), 1)))))
+        if self.locks:
+            out.append((self.lock_pieces(), self.lock_photo(), lambda photo: self.hair_color * photo.mean(1)[:, None] * self.hair_gain))
         return out
 
     def upper(self, name):
@@ -83,6 +89,9 @@ class Kor(Person):
     hair, hair_color, hair_gain, hair_cards = "short01", rgb("2A1D16"), 1.7, True
     beard, brows = 0.95, "eyebrow010"
     wrap_range, ankle_wraps = (0.35, 1.35), True
+    brawn, veins, matte = 1.3, 1.15, 1.0
+    rooted, locks, brow_gain = True, 70, 1.6
+    hair_rough, hair_relief, hair_contrast = 0.78, 1.2, 1.5
     orange, gold, dark = rgb("C04A1A"), rgb("CF963A"), rgb("2C2728")
     dyes = ("orange", "gold")
 
@@ -90,7 +99,10 @@ class Kor(Person):
         waist = self.waist
 
         def trousers(photo, p, uv):
-            color = self.orange * np.clip(0.25 + photo.mean(1) * 0.95, 0, 1.3)[:, None]
+            light = photo.mean(1)
+            # Hazır kumaşın bel altındaki siyah etiketi görünmesin.
+            light = np.where((np.abs(uv[:, 0] - 0.098) < 0.02) & (np.abs(uv[:, 1] - 0.542) < 0.013), 0.85, light)
+            color = self.orange * np.clip(0.25 + light * 0.95, 0, 1.3)[:, None]
             hip, knee, foot = self.j.LeftUpLeg, self.j.LeftLeg, self.j.LeftFoot
             line = lambda k: np.interp(p[:, 2], [foot[2], knee[2], hip[2]], [foot[k], knee[k], hip[k]])
             outside, off = np.abs(p[:, 0]) > line(0), np.abs(p[:, 1] - line(1))
@@ -102,22 +114,49 @@ class Kor(Person):
         self.ankle_cut(pants.cut((0, 0, waist), (0, 0, 1)), 0.80)
         self.drape_trousers(self.billow(pants, waist, 0.80, 0.045)).rim(0.010)
 
-        def shirt(photo, p, uv):
-            color = self.dark * np.clip(0.2 + photo.mean(1) * 0.9, 0, 1.2)[:, None]
-            arm, elbow = self.j.LeftArm, self.j.LeftForeArm
-            q = np.column_stack([np.abs(p[:, 0]), p[:, 1:]]) - arm
-            along = q @ (elbow - arm) / np.dot(elbow - arm, elbow - arm)
-            on_arm = np.linalg.norm(q - along[:, None] * (elbow - arm), axis=1) < 0.085  # Gövdenin yanı boyanmasın.
-            neck = np.linalg.norm((p - self.j.Neck - [0, -0.035, -0.02]) * [1, 1, 1.4], axis=1)
-            trim = smoothstep(0.335, 0.345, along) * on_arm + smoothstep(0.105, 0.102, neck)
-            return lerp(color, self.orange, np.clip(trim, 0, 1))
+        arm, elbow = self.j.LeftArm, self.j.LeftForeArm
 
-        top = self.cut_sleeves(self.wear("outfits", "male_casualsuit06", shirt, keep=self.upper("male_casualsuit06"), photo="flat", loose=0.006, weave="jersey"), 0.44, fitted=True)
-        self.drape(top.cut((0, 0, waist + 0.01), (0, 0, -1)), wide=1.05, bend=0.12).rim(0.008)
-        top.tuck(pants)
+        def seams(p):
+            """Kol evi, omuz ve yan dikişlerine uzaklık ile dikiş boyunca yer (metre)."""
+            side = np.abs(p[:, 0])
+            q = np.column_stack([side, p[:, 1:]]) - arm
+            sleeve = np.abs(q @ (elbow - arm) / np.linalg.norm(elbow - arm) - 0.012 - 0.10 * q[:, 1] ** 2)
+            sleeve = np.where((side > 0.13) & (p[:, 2] > arm[2] - 0.13), sleeve, 9)
+            top = np.where((side < arm[0]) & (p[:, 2] > arm[2]), np.abs(p[:, 1] - arm[1] - 0.012), 9)
+            flank = np.where((side > 0.10) & (p[:, 2] < arm[2] - 0.13), np.abs(p[:, 1] - arm[1] + 0.004), 9)
+            along = np.where(top < np.minimum(sleeve, flank), side, p[:, 2] + 0.6 * p[:, 1])
+            return np.minimum(np.minimum(sleeve, top), flank), along
+
+        top = self.cut_sleeves(self.wear("outfits", "male_casualsuit06", self.dyed("dark", 0.2, 0.9), keep=self.upper("male_casualsuit06"), photo="flat", loose=0.006, weave="jersey"), 0.44, fitted=True)
+        def pulled(p):
+            """Kumaşın çekildiği yerler: koltuk altından yayılan ve kuşağın üstünde toplanan kıvrımlar (metre)."""
+            side = np.abs(p[:, 0])
+            pit = np.array([arm[0] - 0.035, arm[1], arm[2] - 0.085])
+            off = np.column_stack([side, p[:, 1:]]) - pit
+            far = np.linalg.norm(off, axis=1)
+            sign = np.where(p[:, 0] > 0, 3.0, 17.0) + (p[:, 1] > arm[1]) * 6
+            fan = np.arctan2(off[:, 2], -off[:, 0])
+            crest = lambda n: 1 - 2.4 * np.abs(n)
+            out = 0.0058 * bump(far, 0.080, 0.055) * smoothstep(0.02, 0.05, far) * crest(self.noise(np.column_stack([fan * 3.4, far * 5, sign])))
+            around = np.arctan2(p[:, 0], -p[:, 1])
+            low = p[:, 2] - waist
+            wave = around * 5.2 + 0.8 * self.noise(p, 9)
+            out = out + 0.0055 * np.exp(-((low - 0.075) / 0.075) ** 2) * crest(self.noise(np.column_stack([wave, low * 6, sign * 0 + 8])))
+            slant = p[:, 2] * 26 + side * 22 + 1.2 * self.noise(p, 7)
+            return out + 0.0036 * bump(low, 0.17, 0.09) * crest(self.noise(np.column_stack([slant, side * 6, sign])))
+
+        cloth = self.layers[top.region]
+        cloth.seams, cloth.pulled, cloth.fade = seams, pulled, 2.6
+        self.drape(top.cut((0, 0, waist + 0.01), (0, 0, -1)), crease=1.8, wide=1.13, long=1.14, bend=0.06)
+        trim = self.dyed("orange", gain=1.05)
+        cuffs = [self.ribbing(top, arm * [s, 1, 1] + (elbow - arm) * [0.44 * s, 0.44, 0.44], 0.020, trim, 22) for s in (1, -1)]
+        collar = self.ribbing(top, self.j.Neck, 0.024, trim, 34)
+        top.rim(0.008).tuck(pants)
+        for band in (collar, *cuffs):
+            top.tuck(band, reach=0.02, gap=0.004)
         sash = self.sash(waist + 0.02, 0.125, 0.012, np.vstack([top.points, pants.points]), self.dyed("gold", gain=1.05))
         clothes = [pants, top]
-        return [(self.skin(clothes), 6000), (self.eyes(), 700), (self.teeth(), 420), (pants, 3000), (top, 1500), (sash, None)]
+        return [(self.skin(clothes), 6000), (self.eyes(), 700), (self.teeth(), 420), (pants, 3000), (top, 2100), (collar, None), *((cuff, None) for cuff in cuffs), (sash, None)]
 
 
 class Poyraz(Person):

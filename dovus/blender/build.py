@@ -148,10 +148,10 @@ def curvature(points, normals, triangles):
 
 
 def save_image(name, pixels, path, color):
-    size = pixels.shape[0]
-    image = bpy.data.images.new(name, size, size)
+    tall, wide = pixels.shape[:2]
+    image = bpy.data.images.new(name, wide, tall)
     image.colorspace_settings.name = "sRGB" if color else "Non-Color"
-    rgba = np.ones((size, size, 4), dtype=np.float32)
+    rgba = np.ones((tall, wide, 4), dtype=np.float32)
     rgba[..., :3] = np.clip(pixels, 0, 1)
     image.pixels.foreach_set(rgba.ravel())
     image.filepath_raw = path
@@ -250,16 +250,22 @@ def strand_atlas(fighter, pieces, folder):
     """Saç, kaş ve kirpik fotoğraflarını saydamlığıyla tek görüntüde toplar."""
     size = HAIR_SIZE
     atlas = np.zeros((size, size * 3 // 2, 4), dtype=np.float32)
-    slots = [(0, 0, size, size), (size, 0, size // 2, size // 2), (size, size // 2, size // 2, size // 2)]
-    for (piece, photo, dye), (x0, y0, w, h) in zip(pieces, slots):
+    half = size // 2
+    slots = [(0, 0, size, size), (size, 0, half, half), (size, half, half, half)]
+    if len(pieces) > 3:  # Tutamlar kirpiklerin yerini paylaşır.
+        slots[2:] = [(size, half, half, half // 2), (size, half + half // 2, half, half // 2)]
+    for number, ((piece, photo, dye), (x0, y0, w, h)) in enumerate(zip(pieces, slots)):
         loops = [loop[piece.uv] for f in piece.bm.faces for loop in f.loops]
         uv = np.array([l.uv for l in loops])
         low, high = np.maximum(uv.min(0) - 0.004, 0), np.minimum(uv.max(0) + 0.004, 1)
         y, x = np.mgrid[0:h, 0:w]
         st = low + (np.stack([x, y], axis=-1).reshape(-1, 2) + 0.5) / [w, h] * (high - low)
-        texels = sample(fighter.wardrobe.image(photo), st, smooth=2 * max((high - low) * 1024 / [w, h]))
+        image = fighter.wardrobe.image(photo) if isinstance(photo, str) else photo
+        texels = sample(image, st, smooth=2 * max((high - low) * 1024 / [w, h]) if isinstance(photo, str) else 1)
         texels[:, :3] = dye(texels[:, :3])
         texels = texels.reshape(h, w, 4)
+        if number == 1:
+            texels[..., 3] = np.clip(texels[..., 3] * fighter.brow_gain, 0, 1)
         # Saydam yerler saç rengini alsın; kenarda açık çizgi kalmasın.
         solid = texels[..., 3] > 0.35
         texels[..., :3] = fill_gaps(texels[..., :3] * solid[..., None], solid, 24)
@@ -275,10 +281,23 @@ def strand_atlas(fighter, pieces, folder):
     image.filepath_raw = os.path.join(folder, f"{fighter.name}_hair.png")
     image.file_format = "PNG"
     image.save()
-    return image
+    return image, strand_relief(fighter, atlas, folder)
 
 
-def material(name, images=None, hair=None):
+def strand_relief(fighter, atlas, folder):
+    """Saç tellerinin kabartısı: açık tel yüksekte, koyu ara çukurda."""
+    if not fighter.hair_relief:
+        return None
+    half = atlas.reshape(atlas.shape[0] // 2, 2, atlas.shape[1] // 2, 2, 4).mean(axis=(1, 3))
+    light = half[..., :3].mean(2) / max(float(half[..., :3][half[..., 3] > 0.5].mean()), 1e-3)
+    light = np.clip(light, 0, 2) * fighter.hair_relief
+    slope = [(np.roll(light, 1, axis) - np.roll(light, -1, axis)) / 2 for axis in (1, 0)]
+    normal = np.stack([*slope, np.ones_like(light)], axis=2)
+    normal /= np.linalg.norm(normal, axis=2, keepdims=True)
+    return save_image(f"{fighter.name}_hair_normal", normal * 0.5 + 0.5, os.path.join(folder, f"{fighter.name}_hair_normal.png"), False)
+
+
+def material(name, images=None, hair=None, relief=None, rough=0.5):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nodes, links = m.node_tree.nodes, m.node_tree.links
@@ -294,7 +313,11 @@ def material(name, images=None, hair=None):
         photo = texture(hair)
         links.new(photo.outputs["Color"], shader.inputs["Base Color"])
         links.new(photo.outputs["Alpha"], shader.inputs["Alpha"])
-        shader.inputs["Roughness"].default_value = 0.5
+        shader.inputs["Roughness"].default_value = rough
+        if relief:
+            bend = nodes.new("ShaderNodeNormalMap")
+            links.new(texture(relief).outputs["Color"], bend.inputs["Color"])
+            links.new(bend.outputs["Normal"], shader.inputs["Normal"])
         return m
     links.new(texture(images["color"]).outputs["Color"], shader.inputs["Base Color"])
     split = nodes.new("ShaderNodeSeparateColor")
@@ -325,9 +348,9 @@ def build_model(fighter, folder):
     unwrap(body, fighter)
     images = paint(body, fighter, folder)
     strands = fighter.strand_pieces()
-    atlas = strand_atlas(fighter, strands, folder)
+    atlas, relief = strand_atlas(fighter, strands, folder)
     hair = join([p.to_object(f"{fighter.name}_hair{i}", budget) for i, ((p, _, _), budget) in enumerate(zip(strands, fighter.strand_budget))])
-    for obj, mat in ((body, material(f"{fighter.name}_body", images)), (hair, material(f"{fighter.name}_hair", hair=atlas))):
+    for obj, mat in ((body, material(f"{fighter.name}_body", images)), (hair, material(f"{fighter.name}_hair", hair=atlas, relief=relief, rough=fighter.hair_rough))):
         obj.data.materials.clear()
         obj.data.polygons.foreach_set("material_index", np.zeros(len(obj.data.polygons), int))
         obj.data.materials.append(mat)

@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 yapılıyor: arkadaşınla internetten maç.
+**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 15 yapılıyor: ayrıntılı dövüşçüler, önce Kor.
 
 ## Oyun
 
@@ -28,6 +28,7 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 12 | Tutma, fırlatma ve atılma | Blokta bekleyen rakip fırlatılabiliyor; kombo tuşlarına ezbere basmak ortada yetmiyor | Yapıldı |
 | 13 | Denge, öğretici, turnuva | Yeni oynayan da öğreniyor; 5 rakibi yenen kupa alıyor | Bitti |
 | 14 | Arkadaşınla internetten maç | İki telefon oda koduyla aynı maçı oynuyor | Yapılıyor |
+| 15 | Ayrıntılı dövüşçüler: saç, kas, deri, kıyafet | Dövüşçüler yakından da gerçek duruyor, telefonda yine 60 FPS | Yapılıyor (Kor) |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -423,5 +424,29 @@ Denge: bilgisayar kendisiyle oynatıldı; her dövüşçü dört zorlukta da ma�
 - [ ] Oda sunucusu kullanıcının ücretsiz Cloudflare hesabında çalışıyor
 - [ ] Yeni APK
 - [ ] Kullanıcı iki telefonda denedi ve beğendi
+
+## Aşama 15: Ayrıntılı dövüşçüler
+
+Ücretli araç kullanılmadı. Dövüşçüler yine Blender ile, serbest (CC0) insan verisinin üstüne bizim eklediğimiz ayrıntılarla yapılıyor.
+
+- [x] Kor'un saçı ve kaşı: seyrelen saç çizgisi, dolgun kaş, az parlama
+- [x] Kor'un vücudu: kollarda kas, damar ve dirsek ayrıntısı
+- [x] Kor'un derisi: plastik parlaklık gitti, ter yer yer kaldı; alında ince çizgiler
+- [x] Kor'un kıyafeti: tişörtte kırışık ve dikiş, kalın yaka ve kol ağzı
+- [x] Eski ve yeni Kor yan yana karşılaştırıldı
+- [ ] Kullanıcı Kor'a telefonda baktı ve beğendi; FPS 60'ın altına düşmüyor
+- [ ] Öbür 5 dövüşçü (kullanıcı Kor'u beğenirse; beğenmezse eski Kor geri gelir)
+
+Vuruşlar, denge, hareketler, isimler ve kıyafet renkleri değişmedi.
+
+| Kor | Eski | Yeni |
+|---|---|---|
+| Üçgen | 15.477 | 17.051 (öbür dövüşçüler 14.300 - 17.600) |
+| Dosya | 2,24 MB | 2,40 MB |
+| Bir karedeki çizim sayısı | 15 | 15 |
+
+Bilgisayarda bir karenin süresi ölçülebilir biçimde uzamadı. Telefondaki FPS'e kullanıcı bakacak.
+
+Bu arada düzelen eski kusurlar: yumrukta elin sırtından çıkan parmak ucu, pantolondaki siyah leke, kuşak düğümündeki delik.
 
 **Sonraya kalanlar:** dövüştükçe toz ve ter izi; uzakta kuşlar, sis ve bulut; Google Play için imzalı sürüm.

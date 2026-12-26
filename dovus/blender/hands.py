@@ -5,6 +5,8 @@ FINGERS = ("Index", "Middle", "Ring", "Pinky")
 
 # Her parmağın üç boğumunun büküldüğü açı (derece); işaret parmağından serçeye.
 CURL = dict.fromkeys(FINGERS, (78, 100, 62))
+# İşaret parmağı daha uzun: o kadar bükülürse ucu elin sırtından dışarı çıkar.
+CURL["Index"] = (82, 92, 40)
 # Bitirişte sayarken yumruktan sırayla kalkan parmaklar.
 COUNT = ("Index", "Middle", "Ring")
 STRAIGHT = (2, 6, 4)

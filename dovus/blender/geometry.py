@@ -138,8 +138,9 @@ class Piece:
     def cut(self, origin, normal, where=lambda p: True):
         """Düzlemin `normal` tarafında kalanı temiz bir kenarla keser."""
         faces = [f for f in self.bm.faces if where(f.calc_center_median())]
-        verts = {v for f in faces for v in f.verts}
-        edges = {e for f in faces for e in f.edges}
+        # Sıra her üretimde aynı kalsın diye küme değil, sözlük.
+        verts = dict.fromkeys(v for f in faces for v in f.verts)
+        edges = dict.fromkeys(e for f in faces for e in f.edges)
         bmesh.ops.bisect_plane(
             self.bm, geom=[*verts, *edges, *faces], plane_co=Vector(origin),
             plane_no=Vector(normal), clear_outer=True, dist=1e-5)
