@@ -49,6 +49,7 @@ class Fighter(Detail, Armor):
     people = "caucasian"  # Yüz ifadelerinin hangi yüz tipine göre okunacağı.
     fingers = 0  # Bitirişinde sağ elinin kaç parmağını tek tek kaldırdığı.
     embers = False  # Üstünde kendi ışığıyla parlayan yer var mı (kor çatlağı, buz)?
+    dust = rgb("6E5C48")  # Dizden aşağıya bulaşan toz.
     dyes = ()  # Kıyafetin oyunda değişebilen iki rengi: ana renk ve ikinci renk (sınıftaki adları).
 
     def __init__(self, human, wardrobe):
@@ -147,14 +148,24 @@ class Fighter(Detail, Armor):
         weave: kumaşın dokuması (`WEAVES`); yoksa kumaş değildir.
         """
         self.layers.append(SimpleNamespace(photo=photo, dye=dye, normal=normal, folds=folds, rough=rough, crush=crush,
-                                           shaded=shaded, weave=weave, draped=None, crease=1.0, seams=None, pulled=None, fade=1.0, finish=None, patches=None, size=1.0))
+                                           shaded=shaded, weave=weave, draped=None, crease=1.0, seams=None, pulled=None, fade=1.0, finish=None, glows=True, patches=None, size=1.0))
         return len(self.layers) - 1
 
-    def hard(self, finish, shaded=1.0):
-        """Deri ya da demir katmanı. finish: (konum, kendi dokusundaki yeri; metre) -> renk, pürüz, yükseklik, metal payı."""
-        region = self.layer(photo="flat", shaded=shaded)
-        self.layers[region].finish = finish
+    def hard(self, finish, shaded=1.0, glows=True, weave=None, size=1.0):
+        """Deri ya da demir katmanı. finish: (konum, kendi dokusundaki yeri; metre) -> renk, pürüz, yükseklik, metal payı.
+
+        glows: çok doygun rengi kendi ışığıyla parlayabilir. weave: formülle boyanan kumaşsa dokuması. size: dokuda kapladığı yer.
+        """
+        region = self.layer(photo="flat", shaded=shaded, weave=weave)
+        layer = self.layers[region]
+        layer.finish, layer.glows, layer.size = finish, glows, size
         return region
+
+    def finished(self, piece, finish, glows=False, weave=None, size=1.0):
+        """Hazır giysinin fotoğrafı yerine formülle boyanması."""
+        layer = self.layers[piece.region]
+        layer.photo, layer.normal, layer.finish, layer.glows, layer.weave, layer.size = "flat", None, finish, glows, weave, size
+        return piece
 
     def dyed(self, color, low=0.0, gain=1.0):
         """Gri fotoğrafı, adı verilen renge boyar; dikiş ve kırışık izleri kalır."""
@@ -256,8 +267,12 @@ class Fighter(Detail, Armor):
         dye = lambda photo, p, uv: lerp(gum, photo * [0.86, 0.82, 0.76], smoothstep(0.25, 0.5, photo.mean(1)))
         return self.on_head(garment, self.layer(garment.material["diffuse"], dye, rough=0.85, shaded=0))
 
+    ponytail = False  # Saçı enseden aşağı sarkan at kuyruğuysa True.
+
     def swinging_hair(self, piece):
-        """Saçın kafadan uzak kısmı sallanır: kısa saçın tepesi, topuzun tamamı."""
+        """Saçın kafadan uzak kısmı sallanır: kısa saçın tepesi, topuzun tamamı, at kuyruğu."""
+        if self.ponytail:
+            return self.swinging_tail(piece)
         middle = np.array([0, self.j.Head[1], self.eye["l"][2]])
         far = piece.points[np.argmax(np.linalg.norm(piece.points - middle, axis=1) * (piece.points[:, 2] > middle[2]))]
         sway = self.sway_bone("Hair", middle, far, "Head")
@@ -266,6 +281,24 @@ class Fighter(Detail, Armor):
         for v in piece.bm.verts:
             w = float(smoothstep(0.012, 0.055, scalp.find_nearest(v.co)[3])) * 0.9
             v[piece.deform][head], v[piece.deform][sway] = 1 - w, w
+        return piece
+
+    def swinging_tail(self, piece):
+        """At kuyruğu iki kemikle sallanır: bağlandığı yer başla, ucu geriden gelir."""
+        q = piece.points
+        back = q[:, 1] > self.j.Neck[1] + 0.05
+        root = np.array([0, q[back & (np.abs(q[:, 2] - self.eye["l"][2]) < 0.02), 1].max() - 0.015, self.eye["l"][2] + 0.01])
+        tip = np.array([0, q[np.argmin(q[:, 2]), 1], q[:, 2].min()])
+        middle = (root + tip) / 2
+        upper = self.sway_bone("PonyUp", root, middle, "Head")
+        lower = self.sway_bone("PonyLow", middle, tip, "SwayPonyUp")
+        head = self.bones.index("mixamorig:Head")
+        for v in piece.bm.verts:
+            t = (root[2] - v.co.z) / (root[2] - tip[2])
+            loose = float(smoothstep(0.02, 0.30, t)) * float(smoothstep(root[1] - 0.05, root[1] - 0.02, v.co.y))
+            late = float(smoothstep(0.35, 0.65, t))
+            v[piece.deform].clear()
+            v[piece.deform][head], v[piece.deform][upper], v[piece.deform][lower] = 1 - loose, loose * (1 - late), loose * late
         return piece
 
     def swinging_hem(self, piece, waist, drop):
@@ -353,28 +386,37 @@ class Fighter(Detail, Armor):
             piece.cut(a + (b - a) * amount, b - a, lambda c, s=sign, z=a[2]: c.x * s > (0.17 if c.z > z - 0.08 else low))
         return piece
 
-    def sash(self, z, tall, thick, garment, dye, knot_side=0.35, weave="linen", knot=True, ends=True):
-        """Belden dolanan kuşak: çevreyi giysiden ölçer, önde düğüm ve iki uç bırakır. knot: False ise uçlar alttan sarkar, ends: False ise hiç sarkmaz."""
+    def sash(self, z, tall, thick, garment, dye, knot_side=0.35, weave="linen", knot=True, ends=True, fitted=False):
+        """Belden dolanan kuşak: çevreyi giysiden ölçer, önde düğüm ve iki uç bırakır.
+
+        knot: False ise uçlar alttan sarkar, ends: False ise hiç sarkmaz. fitted: belin girintisine uyar, düz silindir olmaz.
+        """
         p = Piece(self.bones, self.layer(photo="flat", dye=dye, folds=0.002, weave=weave))
         around = 40
         angles = np.linspace(0, 2 * np.pi, around, endpoint=False)
-        ring_points = garment[(np.abs(garment[:, 2] - z) < tall * 0.35) & (np.abs(garment[:, 0]) < 0.3)]
-        center = np.array([0, ring_points[:, 1].mean()])
-        radius = np.zeros(around)
-        for i, a in enumerate(angles):
-            d = np.array([np.cos(a), np.sin(a)])
-            local = ring_points[:, :2] - center
-            facing = (local @ d) / np.maximum(np.linalg.norm(local, axis=1), 1e-9)
-            near = facing > 0.985
-            radius[i] = (local[near] @ d).max() if near.any() else np.nan
-        bad = np.isnan(radius)
-        radius[bad] = np.interp(np.flatnonzero(bad), np.flatnonzero(~bad), radius[~bad])
-        radius = (np.roll(radius, 1) + radius * 2 + np.roll(radius, -1)) / 4
+        slab = lambda middle, half: garment[(np.abs(garment[:, 2] - middle) < half) & (np.abs(garment[:, 0]) < 0.3)]
+        center = np.array([0, slab(z, tall * 0.35)[:, 1].mean()])
+
+        def reach(ring_points):
+            radius = np.zeros(around)
+            for i, a in enumerate(angles):
+                d = np.array([np.cos(a), np.sin(a)])
+                local = ring_points[:, :2] - center
+                facing = (local @ d) / np.maximum(np.linalg.norm(local, axis=1), 1e-9)
+                near = facing > 0.985
+                radius[i] = (local[near] @ d).max() if near.any() else np.nan
+            bad = np.isnan(radius)
+            radius[bad] = np.interp(np.flatnonzero(bad), np.flatnonzero(~bad), radius[~bad])
+            return (np.roll(radius, 1) + radius * 2 + np.roll(radius, -1)) / 4
+
+        radius = reach(slab(z, tall * 0.35))
+        levels = np.array([-0.5, -0.17, 0.17, 0.5])
+        fits = np.array([reach(slab(z + h * tall, max(tall * 0.2, 0.014))) for h in levels]) if fitted else None
 
         profile = [(-0.5, 0.2), (-0.46, 0.85), (-0.15, 1.05), (0.15, 0.95), (0.46, 0.8), (0.5, 0.2)]
         rings = []
         for h, out in profile:
-            r = radius + thick * out
+            r = (radius if fits is None else np.array([np.interp(h, levels, row) for row in fits.T])) + thick * out
             tilt = 0.012 * np.sin(angles)
             rings.append(np.stack([center[0] + np.cos(angles) * r, center[1] + np.sin(angles) * r,
                                    z + h * tall + tilt], axis=1))
@@ -481,13 +523,7 @@ class Fighter(Detail, Armor):
             color = color * (1 - 0.16 * self.matte * line)[:, None]
         color, rough, height = self.paint_arms(p, color, rough, height)
         if self.beard:
-            lips = bump(ax, 0, 0.026) * bump(p[:, 2], eye_z - 0.0735, 0.0085) * (p[:, 1] < eye_y + 0.01)
-            low = self.j.Neck[2] + 0.030 + 0.42 * (p[:, 1] - eye_y)  # Çene altı çizgisi arkaya yükselir.
-            jaw = smoothstep(eye_z - 0.050, eye_z - 0.066, p[:, 2]) * smoothstep(low - 0.010, low + 0.014, p[:, 2])
-            side = bump(p[:, 1], eye_y + 0.062, 0.017) * smoothstep(eye_z + 0.02, eye_z, p[:, 2]) * (p[:, 2] > eye_z - 0.065) * (ax > 0.05)
-            front = smoothstep(eye_y + 0.080, eye_y + 0.055, p[:, 1])
-            cheek = 1 - bump(ax, 0.034, 0.013) * bump(p[:, 2], eye_z - 0.056, 0.012) * 0.85
-            amount = np.clip(jaw * front * cheek + side, 0, 1) * (1 - np.clip(lips * 1.5, 0, 1)) * head
+            amount = self.bearded(p) * head
             strand = self.noise(p * [1, 1, 0.22] + 0.004 * self.noise(p, 90)[:, None], 900, 2)
             grain = np.clip(0.86 + 0.55 * strand, 0, 1)
             shade = self.beard_color * (1 + 0.55 * strand)[:, None]
@@ -525,6 +561,17 @@ class Fighter(Detail, Armor):
         cloth = self.wrap_color * (0.50 + 0.44 * seam + 0.08 * weave + 0.10 * self.noise(p, 30, 3) - dirt)[:, None]
         return (lerp(color, cloth, amount), rough * (1 - amount) + 0.92 * amount,
                 height * (1 - amount) + amount * (0.0018 * turns * seam + 0.00012 * weave))
+
+    def bearded(self, p):
+        """Yüzün neresinde sakal çıkar? 0-1."""
+        eye_y, eye_z, ax = self.eye["l"][1], self.eye["l"][2], np.abs(p[:, 0])
+        lips = bump(ax, 0, 0.026) * bump(p[:, 2], eye_z - 0.0735, 0.0085) * (p[:, 1] < eye_y + 0.01)
+        low = self.j.Neck[2] + 0.030 + 0.42 * (p[:, 1] - eye_y)  # Çene altı çizgisi arkaya yükselir.
+        jaw = smoothstep(eye_z - 0.050, eye_z - 0.066, p[:, 2]) * smoothstep(low - 0.010, low + 0.014, p[:, 2])
+        side = bump(p[:, 1], eye_y + 0.062, 0.017) * smoothstep(eye_z + 0.02, eye_z, p[:, 2]) * (p[:, 2] > eye_z - 0.065) * (ax > 0.05)
+        front = smoothstep(eye_y + 0.080, eye_y + 0.055, p[:, 1])
+        cheek = 1 - bump(ax, 0.034, 0.013) * bump(p[:, 2], eye_z - 0.056, 0.012) * 0.85
+        return np.clip(jaw * front * cheek + side, 0, 1) * (1 - np.clip(lips * 1.5, 0, 1))
 
     def _paint_wraps(self, p, color, rough, height):
         """Ön kola, ele ve bileğe sarılı bez bandaj."""
@@ -574,7 +621,7 @@ class Fighter(Detail, Armor):
             grey = color.mean(1, keepdims=True)
             color = color + (grey - color) * (0.10 + 0.14 * worn)[:, None]
             dirt = smoothstep(0.50, 0.03, p[:, 2]) * np.clip(0.50 + 0.75 * self.noise(p, 13, 3), 0, 1) * 0.32
-            color = lerp(color, DIRT, dirt)
+            color = lerp(color, self.dust, dirt)
             shares = shares * (1 - dirt)[:, None]
             rough = rough + 0.05 * self.noise(p, 40, 2)
         height = fold + bumps
@@ -600,7 +647,7 @@ class Fighter(Detail, Armor):
         shares = self.shares(lambda: layer.finish(p, flat)[0], color)
         deep = np.clip(-depth / 0.007, 0, 1)
         dirt = (1 - metal) * smoothstep(0.40, 0.02, p[:, 2]) * np.clip(0.45 + 0.75 * self.noise(p, 13, 3), 0, 1) * 0.30
-        color = lerp(color * (1 - 0.35 * deep)[:, None], DIRT, dirt)
+        color = lerp(color * (1 - 0.35 * deep)[:, None], self.dust, dirt)
         shares = np.clip(shares * (1 - dirt - metal)[:, None], 0, 1) + metal[:, None]
         return color, rough + 0.12 * dirt, height, np.clip(shares, 0, 1)
 
@@ -614,7 +661,6 @@ class Fighter(Detail, Armor):
         return amount * (warp + weft), rise * (warp + weft)
 
 
-DIRT = rgb("6E5C48")
 # Dokuma: metredeki ilmek sayısı (iplik boyunca, ipliğe dik), renk oynaması, kabarıklık (metre).
 WEAVES = {
     "linen": (14, 260, 0.055, 0.00014),  # Kalınlığı değişen, seçilen iplikler.

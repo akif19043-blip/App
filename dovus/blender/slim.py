@@ -118,7 +118,7 @@ def squeeze(doc, blob):
 
 
 def tighten(doc, blob):
-    """Doku yerini ve kemik paylarını 16 bite, köşenin türünü 8 bite indirir: dosya küçülür, telefon da daha az veri okur."""
+    """Doku yerini 16 bite, kemik paylarını ve köşenin türünü 8 bite indirir: dosya küçülür, telefon da daha az veri okur."""
     done = {}
     for mesh in doc["meshes"]:
         for primitive in mesh["primitives"]:
@@ -143,8 +143,11 @@ def tighten(doc, blob):
                     values = values / values.sum(1, keepdims=True)
                 if values.min() < 0 or values.max() > 1:
                     continue
-                small = name == "_KIND"
+                small = name != "TEXCOORD_0"
                 packed = np.round(values * (255 if small else 65535)).astype("<u1" if small else "<u2")
+                if name == "WEIGHTS_0":
+                    # Payların toplamı tam 1 kalsın: yuvarlama farkını en büyük pay alır.
+                    packed[np.arange(len(packed)), values.argmax(1)] += (255 - packed.astype(int).sum(1)).astype("<u1")
                 blob += b"\0" * (-len(blob) % 4)
                 doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": packed.nbytes, "target": 34962})
                 accessor.update(bufferView=len(doc["bufferViews"]) - 1, componentType=BYTE if small else WHOLE, normalized=True)

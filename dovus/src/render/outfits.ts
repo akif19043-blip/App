@@ -9,7 +9,7 @@ export interface Outfit {
   accent: string;
 }
 
-/** Her dövüşçünün renkleri. İlki modelin kendi rengidir; `blender/roster.py` ile aynı olmalı (test denetler). */
+/** Her dövüşçünün renkleri. İlki modelin kendi rengidir; `blender/<dövüşçü>.py` ile aynı olmalı (test denetler). */
 export const OUTFITS: Record<CharacterId, readonly Outfit[]> = {
   kor: [
     { name: 'Turuncu', main: '#c04a1a', accent: '#cf963a' },
@@ -103,8 +103,10 @@ export class Dye {
             return mix(mix(speck(cell), speck(cell + vec2(1, 0)), at.x), mix(speck(cell + vec2(0, 1)), speck(cell + vec2(1, 1)), at.x), at.y);
           }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          float metal = smoothstep(0.15, 0.85, texelRoughness.r + texelRoughness.b - 1.0);
-          vec2 share = texelRoughness.rb * (1.0 - metal) * dyeOn;
+          float both = texelRoughness.r + texelRoughness.b - 1.0;
+          float metal = smoothstep(0.15, 0.85, both);
+          // Az metalli yer de boya almaz; yoksa çelik zırh kıyafetin rengine kayar.
+          vec2 share = texelRoughness.rb * (1.0 - smoothstep(0.10, 0.45, both)) * dyeOn;
           float cloth = dot(diffuseColor.rgb, vec3(${LUMINANCE.toArray().join(', ')}));
           diffuseColor.rgb = diffuseColor.rgb * max(0.0, 1.0 - share.x - share.y) + cloth * (dyeMain * share.x + dyeAccent * share.y);
           if (soot > 0.0) {

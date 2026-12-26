@@ -4,12 +4,10 @@ import { CHARACTER_IDS } from '../src/game/config';
 import * as THREE from 'three';
 import { Dye, OUTFITS } from '../src/render/outfits';
 
-const roster = readFileSync(new URL('../blender/roster.py', import.meta.url), 'utf8');
-
-/** `blender/roster.py` içinde dövüşçünün boyanabilen iki rengi. */
+/** `blender/<dövüşçü>.py` içinde dövüşçünün boyanabilen iki rengi. */
 function modelColors(id: string): string[] {
-  const start = roster.indexOf(`"${id}", 1.`);
-  const text = roster.slice(start, roster.indexOf('def pieces', start));
+  const file = readFileSync(new URL(`../blender/${id}.py`, import.meta.url), 'utf8');
+  const text = file.slice(0, file.indexOf('def pieces'));
   const names = text.match(/dyes = \("(\w+)", "(\w+)"\)/)!.slice(1);
   return names.map((name) => {
     const line = text.split('\n').find((l) => l.includes('rgb(') && l.split('=')[0].split(',').some((word) => word.trim() === name))!;

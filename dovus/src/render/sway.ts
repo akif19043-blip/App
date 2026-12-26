@@ -14,6 +14,8 @@ interface Cloth {
   hitsLegs?: boolean;
   /** Geniş kumaş hep bacağın kendi yanında (önünde ya da arkasında) kalır: uyluğa uzaklığı ve yarı genişliği (metre). */
   apron?: { room: number; half: number };
+  /** Rüzgârın dışarı doğru ittiği güç (m/s²); kumaş dalgalanır. */
+  wind?: number;
 }
 
 /** `blender/fighters.py` içindeki sallanan kemikler; adları `Sway` ile başlar. */
@@ -22,7 +24,12 @@ const CLOTHS: Record<string, Cloth> = {
   /** Dize inen önlük ve arkadaki etek: kuşaktan uzun ve ağır. */
   Panel: { length: 0.22, spring: 24, drag: 4.2, gravity: 9.8, limit: 1.3, apron: { room: 0.14, half: 0.09 } },
   Train: { length: 0.18, spring: 24, drag: 4.2, gravity: 9.8, limit: 0.5, apron: { room: 0.098, half: 0.03 } },
+  /** Poyraz'ın atkısı ve ceketinin kuyrukları: rüzgâr hiç dinmez. */
+  Scarf: { length: 0.2, spring: 26, drag: 4.4, gravity: 7, limit: 1.1, wind: 5 },
+  Gale: { length: 0.2, spring: 26, drag: 4.2, gravity: 9.8, limit: 0.7, apron: { room: 0.098, half: 0.03 }, wind: 6 },
   Hair: { length: 0.16, spring: 520, drag: 15, gravity: 0, limit: 0.2 },
+  /** At kuyruğu: enseden sarkar, boyna dolanmaz. */
+  Pony: { length: 0.15, spring: 34, drag: 4.6, gravity: 9.8, limit: 0.6 },
   Sleeve: { length: 0.2, spring: 70, drag: 7, gravity: 9.8, limit: 1.1 },
   Hem: { length: 0.3, spring: 300, drag: 13, gravity: 0, limit: 0.13 },
 };
@@ -59,6 +66,8 @@ class Strand {
   readonly lastHead = new THREE.Vector3();
   readonly lastGoal = new THREE.Vector3();
   settled = false;
+  /** Rüzgârın saati (saniye); her kumaş başka yerden başlar. */
+  blown = 0;
 
   constructor(
     readonly bone: THREE.Bone,
@@ -158,6 +167,11 @@ export class Sway {
       head.lerpVectors(lastHead, newHead, i / steps);
       velocity.addScaledVector(arm.subVectors(goal, tip), cloth.spring * dt);
       velocity.y -= cloth.gravity * dt;
+      if (cloth.wind) {
+        strand.blown += dt;
+        const gust = 0.55 + 0.45 * Math.sin(strand.blown * 4.7 + bone.position.y * 9) + 0.35 * Math.sin(strand.blown * 9.3 + bone.name.length * 2);
+        velocity.addScaledVector(way.copy(strand.outward).transformDirection(strand.body.matrixWorld), cloth.wind * gust * dt);
+      }
       velocity.multiplyScalar(Math.exp(-cloth.drag * dt));
       const [x, y, z] = [tip.x, tip.y, tip.z];
       tip.addScaledVector(velocity, dt);

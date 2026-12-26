@@ -344,12 +344,11 @@ class Detail:
             loops.append(chain[:-1] if chain[0] is chain[-1] else chain)
         return loops
 
-    def ribbing(self, piece, near, wide, dye, count, thick=0.0034, weave="jersey"):
-        """Yaka ya da kol ağzına dikili, kalın, çift kat şerit. near: ağzın yaklaşık ortası."""
+    def rim_path(self, piece, near, count):
+        """Açık kenar boyunca eşit aralıklı `count` yer: yeri, kumaşın içine doğru yön, yüzeyin yönü ve kemik payları."""
         loop = min(self.openings(piece), key=lambda l: np.linalg.norm(np.mean([v.co for v in l], axis=0) - near))
-        surface, bones = piece.surface(), len(self.bones)
+        bones = len(self.bones)
         edge = np.array([v.co for v in loop])
-        middle = edge.mean(0)
         inward = []
         for v in loop:
             ways = [np.array(e.other_vert(v).co - v.co) for e in v.link_edges if not e.is_boundary] or [np.zeros(3)]
@@ -374,6 +373,12 @@ class Detail:
         normals /= np.linalg.norm(normals, axis=1, keepdims=True)
         inward -= normals * (inward * normals).sum(1, keepdims=True)
         inward /= np.linalg.norm(inward, axis=1, keepdims=True)
+        return edge, inward, normals, weights / weights.sum(1, keepdims=True)
+
+    def ribbing(self, piece, near, wide, dye, count, thick=0.0034, weave="jersey"):
+        """Yaka ya da kol ağzına dikili, kalın, çift kat şerit. near: ağzın yaklaşık ortası."""
+        edge, inward, normals, weights = self.rim_path(piece, near, count)
+        surface, bones = piece.surface(), len(self.bones)
         rings = []
         for back, lift in ((1.0, -0.0010), (0.97, thick * 0.75), (0.5, thick * 1.15), (0.06, thick), (-0.05, thick * 0.1), (0.05, -thick * 1.4)):
             row = []
@@ -386,7 +391,6 @@ class Detail:
                 row.append(q + up * lift)
             rings.append(row)
         band = Piece(self.bones, self.layer(photo="flat", dye=dye, weave=weave))
-        weights /= weights.sum(1, keepdims=True)
         band.add_strip(rings, np.broadcast_to(weights, (len(rings), count, bones)))
         # `add_strip` yüzleri gövdeye göre çevirir; şerit ağzın dışına bakmalı.
         band.bm.normal_update()

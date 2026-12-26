@@ -174,11 +174,10 @@ class Armor:
         self._outward(piece, frame)
         return piece
 
-    def banner(self, name, frame, span, top, length, surfaces, paint, lining, tongues=3, ragged=0.22, flare=0.05, count=13, rows=8, sway=0.5):
-        """Belden sarkan, ucu yırtık kumaş: önü ve içi iki ayrı parça. İki kemikle sallanır.
+    def banner(self, name, frame, span, top, length, surfaces, paint, lining, tongues=3, ragged=0.22, flare=0.05, count=13, rows=8, sway=0.5, over=None, slant=0.0, weave=None, gap=0.008):
+        """Belden sarkan, ucu yırtık kumaş: önü ve içi iki ayrı parça. İki kemikle sallanır; `over` verilirse o parçaya (pantolona) yapışık gider.
 
-
-        name: `sway.ts` içindeki kumaş türü ve sırası. span: yarım genişliği (metre). paint: (yer, yandan uzaklık -1..1, boyunca 0..1, uca uzaklık; metre) -> renk, pürüz, yükseklik, metal.
+        name: `sway.ts` içindeki kumaş türü ve sırası. gap: altındakine uzaklığı (metre). slant: bir yanının öbüründen ne kadar kısa olduğu (0-1, eksi: öbür yan). span: yarım genişliği (metre). paint: (yer, yandan uzaklık -1..1, boyunca 0..1, uca uzaklık; metre) -> renk, pürüz, yükseklik, metal.
         """
         across = np.linspace(-1, 1, count)
         wide = float(frame.reach(surfaces, [top], np.array([0.0]), 0, outside=True)[0, 0])
@@ -188,7 +187,7 @@ class Armor:
         cell = (across + 1) / 2 * tongues
         tall = rng.uniform(0.25, 1.0, tongues + 1)
         notch = np.abs((cell % 1) - 0.5) * 2
-        torn = ragged * (notch ** 1.3 * 0.75 + 0.25 * tall[np.minimum(cell.astype(int), tongues)])
+        torn = ragged * (notch ** 1.3 * 0.75 + 0.25 * tall[np.minimum(cell.astype(int), tongues)]) + abs(slant) * (0.5 + 0.5 * np.sign(slant) * across) ** 1.5
         steps = np.linspace(0, 1, rows)
         base = frame.place([top], np.array([0.0]), np.array([[wide]]))[0, 0]
         out, side = frame.front, frame.side
@@ -201,18 +200,13 @@ class Armor:
                 half = span * (1 + flare * 4 * t)
                 angle = across * half / wide
                 fold = 0.007 * smoothstep(0, 0.6, t) * np.cos(across * 7.5 + number * 1.7) + 0.004 * t * np.cos(across * 17)
-                r = reach[i] + 0.008 + flare * t + fold - back * (1 - np.abs(across) ** 6) * (0 < i < rows - 1)
+                r = reach[i] + gap + flare * t + fold - back * (1 - np.abs(across) ** 6) * (0 < i < rows - 1)
                 grid[i] = frame.origin + np.outer(np.cos(angle) * r, out) + np.outer(np.sin(angle) * r, side) + np.outer(top - length * t * (1 - torn * smoothstep(0.25, 1, t)), frame.way)
             return grid
 
         front = place(0.0)
         middle = lambda t: base - frame.way * length * t + out * (0.008 + flare * t)
-        upper = self.sway_bone(f"{name}Up", middle(0), middle(sway), "Hips")
-        lower = self.sway_bone(f"{name}Low", middle(sway), middle(1), f"Sway{name}Up")
-        weights = np.zeros((rows, count, len(self.bones)))
-        for i, t in enumerate(steps):
-            loose, late = smoothstep(0.02, 0.35, t), smoothstep(sway - 0.22, sway + 0.22, t)
-            weights[i, :, [self.bones.index("mixamorig:Hips"), upper, lower]] = np.array([1 - loose, loose * (1 - late), loose * late])[:, None]
+        weights = np.repeat(self.swing_weights(name, middle, sway, steps)[:, None], count, axis=1) if over is None else self.bone_weights(Hips=1)
 
         def finish(p, flat, dye):
             q = p - base
@@ -223,7 +217,7 @@ class Armor:
 
         pieces = []
         for grid, dye in ((front, paint), (place(0.0035), lining)):
-            layer = self.hard(lambda p, flat, dye=dye: finish(p, flat, dye), shaded=0.15 if dye is lining else 0.5)
+            layer = self.hard(lambda p, flat, dye=dye: finish(p, flat, dye), shaded=0.15 if dye is lining else 0.5, glows=dye is not lining, weave=weave)
             piece = Piece(self.bones, layer)
             piece.add_strip(grid, weights, closed=False)
             self._outward(piece, frame)
@@ -232,8 +226,18 @@ class Armor:
                 for f in piece.bm.faces:
                     f.normal_flip()
                 piece.bm.normal_update()
-            pieces.append(piece)
+            pieces.append(piece if over is None else piece.hold_on(over).soften_weights(lambda q: np.ones(len(q), bool), times=3))
         return pieces
+
+    def swing_weights(self, name, middle, sway, steps, parent="Hips"):
+        """Sallanan kumaşa iki kemik ekler, her sırasının kemik paylarını döndürür. middle(t): kumaşın orta çizgisi, 0 bağlandığı yer, 1 uç."""
+        upper = self.sway_bone(f"{name}Up", middle(0), middle(sway), parent)
+        lower = self.sway_bone(f"{name}Low", middle(sway), middle(1), f"Sway{name}Up")
+        weights = np.zeros((len(steps), len(self.bones)))
+        for i, t in enumerate(steps):
+            loose, late = smoothstep(0.02, 0.35, t), smoothstep(sway - 0.22, sway + 0.22, t)
+            weights[i, [self.bones.index("mixamorig:" + parent), upper, lower]] = 1 - loose, loose * (1 - late), loose * late
+        return weights
 
     def trail_legs(self, piece, waist, drop):
         """Belden sarkan sert parça: yukarısı kalçada durur, aşağısı bacakla gider."""

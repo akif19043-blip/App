@@ -171,6 +171,12 @@ def ember(color):
     return smoothstep(0.55, 0.80, np.abs(linear[:, 0] - linear[:, 2]))
 
 
+def glows(fighter, region):
+    """Bu katmandaki çok doygun renk oyunda kendi ışığıyla parlar mı?"""
+    layer = fighter.layers[region]
+    return fighter.embers and (region == SKIN or bool(layer and layer.finish and layer.glows))
+
+
 def kinds(mesh, fighter):
     """Her köşenin ne olduğu; bir köşe tek katmandadır."""
     names = [int(m.name.removeprefix("region")) for m in mesh.materials]
@@ -178,7 +184,7 @@ def kinds(mesh, fighter):
     for polygon in mesh.polygons:
         region = names[polygon.material_index]
         layer = fighter.layers[region]
-        out[list(polygon.vertices)] = (region == SKIN, fighter.embers and (region == SKIN or bool(layer and layer.finish)), region == EYE, bool(layer and layer.weave))
+        out[list(polygon.vertices)] = (region == SKIN, glows(fighter, region), region == EYE, bool(layer and layer.weave))
     mesh.attributes.new(KIND, "FLOAT_COLOR", "POINT").data.foreach_set("color", out.ravel())
 
 
@@ -253,7 +259,7 @@ def paint(obj, fighter, folder):
             if layer.finish:  # Işık girmeyen yer parlamaz.
                 r = r + (1 - r) * 0.7 * smoothstep(0.75, 0.25, t[:, 8])
             light = 1 + (light * (1 + 0.30 * cavity)[:, None] - 1) * layer.shaded
-        if fighter.embers and region != EYE:
+        if glows(fighter, region):
             light = light + (1 - light) * ember(c)[:, None]
         if region > EYE:
             if layer.normal:
