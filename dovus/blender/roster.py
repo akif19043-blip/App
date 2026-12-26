@@ -1,6 +1,6 @@
 """Oyundaki dövüşçüler: vücut ölçüleri, yüz, saç, kıyafet ve renkler.
 
-Kor    : ateş. Geniş omuzlu, sakallı; turuncu şalvar, altın kuşak.
+Kor    : ateş. Geniş omuzlu, sakallı; yanık deri yelek, sağ omuzda dövme demir, turuncu şalvar, altın kuşak, çizme.
 Poyraz : rüzgâr. İnce, saçı tepede topuz; turkuaz ceket, lacivert pantolon.
 Derya  : su. Atletik kadın; koyu mavi tunik, örgülü saçında mavi tutamlar.
 Toprak : kaya. İri, yaşlı, kır sakallı; toprak rengi iş tulumu.
@@ -8,14 +8,20 @@ Toprak : kaya. İri, yaşlı, kır sakallı; toprak rengi iş tulumu.
 Ayaz   : buz. Soluk tenli, beyaz saçlı; buz rengi takım elbise.
 """
 import numpy as np
+from mathutils import Vector
 
+from armor import Frame, unit
 from fighters import SIDES, Fighter, lerp, rgb
-from geometry import bump, smoothstep
+from geometry import Piece, bump, smoothstep
 from wardrobe import sample
 
 
 def both_eyes(**changes):
     return {f"eyes/{side}-eye-{name.replace('_', '-')}": v for side in "lr" for name, v in changes.items()}
+
+
+def both_arms(**changes):
+    return {f"arms/{side}-{name.replace('_', '-')}": v for side in "lr" for name, v in changes.items()}
 
 
 def black_shoes(photo, p, uv):
@@ -76,6 +82,7 @@ class Person(Fighter):
 
 
 class Kor(Person):
+    """Demirci ocağından çıkmış dövüşçü: yanık deri yelek, tek omuzda dövme demir, tokalı kemer, demirli kolluk, çizme."""
     name, height = "kor", 1.80
     targets = {
         "macrodetails/caucasian-male-young": 0.75,
@@ -83,80 +90,367 @@ class Kor(Person):
         "macrodetails/universal-male-young-maxmuscle-averageweight": 1.0,
         "macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions": 0.75,
         "head/head-square": 0.5, "chin/chin-width-incr": 0.4, "chin/chin-prominent-incr": 0.35,
-        "nose/nose-hump-incr": 0.4, "neck/neck-scale-horiz-incr": 0.35,
+        "nose/nose-hump-incr": 0.4, "neck/neck-scale-horiz-incr": 0.75, "neck/neck-scale-depth-incr": 0.35,
+        "torso/measure-shoulder-dist-incr": 0.55, "torso/torso-vshape-incr": 0.45, "torso/torso-muscle-pectoral-incr": 0.5,
+        "torso/torso-muscle-dorsi-incr": 0.5, "torso/torso-scale-depth-incr": 0.2,
+        **both_arms(upperarm_muscle_incr=0.6, upperarm_shoulder_muscle_incr=0.7, lowerarm_muscle_incr=0.55,
+                    upperarm_scale_depth_incr=0.35, upperarm_scale_horiz_incr=0.35, lowerarm_scale_depth_incr=0.3, lowerarm_scale_horiz_incr=0.3),
     }
     skin_photo, skin_tint = "skin_middleage_caucasian_male.jpg", (0.86, 0.78, 0.72)
     hair, hair_color, hair_gain, hair_cards = "short01", rgb("2A1D16"), 1.7, True
     beard, brows = 0.95, "eyebrow010"
-    wrap_range, ankle_wraps = (0.35, 1.35), True
-    brawn, veins, matte = 1.3, 1.15, 1.0
+    wrap_range, wrap_color = (0.72, 1.35), rgb("B9A889")
+    brawn, veins, matte, carved = 1.6, 1.5, 1.0, 0.95
     rooted, locks, brow_gain = True, 70, 1.6
     hair_rough, hair_relief, hair_contrast = 0.78, 1.2, 1.5
     orange, gold, dark = rgb("C04A1A"), rgb("CF963A"), rgb("2C2728")
     dyes = ("orange", "gold")
 
     def pieces(self):
-        waist = self.waist
+        self.ground = self.body_piece()
+        flesh = self.ground.surface()
+        pants = self.trousers()
+        vest, piping = self.vest(pants)
+        boots = self.boots(flesh)
+        sash = self.sash(self.waist + 0.02, 0.120, 0.010, np.vstack([vest.points, pants.points]), self.dyed("gold", gain=1.05), knot_side=0.55, knot=False)
+        belt, metal = self.belt(sash)
+        clothes = [pants, vest, *boots]
+        # Yeleğin açıklıklarının kenarında ten biraz içeride de sürsün; kol kalkınca boşluk görünmesin.
+        ankle = lambda q: (q[:, 2] > 0.035) & (q[:, 2] < 0.15) & (q[:, 1] > self.j.LeftFoot[1] - 0.05)
+        inner = lambda q: (self.opening(q) > -0.08) & (q[:, 2] > self.waist + 0.10) | ankle(q)
+        foot = lambda q: (self.shin(q) > 0.44) & ~ankle(q)
+        # Yeleğin altındaki ten yelekle birlikte gider; omuz oynayınca kenardan taşmaz.
+        skin = self.skin(clothes, always=foot, keep=inner).move_with(vest, reach=0.03)
+        return [(skin, 6600), (self.eyes(), 700), (self.teeth(), 420), (pants, 2400), (vest, 2200), (piping, None), (sash, None),
+                (belt, None), (metal, None), (boots[0], 1500), *((boot, None) for boot in boots[1:]), *self.bracers(flesh), *self.pauldron(flesh, vest)]
 
-        def trousers(photo, p, uv):
+    def paint_skin(self, p, opened, photo):
+        """Sol üst kolda alev dövmesi, sağ yanağında eski bir yara izi."""
+        color, rough, height = super().paint_skin(p, opened, photo)
+        t, a, _ = self.on_arm(p)
+        mine = (p[:, 0] > 0) & (t > -0.1) & (t < 0.95)
+        ragged = 0.010 * self.noise(p, 130, 2)
+        ink = np.zeros(len(p))
+        for low, high in ((0.735, 0.775), (0.80, 0.812)):
+            ink = np.maximum(ink, smoothstep(low - 0.008, low + 0.008, t + ragged) * smoothstep(high + 0.008, high - 0.008, t + ragged))
+        # Diller pazı bandından omuza yükselir; biri uzun, biri kısa.
+        cell = a / 45.0
+        for shift, tall, wide in ((0.0, 0.50, 0.42), (0.5, 0.30, 0.30)):
+            number = np.floor(cell + shift + 0.5)
+            x = cell + shift - number
+            s = np.clip((0.735 - t) / (tall * (0.85 + 0.25 * np.sin(number * 2.3))), 0, 1.2)
+            middle = 0.30 * s ** 2 * np.sin(s * 3.0 + number) + 0.12 * np.sin(s * 7 + number)
+            half = wide * np.clip(1 - s, 0, 1) ** 0.8 * np.clip(0.75 + 0.8 * s, 0, 1)
+            hollow = np.where(tall > 0.4, 0.42 * wide * np.clip(1 - s / 0.62, 0, 1) ** 0.9, 0)
+            off = np.abs(x - middle) + ragged
+            ink = np.maximum(ink, smoothstep(0.03, -0.03, off - half) * smoothstep(-0.03, 0.03, off - hollow) * (t < 0.745) * (s < 1))
+        ink = ink * mine * np.clip(0.82 + 0.5 * self.noise(p, 60, 2), 0, 1)
+        color = lerp(color, color * [0.20, 0.25, 0.28] + [0.010, 0.016, 0.020], 0.86 * ink)
+        # Yara kaşın ucundan elmacık kemiğine iner; göz çukurunu atlar.
+        eye = self.eye["r"]
+        s = (eye[2] + 0.036 - p[:, 2]) / 0.080
+        off = p[:, 0] - (eye[0] - 0.014 + 0.018 * s) + 0.0014 * self.noise(p, 110)
+        scar = bump(off, 0, 0.0013) * smoothstep(0, 0.12, s) * smoothstep(1, 0.85, s) * (np.abs(s - 0.42) > 0.10) * (p[:, 1] < eye[1] + 0.03)
+        color = lerp(color, color * 0.55 + [0.40, 0.30, 0.27], scar * 0.55)
+        # Bilek, çizmenin içinde kalan koyu çoraptır; ayak bükülünce aradan görünür.
+        sock = smoothstep(0.46, 0.44, p[:, 2])
+        color = lerp(color, self.char * 1.5, sock)
+        return color, lerp(rough[:, None], 0.95 + 0 * rough[:, None], sock)[:, 0], height - 0.0007 * scar
+
+    def trousers(self):
+        """Dar kesim değil, çizmenin üstünde toplanan bol pantolon; dizinde deri yama."""
+        waist, hip, knee, foot = self.waist, self.j.LeftUpLeg, self.j.LeftLeg, self.j.LeftFoot
+
+        def paint(photo, p, uv):
             light = photo.mean(1)
             # Hazır kumaşın bel altındaki siyah etiketi görünmesin.
             light = np.where((np.abs(uv[:, 0] - 0.098) < 0.02) & (np.abs(uv[:, 1] - 0.542) < 0.013), 0.85, light)
             color = self.orange * np.clip(0.25 + light * 0.95, 0, 1.3)[:, None]
-            hip, knee, foot = self.j.LeftUpLeg, self.j.LeftLeg, self.j.LeftFoot
+            # Ateşe yaklaşan paçalar kararmıştır.
+            burnt = smoothstep(knee[2] + 0.10, knee[2] - 0.14, p[:, 2]) * np.clip(0.55 + 0.9 * self.noise(p, 11, 3), 0, 1)
+            return lerp(color, self.char * 1.6, 0.62 * burnt)
+
+        def patches(p, color, rough, height):
+            """Deri parçalar: dış yanda uzun şerit, dizde yama. Kenarlarında altın dikiş."""
             line = lambda k: np.interp(p[:, 2], [foot[2], knee[2], hip[2]], [foot[k], knee[k], hip[k]])
-            outside, off = np.abs(p[:, 0]) > line(0), np.abs(p[:, 1] - line(1))
-            color = lerp(color, self.gold * 0.95, smoothstep(0.033, 0.031, off) * outside)
-            color = lerp(color, self.dark, smoothstep(0.026, 0.024, off) * outside)
-            return lerp(color, self.dark, smoothstep(0.735, 0.74, self.shin(p)))
+            side, back = np.abs(p[:, 0]) - line(0), p[:, 1] - line(1)
+            stripe = np.where(side > 0, np.abs(back - 0.008) - 0.030, 9)
+            high = p[:, 2] - knee[2] - 0.012
+            cap = np.where(back < 0, (np.hypot(side / 0.062, high / 0.088) - 1) * 0.066, 9)
+            far = np.minimum(stripe, cap)
+            hide, dull, lumps = self.hide_paint(p, far, 0.10 + 0.25 * smoothstep(0.9, 0.5, p[:, 2]), seed=11, tone=0.92)
+            around = np.where(cap < stripe, 0.075 * np.arctan2(high, side), p[:, 2])
+            hide, lumps = self.stitched(hide, lumps, far + 0.0065, around, self.gold)
+            here = smoothstep(0.0012, -0.0012, far)
+            rim = bump(far, 0.0015, 0.0022)
+            color = lerp(color * (1 - 0.45 * rim)[:, None], hide, here)
+            return color, rough + (dull - rough) * here, height * (1 - here) + (lumps + 0.0022) * here, here
 
-        pants = self.wear("outfits", "male_worksuit01", trousers, keep=[0], loose=0.004, weave="linen")
-        self.ankle_cut(pants.cut((0, 0, waist), (0, 0, 1)), 0.80)
-        self.drape_trousers(self.billow(pants, waist, 0.80, 0.045)).rim(0.010)
+        pants = self.wear("outfits", "male_worksuit01", paint, keep=[0], loose=0.004, weave="linen")
+        self.ankle_cut(pants.cut((0, 0, waist), (0, 0, 1)), 0.47)
+        self.drape_trousers(self.billow(pants, waist, 0.47, 0.036, belly=0.16))
+        self.layers[pants.region].patches = patches
+        # Paça çizmenin içine girer.
+        return self.hug(pants, 0.004, lambda q: smoothstep(0.30, 0.39, self.shin(q)) * (q[:, 2] < knee[2]))
 
-        arm, elbow = self.j.LeftArm, self.j.LeftForeArm
+    def opening(self, q):
+        """Yelekte kesilecek yer artı (metre): önde V, boyun ve kol evi."""
+        waist, arm, neck = self.waist, self.j.LeftArm, self.j.Neck
+        side = np.abs(q[:, 0])
+        wide = np.interp(q[:, 2], [waist + 0.13, waist + 0.20, waist + 0.32, neck[2]], [-0.01, 0.032, 0.070, 0.092])
+        front = wide - side - 1.3 * np.maximum(0, q[:, 1] - (arm[1] - 0.035))
+        throat = 0.080 - np.hypot(q[:, 0], q[:, 1] - neck[1] - 0.005)
+        throat = np.minimum(throat, q[:, 2] - (neck[2] - 0.030) + 2 * np.maximum(0, arm[1] - q[:, 1]))
+        # Kol evi: omuzda dik iner, koltuk altında yana açılır.
+        reach = arm[0] - 0.050 + 13 * np.maximum(0, arm[2] - 0.030 - q[:, 2]) ** 2
+        return np.maximum(np.maximum(front, throat), side - reach)
 
-        def seams(p):
-            """Kol evi, omuz ve yan dikişlerine uzaklık ile dikiş boyunca yer (metre)."""
-            side = np.abs(p[:, 0])
-            q = np.column_stack([side, p[:, 1:]]) - arm
-            sleeve = np.abs(q @ (elbow - arm) / np.linalg.norm(elbow - arm) - 0.012 - 0.10 * q[:, 1] ** 2)
-            sleeve = np.where((side > 0.13) & (p[:, 2] > arm[2] - 0.13), sleeve, 9)
-            top = np.where((side < arm[0]) & (p[:, 2] > arm[2]), np.abs(p[:, 1] - arm[1] - 0.012), 9)
-            flank = np.where((side > 0.10) & (p[:, 2] < arm[2] - 0.13), np.abs(p[:, 1] - arm[1] + 0.004), 9)
-            along = np.where(top < np.minimum(sleeve, flank), side, p[:, 2] + 0.6 * p[:, 1])
-            return np.minimum(np.minimum(sleeve, top), flank), along
+    def vest(self, pants):
+        """Önü göğse kadar açık, kolsuz deri yelek ve kenarını dönen turuncu biye."""
+        waist, arm, neck = self.waist, self.j.LeftArm, self.j.Neck
+        opening = self.opening
 
-        top = self.cut_sleeves(self.wear("outfits", "male_casualsuit06", self.dyed("dark", 0.2, 0.9), keep=self.upper("male_casualsuit06"), photo="flat", loose=0.006, weave="jersey"), 0.44, fitted=True)
-        def pulled(p):
-            """Kumaşın çekildiği yerler: koltuk altından yayılan ve kuşağın üstünde toplanan kıvrımlar (metre)."""
-            side = np.abs(p[:, 0])
-            pit = np.array([arm[0] - 0.035, arm[1], arm[2] - 0.085])
-            off = np.column_stack([side, p[:, 1:]]) - pit
-            far = np.linalg.norm(off, axis=1)
-            sign = np.where(p[:, 0] > 0, 3.0, 17.0) + (p[:, 1] > arm[1]) * 6
-            fan = np.arctan2(off[:, 2], -off[:, 0])
-            crest = lambda n: 1 - 2.4 * np.abs(n)
-            out = 0.0058 * bump(far, 0.080, 0.055) * smoothstep(0.02, 0.05, far) * crest(self.noise(np.column_stack([fan * 3.4, far * 5, sign])))
-            around = np.arctan2(p[:, 0], -p[:, 1])
+        def leather(p, flat):
+            edge = opening(p)
             low = p[:, 2] - waist
-            wave = around * 5.2 + 0.8 * self.noise(p, 9)
-            out = out + 0.0055 * np.exp(-((low - 0.075) / 0.075) ** 2) * crest(self.noise(np.column_stack([wave, low * 6, sign * 0 + 8])))
-            slant = p[:, 2] * 26 + side * 22 + 1.2 * self.noise(p, 7)
-            return out + 0.0036 * bump(low, 0.17, 0.09) * crest(self.noise(np.column_stack([slant, side * 6, sign])))
+            burnt = 0.55 * smoothstep(0.14, 0.03, low) + 0.35 * smoothstep(0.02, 0.0, np.abs(edge)) + 0.12
+            color, rough, height = self.hide_paint(p, edge, burnt)
+            side = np.abs(p[:, 0])
+            # Dikişler: kenar boyunca, yanlarda ve sırtta kürek kemiğinin altında.
+            along = p[:, 2] + 0.7 * p[:, 1]
+            flank = np.where(low < arm[2] - waist - 0.13, p[:, 1] - arm[1] - 0.004, 9)
+            chest = np.where(p[:, 1] < arm[1], p[:, 2] - (arm[2] - 0.135 - 0.25 * side), 9)
+            yoke = np.where(p[:, 1] > arm[1] + 0.02, p[:, 2] - (arm[2] - 0.05 + 0.20 * side), 9)
+            for far, way in ((edge + 0.020, along), (flank - 0.008, p[:, 2]), (flank + 0.008, p[:, 2]), (chest, side), (yoke, side)):
+                color, height = self.stitched(color, height, far, way, self.gold * 0.95)
+            seam = np.minimum(np.minimum(np.abs(flank), np.abs(chest - 0.007)), np.abs(yoke - 0.007))
+            color = color * (1 - 0.6 * bump(seam, 0, 0.0018))[:, None]
+            return color, rough, height - 0.0014 * bump(seam, 0, 0.0022), np.zeros(len(p))
 
-        cloth = self.layers[top.region]
-        cloth.seams, cloth.pulled, cloth.fade = seams, pulled, 2.6
-        self.drape(top.cut((0, 0, waist + 0.01), (0, 0, -1)), crease=1.8, wide=1.13, long=1.14, bend=0.06)
-        trim = self.dyed("orange", gain=1.05)
-        cuffs = [self.ribbing(top, arm * [s, 1, 1] + (elbow - arm) * [0.44 * s, 0.44, 0.44], 0.020, trim, 22) for s in (1, -1)]
-        collar = self.ribbing(top, self.j.Neck, 0.024, trim, 34)
-        top.rim(0.008).tuck(pants)
-        for band in (collar, *cuffs):
-            top.tuck(band, reach=0.02, gap=0.004)
-        sash = self.sash(waist + 0.02, 0.125, 0.012, np.vstack([top.points, pants.points]), self.dyed("gold", gain=1.05))
-        clothes = [pants, top]
-        return [(self.skin(clothes), 6000), (self.eyes(), 700), (self.teeth(), 420), (pants, 3000), (top, 2100), (collar, None), *((cuff, None) for cuff in cuffs), (sash, None)]
+        vest = self.wear("outfits", "male_casualsuit06", None, keep=self.upper("male_casualsuit06"), loose=0.011)
+        vest.trim(lambda q: self.arm_share(vest) - 0.55).subdivide()
+        near = lambda q: smoothstep(-0.075, -0.012, opening(q))
+        self.hug(vest, 0.0085, lambda q: 0.35 + 0.60 * near(q)).trim(opening).cut((0, 0, waist + 0.01), (0, 0, -1)).largest().even_rim()
+        layer = self.layers[vest.region]
+        layer.photo, layer.normal, layer.finish = "flat", None, leather
+        self.drape(vest, crease=0.8, room=0.007, plain=2, wide=1.05, long=1.05, bend=2.0)
+        self.let_go(vest, 0.5)
+        front = np.array([0, neck[1] - 0.10, arm[2]])
+        piping = self.ribbing(vest, front, 0.011, self.dyed("orange", gain=1.0), 60, thick=0.0045, weave="canvas")
+        vest.rim(0.009).tuck(pants)
+        vest.tuck(piping, reach=0.014, gap=0.003)
+        return vest, piping
+
+    def boots(self, flesh):
+        """Topuklu ayakkabı, üstünde baldıra kadar koncu ve iki tokalı kayışı."""
+        shoes = self.wear("shoes", "shoes03", None, keep=[0, 1])  # Çorabı ve bağcığı almaz.
+        # Topuk yerin altında kalmasın: tabanı yere çeker, bileği yerinde bırakır.
+        q = shoes.points
+        low = q[:, 2].min()
+        q[:, 2] = np.where(q[:, 2] < 0.09, 0.09 * (q[:, 2] - low) / (0.09 - low), q[:, 2])
+        shoes.points = q
+
+        def upper(p, flat):
+            color, rough, height = self.hide_paint(p, None, 0.35 + 0.4 * smoothstep(0.08, 0.02, p[:, 2]), seed=3, tone=0.8)
+            sole = smoothstep(0.019, 0.016, p[:, 2])
+            color = lerp(color, self.char * 1.2, sole)
+            toe = (p[:, 1] - self.j.LeftToeBase[1]) + 0.022
+            cap = smoothstep(0.002, -0.002, toe) * (1 - sole)
+            iron, dull, dents = self.iron_paint(p, toe, 0.25, seed=5)
+            color, height = self.stitched(color, height, np.where(p[:, 2] > 0.02, p[:, 2] - 0.026, 9), p[:, 1] + p[:, 0], self.hide_worn)
+            return lerp(color, iron, cap), rough + 0.25 * sole * (1 - rough) + (dull - rough) * cap, height + (dents - height) * cap, cap
+
+        layer = self.layers[shoes.region]
+        layer.photo, layer.normal, layer.finish = "flat", None, upper
+        shoes.rim(0.004)
+        shaft_layer = self.hard(self.shaft_paint)
+        strap_layer = self.hard(self.strap_paint(0.024))
+        iron_layer = self.hard(lambda p, flat: (*self.iron_paint(p, None, 0.15, bright=0.35), np.ones(len(p))))
+        shafts, straps, irons = (Piece(self.bones, k) for k in (shaft_layer, strap_layer, iron_layer))
+        for side, sign in SIDES:
+            frame, length = self.limb(f"{side}Leg", f"{side}Foot")
+            top, end = 0.40 * length, length + 0.004
+            lift = [(top + 0.006, 0.003), (top - 0.002, 0.014), (top, 0.0190), (top + 0.018, 0.0185), (top + 0.022, 0.0125), (0.62 * length, 0.012), (0.80 * length, 0.013),
+                    (0.92 * length, 0.011), (0.96 * length, 0.005), (end + 0.012, 0.002)]
+            shaft = self.tube(shaft_layer, frame, lift, [flesh], 18, soft=1)
+            shaft.hold_on(self.ground)
+            here = shaft.surface()
+            for at in (0.56, 0.88):
+                strap = self.tube(strap_layer, frame, [(at * length + h, out) for h, out in ((-0.012, -0.001), (-0.012, 0.003), (-0.010, 0.0042), (0.010, 0.0042), (0.012, 0.003), (0.012, -0.001))], [here], 18, soft=0)
+                strap.hold_on(shaft)
+                buckle = Piece(self.bones, iron_layer)
+                angle = sign * np.radians(62)
+                spot = self.spot(frame, angle, at * length, [strap.surface()], outside=False)
+                out = frame.out(np.array([angle]))[0]
+                self.buckle(buckle, spot, out, np.cross(frame.way, out), 0.026, 0.032)
+                self.held(buckle, shaft, spot)
+                irons.absorb(buckle)
+                straps.absorb(strap)
+            shafts.absorb(shaft)
+        return [shoes, shafts, straps, irons]
+
+    def shaft_paint(self, p, flat):
+        t = self.shin(p)
+        color, rough, height = self.hide_paint(p, None, 0.25 + 0.3 * smoothstep(0.75, 1.0, t), seed=3, tone=0.8)
+        side = np.where(p[:, 0] > 0, 1, -1)
+        back = p[:, 1] - (self.j.LeftLeg[1] + (self.j.LeftFoot[1] - self.j.LeftLeg[1]) * t)
+        middle = np.abs(p[:, 0]) - (self.j.LeftLeg[0] + (self.j.LeftFoot[0] - self.j.LeftLeg[0]) * t)
+        seam = np.where(back > 0, middle, 9)
+        for far in (seam - 0.007, seam + 0.007):
+            color, height = self.stitched(color, height, far, p[:, 2], self.gold * 0.9)
+        return color * (1 - 0.6 * bump(seam, 0, 0.002))[:, None], rough, height - 0.0014 * bump(seam, 0, 0.0022), np.zeros(len(p)) * side
+
+    def strap_paint(self, tall):
+        """Kayış: iki kenarında dikiş, ortasında delikler. tall: genişliği (metre)."""
+        def paint(p, flat):
+            # Kesit alttan başlar; üst yüzün ortası profilin ortasıdır.
+            across = flat[:, 1] - flat[:, 1].max() / 2
+            color, rough, height = self.hide_paint(p, np.abs(across) - tall / 2, 0.12, seed=9, tone=1.25)
+            color, height = self.stitched(color, height, np.abs(across) - tall / 2 + 0.0045, flat[:, 0], self.hide_worn * 1.15, step=0.006)
+            return color, rough, height, np.zeros(len(p))
+        return paint
+
+    def belt(self, sash):
+        """Geniş kemer, önünde ocak ateşi kabartmalı demir toka, yanlarında perçin."""
+        tall = 0.066
+        frame = Frame([0, self.ring_middle(sash), self.waist + 0.018], (0, 0, 1), (0, -1, 0))
+        layer = self.hard(self.strap_paint(tall))
+        belt = self.band(layer, frame, tall, 0.006, [sash.surface()], 44).hold_on(sash)
+        here = belt.surface()
+
+        at = self.spot(frame, 0.0, 0, [here])
+        out = np.array([0, -1, 0])
+
+        def iron(p, flat):
+            q = p - at
+            plate = (np.abs(q[:, 0]) < 0.06) & (q[:, 1] < 0.03)
+            r = np.hypot(q[:, 0], q[:, 2])
+            color, rough, height = self.iron_paint(p, np.where(plate, r - 0.040, 9), 0.15, bright=np.where(plate, 0, 0.35))
+            flame = self.emblem(q[:, 0] / 0.030, q[:, 2] / 0.030) * plate
+            ring = bump(r, 0.0345, 0.0016) * plate
+            gilt = np.clip(smoothstep(-0.02, 0.03, flame) + ring, 0, 1)
+            color = lerp(color * (1 - 0.45 * plate * (r < 0.034))[:, None], self.brass * (1.05 + 0.2 * self.noise(p, 90))[:, None], gilt)
+            return color, rough - 0.12 * gilt, height + 0.0026 * smoothstep(-0.05, 0.07, flame) + 0.0016 * ring, np.ones(len(p))
+
+        metal = Piece(self.bones, self.hard(iron))
+        self.medal(metal, at, out, (0, 0, 1), ((0.012, 0.0125), (0.030, 0.0105), (0.036, 0.0085), (0.0385, 0.0115), (0.0425, 0.0110), (0.0440, 0.006), (0.0435, -0.004)), 20, squeeze=1.0, corner=0.05)
+        self.held(metal, sash, at)
+        studs = Piece(self.bones, metal.region)
+        angles = np.radians([s * a for a in (42, 58, 74, 90, 106) for s in (1, -1)])
+        for a in angles:
+            for h in (-0.017, 0.017):
+                self.rivets(studs, [self.spot(frame, a, h, [here])], [frame.out(np.array([a]))[0]], 0.0052, 0.0034)
+        studs.hold_on(sash)
+        metal.absorb(studs)
+        return belt, metal
+
+    @staticmethod
+    def ring_middle(piece):
+        q = piece.points
+        return (q[:, 1].min() + q[:, 1].max()) / 2
+
+    @staticmethod
+    def emblem(x, y):
+        """Kor'un damgası: üç dilli ateş. Artı: içerisi. x, y: -1..1."""
+        def tongue(x, y, wide, tall, lean):
+            t = np.clip((y + 0.80) / tall, 0, 1)
+            middle = lean * np.sin(t * np.pi * 0.9) + 0.55 * lean * t
+            half = wide * np.sqrt(np.clip(t * 5, 0, 1)) * (1 - t) ** 0.85
+            return np.where((t > 0) & (t < 1), half - np.abs(x - middle), -1)
+        big = tongue(x, y, 0.34, 1.70, 0.10)
+        left, right = tongue(x + 0.42, y - 0.06, 0.20, 1.05, -0.20), tongue(x - 0.42, y - 0.06, 0.20, 1.20, 0.20)
+        return np.maximum(np.maximum(big, left), right)
+
+    def bracers(self, flesh):
+        """Deri kolluk, üstünde üç demir dilim ve iki kayış."""
+        hide = self.hard(lambda p, flat: self.bracer_paint(p))
+        strap = self.hard(self.strap_paint(0.016))
+        iron = self.hard(lambda p, flat: (*self.iron_paint(p, self.bar_edge(flat), 0.35, seed=7), np.ones(len(p))))
+        cuffs, straps, irons = (Piece(self.bones, k) for k in (hide, strap, iron))
+        for side, sign in SIDES:
+            frame, length = self.limb(f"{side}ForeArm", f"{side}Hand")
+            start, end = 0.20 * length, 0.86 * length
+            cuff = self.tube(hide, frame, [(start + 0.004, 0.000), (start, 0.0065), (start + 0.003, 0.0095), (start + 0.012, 0.0095), (start + 0.016, 0.0070), (0.38 * length, 0.0065),
+                                           (0.55 * length, 0.0065), (0.72 * length, 0.0070), (end - 0.014, 0.0070), (end - 0.011, 0.0092), (end - 0.002, 0.0092), (end, 0.006), (end - 0.004, 0.0)], [flesh], 18)
+            cuff.hold_on(self.ground)
+            here = cuff.surface()
+            # Demirler kameraya bakan yandadır; sol kolda bu, kolun iç yanıdır.
+            outer = np.radians(150 if sign > 0 else 105)
+            for k in (-1.5, -0.5, 0.5, 1.5):
+                middle = outer + k * np.radians(40)
+                half = np.radians(15)
+                bar = self.plate(iron, frame, [(start + 0.026, -0.002), (start + 0.024, 0.0035), (start + 0.030, 0.0055), (0.5 * (start + end), 0.0060), (end - 0.030, 0.0050), (end - 0.024, 0.0032), (end - 0.026, -0.002)],
+                                 middle + np.linspace(-half, half, 4), [here], thick=0.005, soft=0, rise=lambda h, a, m=middle: 0.0035 * np.cos((a - m) / half * 1.2))
+                irons.absorb(bar.hold_on(self.ground))
+            for at in (0.33, 0.73):
+                belt = self.tube(strap, frame, [(at * length + h, out) for h, out in ((-0.009, -0.001), (-0.009, 0.0070), (-0.007, 0.0084), (0.007, 0.0084), (0.009, 0.0070), (0.009, -0.001))], [here], 18, soft=0, tight=True)
+                straps.absorb(belt.hold_on(self.ground))
+            cuffs.absorb(cuff)
+        # Sol pazıda dar deri bant.
+        frame, length = self.limb("LeftArm", "LeftForeArm")
+        ring = self.tube(strap, frame, [(0.84 * length + h, out) for h, out in ((-0.009, 0.0), (-0.009, 0.0035), (0.0, 0.0050), (0.009, 0.0035), (0.009, 0.0))], [flesh], 18, tight=True)
+        straps.absorb(ring.hold_on(self.ground))
+        return [(cuffs, None), (straps, None), (irons, None)]
+
+    def bracer_paint(self, p):
+        t, _ = self.forearm(p)
+        color, rough, height = self.hide_paint(p, np.minimum(np.abs(t - 0.20), np.abs(t - 0.86)) * 0.26, 0.2, seed=5)
+        return color, rough, height, np.zeros(len(p))
+
+    @staticmethod
+    def bar_edge(flat):
+        return np.minimum(flat[:, 0], 9)
+
+    def pauldron(self, flesh, vest):
+        """Arkadaki (kameraya bakan) omuzda üst üste binen üç dövme demir levha ve göğsü çapraz geçen kayış."""
+        side, sign = "Right", -1
+        frame, length = self.limb(f"{side}Arm", f"{side}ForeArm")
+        up = np.array([sign * 0.62, 0.0, 0.78])
+        frame = Frame(frame.origin, frame.way, up)
+        body = [flesh]
+
+        def iron(p, flat):
+            along, angle, far = frame.measure(p)
+            edge = np.min([np.abs(along - end) for end in (0.058, 0.100, 0.146)], axis=0)
+            color, rough, height = self.iron_paint(p, edge, 0.30 + 0.5 * smoothstep(0.05, 0.13, along), seed=1)
+            return color, rough, height, np.ones(len(p))
+
+        layer = self.hard(iron)
+        ridge = lambda h, a: 0.010 * np.exp(-(a / np.radians(9)) ** 2) * smoothstep(0.055, 0.01, h) * smoothstep(-0.085, -0.03, h)
+        plates = []
+        for (low, high), wide, lift, share in (((0.080, 0.146), 90, 0.010, {"RightArm": 1.0}), ((0.036, 0.100), 100, 0.017, {"RightArm": 0.85, "RightShoulder": 0.15}),
+                                               ((-0.088, 0.058), 108, 0.025, {"RightArm": 0.60, "RightShoulder": 0.40})):
+            top = low < 0
+            # En üst levhanın boyna bakan kenarı yukarı kalkar; boynu korur.
+            start = [(low, 0.004), (low - 0.010, 0.030), (low - 0.006, 0.034), (low + 0.002, 0.031), (low + 0.018, 0.020)] if top else [(low + 0.003, lift - 0.005), (low, lift), (low + 0.004, lift + 0.001)]
+            rows = [*start, *((low + (high - low) * t, lift + 0.004 * t) for t in ((0.36, 0.54, 0.74) if top else (0.3, 0.7))),
+                    (high - 0.011, lift + 0.005), (high - 0.009, lift + 0.0085), (high - 0.002, lift + 0.0085), (high, lift + 0.006), (high - 0.003, lift - 0.001)]
+            angles = np.radians(np.linspace(-wide, wide, 17))
+            plate = self.plate(layer, frame, rows, angles, body, thick=0.007, soft=3, rise=ridge if top else None, round_off=0.0 if top else 0.45)
+            weights = self.bone_weights(**share)
+            plates.append(self.bound(plate, weights))
+            # Levhayı kayışa bağlayan perçinler.
+            for a in np.radians([-wide * 0.72, wide * 0.72]):
+                at = self.spot(frame, a, high - 0.026, [plate.surface()], outside=False)
+                studs = self.rivets(Piece(self.bones, layer), [at], [frame.out(np.array([a]))[0]], 0.0062, 0.0042)
+                plates.append(self.bound(studs, weights))
+        irons = Piece(self.bones, layer)
+        for plate in plates:
+            irons.absorb(plate)
+
+        # Kayış omuzdan karşı koltuk altına iner, sırttan döner.
+        over, under = np.array([sign * 0.095, 0.0, self.j.RightArm[2] + 0.03]), np.array([-sign * 0.155, 0.0, self.j.RightArm[2] - 0.225])
+        way = unit(np.cross(under - over, [0, 1, 0]))
+        strap_frame = Frame((over + under) / 2 + [0, self.j.Spine1[1] - 0.01, 0], way, (0, -1, 0))
+        strap = self.band(self.hard(self.strap_paint(0.040)), strap_frame, 0.040, 0.0048, [flesh, vest.surface()], 52)
+        strap.hold_on(vest)
+        here = strap.surface()
+        at = self.spot(strap_frame, 0.62, 0, [here])
+        out = np.array(here.find_nearest(Vector(at))[1])
+        buckle = Piece(self.bones, self.hard(lambda p, flat: (*self.iron_paint(p, None, 0.1, bright=0.35), np.ones(len(p)))))
+        self.buckle(buckle, at, out, np.cross(way, out), 0.046, 0.054, 0.006)
+        self.held(buckle, vest, at)
+        return [(irons, None), (strap, None), (buckle, None)]
 
 
 class Poyraz(Person):

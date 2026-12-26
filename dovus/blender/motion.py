@@ -2120,6 +2120,10 @@ def finale_rink(g):
             (141, push), (150, glide), (160, glide), (170, twirl), (182, twirl), (192, pose(still, hips=(0, 0, 0.91))), (202, still), (216, bow), (226, bow), (242, still)]
 
 
+FORGE = dict(  # Kor: alçak ve sağlam, ayakları geniş basar
+    GUARD, hips=(-0.01, 0, 0.862), chest_turn=(-42, 13, 0), head_turn=(-14, 10, 0),
+    lhand=(0.40, 0.08, 1.33), rhand=(0.22, -0.14, 1.34), lfoot=(0.31, 0.10, 0), rfoot=(-0.28, -0.16, 0),
+)
 HEAVY = dict(  # Toprak: geniş, ağır
     GUARD, hips=(-0.01, 0, 0.865), hip_turn=(-36, 7, 0), chest_turn=(-28, 16, 0), head_turn=(-12, 10, 0),
     lhand=(0.42, 0.20, 1.22), rhand=(0.26, -0.26, 1.20), lelbow=(0, 0.8, -0.7), relbow=(-0.3, -0.9, -0.7),
@@ -2195,7 +2199,7 @@ HELD = {"shoulder": thrown_shoulder, "pinwheel": thrown_pinwheel, "breaker": thr
 
 # Dövüş duruşu, blok, bekleyiş (süresi kare), yumruk, tekme, özel hareket, zafer, tanıtım.
 STYLES = {
-    "kor": (GUARD, BLOCK, (idle_weave, 92), punch_cross, kick_push, ember, win_roar, enter_fists),
+    "kor": (FORGE, BLOCK, (idle_weave, 92), punch_cross, kick_push, ember, win_roar, enter_fists),
     "poyraz": (BREEZE, PARRY, (idle_breeze, 128), punch_palm, kick_side, gale, win_salute, enter_breath),
     "derya": (WAVE, PARRY, (idle_wave, 136), punch_whip, kick_arc, tide, win_flow, enter_wave),
     "toprak": (HEAVY, BLOCK, (idle_heave, 148), punch_hammer, kick_stomp, quake, win_stand, enter_stomp),

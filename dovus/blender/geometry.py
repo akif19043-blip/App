@@ -147,6 +147,63 @@ class Piece:
         self.bm.normal_update()
         return self
 
+    def trim(self, field):
+        """`field` değerinin artı olduğu yeri siler; kenar, değerin sıfır olduğu çizgidir. field: yerler -> metre."""
+        self.bm.verts.index_update()
+        value = dict(zip(self.bm.verts, np.asarray(field(self.points), dtype=float)))
+        fresh = set()
+        for e in list(self.bm.edges):
+            a, b = e.verts
+            if (value[a] > 0) == (value[b] > 0):
+                continue
+            t = min(max(value[a] / (value[a] - value[b]), 0.02), 0.98)
+            made = bmesh.utils.edge_split(e, a, t)[1]
+            value[made] = 0.0
+            fresh.add(made)
+        for f in list(self.bm.faces):
+            corners = [v for v in f.verts if v in fresh]
+            if len(corners) == 2:
+                bmesh.utils.face_split(f, *corners)
+        gone = [f for f in self.bm.faces if max(value[v] for v in f.verts) > 0]
+        bmesh.ops.delete(self.bm, geom=gone, context="FACES")
+        self.bm.normal_update()
+        self.bm.verts.index_update()
+        return self
+
+    def even_rim(self, times=4):
+        """Açık kenarların dişlerini yumuşatır; kesik makasla değil, usta elinden çıkmış gibi durur."""
+        near = {}
+        for e in self.bm.edges:
+            if e.is_boundary:
+                for v in e.verts:
+                    near.setdefault(v, []).append(e.other_vert(v))
+        for _ in range(times):
+            fresh = {v: v.co * 0.5 + (a.co + b.co) * 0.25 for v, (a, b) in ((v, n) for v, n in near.items() if len(n) == 2)}
+            for v, co in fresh.items():
+                v.co = co
+        self.bm.normal_update()
+        return self
+
+    def largest(self):
+        """En büyük bağlı parçayı bırakır, kesikten kalan kırıntıları siler."""
+        left, groups = set(self.bm.faces), []
+        for first in self.bm.faces:
+            if first not in left:
+                continue
+            left.remove(first)
+            group = [first]
+            for f in group:
+                for e in f.edges:
+                    for other in e.link_faces:
+                        if other in left:
+                            left.remove(other)
+                            group.append(other)
+            groups.append(group)
+        keep = set(max(groups, key=len))
+        bmesh.ops.delete(self.bm, geom=[f for f in self.bm.faces if f not in keep], context="FACES")
+        self.bm.verts.index_update()
+        return self
+
     def smooth(self, times, factor=0.5):
         inner = [v for v in self.bm.verts if not v.is_boundary]
         for _ in range(times):
@@ -219,20 +276,32 @@ class Piece:
 
     def move_with(self, outer, reach=0.05):
         """Örtülen yerler üstündeki `outer` parçasıyla birlikte hareket eder; eklem bükülünce dışarı çıkmaz."""
-        surface, theirs, mine = outer.surface(), outer.deform, self.deform
+        surface = outer.surface()
         for v in self.bm.verts:
             near, normal, index, _ = surface.find_nearest(v.co, reach)
             if near is None or ((v.co - near) - normal * (v.co - near).dot(normal)).length > 0.004:
                 continue
-            corners = [(1 / ((c.co - near).length + 1e-4), c[theirs]) for c in outer.bm.faces[index].verts]
-            total, mix = sum(share for share, _ in corners), {}
-            for share, bones in corners:
-                for bone, weight in bones.items():
-                    mix[bone] = mix.get(bone, 0) + weight * share / total
-            v[mine].clear()
-            for bone, weight in sorted(mix.items(), key=lambda item: -item[1])[:4]:
-                v[mine][bone] = weight
+            self.share(v, outer, near, index)
         return self
+
+    def hold_on(self, outer):
+        """Kemik paylarını en yakın `outer` yüzeyinden alır; üstüne takılan parça onunla birlikte bükülür."""
+        surface = outer.surface()
+        for v in self.bm.verts:
+            near, _, index, _ = surface.find_nearest(v.co)
+            self.share(v, outer, near, index)
+        return self
+
+    def share(self, v, outer, near, index):
+        """`v` köşesine, `outer` parçasının `index` numaralı yüzündeki `near` noktasının kemik paylarını verir."""
+        corners = [(1 / ((c.co - near).length + 1e-4), c[outer.deform]) for c in outer.bm.faces[index].verts]
+        total, mix = sum(share for share, _ in corners), {}
+        for share, bones in corners:
+            for bone, weight in bones.items():
+                mix[bone] = mix.get(bone, 0) + weight * share / total
+        v[self.deform].clear()
+        for bone, weight in sorted(mix.items(), key=lambda item: -item[1])[:4]:
+            v[self.deform][bone] = weight
 
     def soften_weights(self, where, times=4):
         """Kemik paylarını komşularla karıştırır; `where` içindeki kumaş eklemde köşe yapmaz."""
@@ -363,6 +432,23 @@ class Piece:
             bmesh.ops.reverse_faces(self.bm, faces=faces)
         self.bm.normal_update()
         return grid
+
+    def absorb(self, other):
+        """`other` parçasını içine alır; ikisi aynı katmanda olmalı."""
+        made = {}
+        for v in other.bm.verts:
+            fresh = made[v] = self.bm.verts.new(v.co)
+            for bone, weight in v[other.deform].items():
+                fresh[self.deform][bone] = weight
+        for f in other.bm.faces:
+            fresh = self.bm.faces.new([made[v] for v in f.verts])
+            fresh.smooth = f.smooth
+            for mine, theirs in zip(fresh.loops, f.loops):
+                mine[self.uv].uv = theirs[other.uv].uv
+                mine[self.source_uv].uv = theirs[other.source_uv].uv
+        other.bm.free()
+        self.bm.normal_update()
+        return self
 
     def surface(self):
         self.bm.faces.ensure_lookup_table()

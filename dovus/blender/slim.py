@@ -10,9 +10,11 @@ import struct
 import numpy as np
 
 SIZE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
-FLOAT, SHORT = 5126, 5122
+FLOAT, SHORT, WHOLE = 5126, 5122, 5123
 # Atılan karenin çizgiden en çok ne kadar sapabileceği: dönüş (radyan) ve yer (metre).
 STRAY = {"rotation": 0.004, "translation": 0.001}
+# Bir yüz veya el biçiminde bundan az oynayan nokta oynamamış sayılır: yer (metre) ve yüzeyin yönü.
+STILL = {"POSITION": 1e-5, "NORMAL": 0.02}
 # İki kayıt arasında en çok bu kadar kare olur.
 LONGEST = 14
 
@@ -115,6 +117,74 @@ def squeeze(doc, blob):
     return blob
 
 
+def tighten(doc, blob):
+    """Doku yerini ve kemik paylarını 16 bite indirir: dosya küçülür, telefon da daha az veri okur."""
+    done = {}
+    for mesh in doc["meshes"]:
+        for primitive in mesh["primitives"]:
+            for name, index in primitive["attributes"].items():
+                accessor = doc["accessors"][index]
+                if index in done or name not in ("TEXCOORD_0", "WEIGHTS_0") or accessor["componentType"] != FLOAT:
+                    continue
+                values = numbers(doc, blob, index)
+                if name == "WEIGHTS_0":
+                    values = values / values.sum(1, keepdims=True)
+                if values.min() < 0 or values.max() > 1:
+                    continue
+                packed = np.round(values * 65535).astype("<u2")
+                blob += b"\0" * (-len(blob) % 4)
+                doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": packed.nbytes, "target": 34962})
+                accessor.update(bufferView=len(doc["bufferViews"]) - 1, componentType=WHOLE, normalized=True)
+                for key in ("byteOffset", "min", "max"):
+                    accessor.pop(key, None)
+                blob += packed.tobytes()
+                done[index] = True
+    return blob
+
+
+def hush(doc, blob):
+    """Yüz ve el biçimlerinde yerinden oynamayan noktaları atar: dışa aktarıcı yuvarlama farklarını da yazar."""
+    for mesh in doc["meshes"]:
+        for target in (t for p in mesh["primitives"] for t in p.get("targets", [])):
+            for name, index in target.items():
+                sparse = doc["accessors"][index].get("sparse")
+                if not sparse:
+                    continue
+                where, what = (doc["bufferViews"][sparse[part]["bufferView"]]["byteOffset"] for part in ("indices", "values"))
+                points = np.frombuffer(blob, {5121: "<u1", 5123: "<u2", 5125: "<u4"}[sparse["indices"]["componentType"]], sparse["count"], where)
+                values = np.frombuffer(blob, "<f4", sparse["count"] * 3, what).reshape(-1, 3)
+                moved = np.linalg.norm(values, axis=1) > STILL[name]
+                if not moved.any():
+                    continue
+                for part, kept in (("indices", points[moved]), ("values", values[moved])):
+                    blob += b"\0" * (-len(blob) % 4)
+                    doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": kept.nbytes})
+                    sparse[part]["bufferView"] = len(doc["bufferViews"]) - 1
+                    blob += kept.tobytes()
+                sparse["count"] = int(moved.sum())
+    return blob
+
+
+def bundle(doc, blob):
+    """Bütün hareket kayıtlarını tek parçada toplar: her birinin yerini ayrı ayrı anlatmak yer tutuyordu."""
+    whole, start = b"", {}
+    for animation in doc["animations"]:
+        for sampler in animation["samplers"]:
+            for index in (sampler["input"], sampler["output"]):
+                if index not in start:
+                    accessor = doc["accessors"][index]
+                    view = doc["bufferViews"][accessor["bufferView"]]
+                    assert "byteOffset" not in accessor
+                    start[index] = len(whole)
+                    whole += blob[view["byteOffset"]:view["byteOffset"] + view["byteLength"]]
+                    whole += b"\0" * (-len(whole) % 4)
+    blob += b"\0" * (-len(blob) % 4)
+    doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(whole)})
+    for index, at in start.items():
+        doc["accessors"][index].update(bufferView=len(doc["bufferViews"]) - 1, byteOffset=at)
+    return blob + whole
+
+
 def accessors_in(part):
     """Belgede görüntü noktalarına işaret eden bütün yerler: (sözlük, anahtar)."""
     for mesh in part["meshes"]:
@@ -147,7 +217,7 @@ def slim(path):
     for animation in doc["animations"]:
         animation["channels"] = [c for c in animation["channels"] if moves(doc, blob, animation, c)]
         animation["samplers"] = keep_used(animation["samplers"], [(c, "sampler") for c in animation["channels"]])
-    blob = squeeze(doc, blob)
+    blob = bundle(doc, hush(doc, tighten(doc, squeeze(doc, blob))))
     doc["accessors"] = keep_used(doc["accessors"], list(accessors_in(doc)))
     views = [(a, "bufferView") for a in doc["accessors"] if "bufferView" in a]
     views += [(a["sparse"][part], "bufferView") for a in doc["accessors"] if "sparse" in a for part in ("indices", "values")]

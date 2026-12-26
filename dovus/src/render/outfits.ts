@@ -83,7 +83,7 @@ export class Dye {
     this.accent.value.copy(newDye(own.accent, wanted.accent));
   }
 
-  /** Pürüz dokusunun kırmızısı ana rengin, mavisi ikinci rengin payıdır. */
+  /** Pürüz dokusunun kırmızısı ana rengin, mavisi ikinci rengin payıdır. İkisi birden doluysa orası metaldir. */
   apply(material: THREE.MeshStandardMaterial): void {
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { dyeMain: this.main, dyeAccent: this.accent, dyeOn: this.on, soot: this.soot, crust: this.crust, crustDark: this.crustDark, crustLight: this.crustLight, crustEdge: this.crustEdge });
@@ -98,7 +98,8 @@ export class Dye {
             return mix(mix(speck(cell), speck(cell + vec2(1, 0)), at.x), mix(speck(cell + vec2(0, 1)), speck(cell + vec2(1, 1)), at.x), at.y);
           }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          vec2 share = texelRoughness.rb * dyeOn;
+          float metal = smoothstep(0.15, 0.85, texelRoughness.r + texelRoughness.b - 1.0);
+          vec2 share = texelRoughness.rb * (1.0 - metal) * dyeOn;
           float cloth = dot(diffuseColor.rgb, vec3(${LUMINANCE.toArray().join(', ')}));
           diffuseColor.rgb = diffuseColor.rgb * max(0.0, 1.0 - share.x - share.y) + cloth * (dyeMain * share.x + dyeAccent * share.y);
           if (soot > 0.0) {
@@ -114,7 +115,9 @@ export class Dye {
             float crack = smoothstep(0.0, 0.10, abs(smudge(vMapUv * 19.0 + 5.0) - 0.5));
             vec3 shell = mix(crustDark, crustLight, lump) * (0.3 + 0.7 * crack);
             diffuseColor.rgb = mix(diffuseColor.rgb, shell, 0.94 * smoothstep(lump - crustEdge, lump + crustEdge, crust * (1.0 + 2.0 * crustEdge) - crustEdge));
-          }`);
+            metal *= 1.0 - crust;
+          }`)
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal * (1.0 - 0.6 * soot);');
     };
   }
 }

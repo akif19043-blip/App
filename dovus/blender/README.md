@@ -34,10 +34,11 @@ for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovu
 |---|---|
 | `roster.py` | Altı dövüşçü: vücut, yüz, saç, kıyafet, renk |
 | `detail.py` | Yakın plan ayrıntıları: saç çizgisi, kaş, kol kası, damar, kalın yaka ve kol ağzı. Dövüşçü `roster.py` içinde açar; şimdilik yalnızca Kor |
+| `armor.py` | Deri ve demir parçalar: kemer, kayış, toka, perçin, kolluk, omuzluk, çizme koncu; şimdilik yalnızca Kor |
 | `wardrobe.py` | Kıyafet ve saç parçalarını vücuda giydirme |
 | `drape.py` | Kumaşı bedene dökme: gerçek kırışıklar (dövüşçü başına bir dakika kadar) |
 | `motion.py` | Animasyonların pozları ve süreleri; her dövüşçünün stili `STYLES`, bitirişi `FINALES`, fırlatması `THROWS`, tutulanın hareketi `HELD`, güçleri ve kombosu `POWERS` içinde |
-| `slim.py` | GLB'den hiç değişmeyen animasyon kanallarını ve düz giden hareketin ara karelerini atma |
+| `slim.py` | GLB'yi küçültme: hiç değişmeyen animasyon kanallarını, düz giden hareketin ara karelerini, yüz ve el biçimlerinde oynamayan noktaları atma; sayıları kısaltma |
 | `hands.py` | Parmakları yumruk yapma ve açma |
 | `makehuman.py` | İnsan verisini okuma |
 | `fighters.py`, `geometry.py`, `texture.py`, `rig.py` | Dövüşçü temeli, yüz ifadeleri (`FACES`), sallanan kemikler; ağ, doku ve iskelet araçları |

@@ -52,6 +52,7 @@ def nearest(tree, p, grid=0.0009):
 class Detail:
     brawn = 0.0  # Kas hatlarının ne kadar belirginleştiği.
     veins = 0.0  # Kollardaki damar ve dirsek kırışığı.
+    carved = 0.45  # Kasların arasındaki çukurun ne kadar koyulaştığı.
     matte = 0.0  # Derinin ne kadar mat olduğu; ter yalnızca benek benek parlar.
     rooted = False  # Saç ve kaşın dibi deriye de boyanır; kenarı bıçak gibi kesilmez.
     locks = 0  # Alın ve şakak çizgisine eklenen saç tutamı.

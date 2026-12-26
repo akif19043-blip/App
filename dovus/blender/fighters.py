@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import bmesh
 import numpy as np
 
+from armor import Armor
 from detail import Detail
 from drape import drape
 from geometry import Noise, Piece, bump, nowhere, smoothstep
@@ -41,7 +42,7 @@ def lerp(a, b, t):
     return a + (b - a) * np.asarray(t)[..., None]
 
 
-class Fighter(Detail):
+class Fighter(Detail, Armor):
     name = ""
     height = 1.8
     targets = {}
@@ -145,8 +146,14 @@ class Fighter(Detail):
         weave: kumaşın dokuması (`WEAVES`); yoksa kumaş değildir.
         """
         self.layers.append(SimpleNamespace(photo=photo, dye=dye, normal=normal, folds=folds, rough=rough, crush=crush,
-                                           shaded=shaded, weave=weave, draped=None, crease=1.0, seams=None, pulled=None, fade=1.0))
+                                           shaded=shaded, weave=weave, draped=None, crease=1.0, seams=None, pulled=None, fade=1.0, finish=None, patches=None))
         return len(self.layers) - 1
+
+    def hard(self, finish, shaded=1.0):
+        """Deri ya da demir katmanı. finish: (konum, kendi dokusundaki yeri; metre) -> renk, pürüz, yükseklik, metal payı."""
+        region = self.layer(photo="flat", shaded=shaded)
+        self.layers[region].finish = finish
+        return region
 
     def dyed(self, color, low=0.0, gain=1.0):
         """Gri fotoğrafı, adı verilen renge boyar; dikiş ve kırışık izleri kalır."""
@@ -178,8 +185,8 @@ class Fighter(Detail):
             piece.inflate(lambda q: np.full(len(q), loose))
         return piece
 
-    def billow(self, piece, waist, ankle, loose):
-        """Paçaları şalvar gibi bollaştırır, bilekte toplar."""
+    def billow(self, piece, waist, ankle, loose, belly=0.35):
+        """Paçaları şalvar gibi bollaştırır, bilekte toplar. belly: en bol yer; dizde 0, bilekte 1."""
         crotch = self.j.LeftUpLeg[2] - 0.10
 
         def amount(q):
@@ -187,7 +194,7 @@ class Fighter(Detail):
             leg = smoothstep(crotch + 0.12, crotch - 0.2, q[:, 2])
             gather = 1 - smoothstep(ankle - 0.13, ankle - 0.01, shin)
             folds = 1 + 0.5 * self.noise(q * [1, 1, 0.35], 14, 2)
-            return loose * leg * (0.35 + 0.65 * bump(shin, 0.35, 0.55)) * gather * folds
+            return loose * leg * (0.35 + 0.65 * bump(shin, belly, 0.55)) * gather * folds
 
         piece.inflate(amount)
         q = piece.points
@@ -345,8 +352,8 @@ class Fighter(Detail):
             piece.cut(a + (b - a) * amount, b - a, lambda c, s=sign, z=a[2]: c.x * s > (0.17 if c.z > z - 0.08 else low))
         return piece
 
-    def sash(self, z, tall, thick, garment, dye, knot_side=0.35, weave="linen"):
-        """Belden dolanan kuşak: çevreyi giysiden ölçer, önde düğüm ve iki uç bırakır."""
+    def sash(self, z, tall, thick, garment, dye, knot_side=0.35, weave="linen", knot=True):
+        """Belden dolanan kuşak: çevreyi giysiden ölçer, önde düğüm ve iki uç bırakır. knot: False ise uçlar alttan sarkar."""
         p = Piece(self.bones, self.layer(photo="flat", dye=dye, folds=0.002, weave=weave))
         around = 40
         angles = np.linspace(0, 2 * np.pi, around, endpoint=False)
@@ -379,6 +386,10 @@ class Fighter(Detail):
         out = np.array([np.cos(a), np.sin(a), 0])
         side = np.array([-out[1], out[0], 0])
         base = np.array([*center, z]) + out * (radius[k] + thick)
+        if not knot:
+            base -= [*out[:2] * 0.006, tall * 0.40]
+            self.tails(p, base, out, ((-0.020, 0.27, -0.10), (0.026, 0.22, 0.16)))
+            return p
         turn = np.linspace(0, 2 * np.pi, 8, endpoint=False)
         blob = [base + out * (0.004 + 0.022 * np.sin(v)) + (np.outer(np.cos(turn), side) * 0.034
                 + np.outer(np.sin(turn), [0, 0, 1]) * tall * 0.5) * np.cos(v) for v in np.linspace(0, np.pi / 2, 4)]
@@ -531,13 +542,10 @@ class Fighter(Detail):
 
         Oyunda değişebilen iki rengin payını da verir.
         """
+        if layer.finish:
+            return self.paint_hard(layer, p, flat, depth)
         color = layer.dye(photo, p, uv) if layer.dye else photo
-        shares = np.zeros((len(p), 2))
-        for k, name in enumerate(self.dyes if layer.dye else ()):
-            known = getattr(self, name)
-            setattr(self, name, known * 0)
-            shares[:, k] = 1 - layer.dye(photo, p, uv).sum(1) / np.maximum(color.sum(1), 1e-6)
-            setattr(self, name, known)
+        shares = self.shares(lambda: layer.dye(photo, p, uv), color) if layer.dye else np.zeros((len(p), 2))
         rough = np.full(len(p), layer.rough) if np.isscalar(layer.rough) else layer.rough(photo)
         crease = self.noise(p * (0.4, 0.4, 2.2) + 0.03 * self.noise(p, 11)[:, None], 22, 3)
         fold = layer.folds * np.clip(1 - np.abs(crease) * 2.2, -0.6, 1)
@@ -565,7 +573,32 @@ class Fighter(Detail):
             color = lerp(color, DIRT, dirt)
             shares = shares * (1 - dirt)[:, None]
             rough = rough + 0.05 * self.noise(p, 40, 2)
-        return color, rough, fold + bumps, np.clip(shares, 0, 1)
+        height = fold + bumps
+        if layer.patches:
+            under = color, rough, height
+            color, rough, height, here = layer.patches(p, *under)
+            shares = lerp(shares, self.shares(lambda: layer.patches(p, *under)[0], color), here)
+        return color, rough, height, np.clip(shares, 0, 1)
+
+    def shares(self, paint, color):
+        """Oyunda değişebilen iki rengin payı: o renk siyah olsaydı ne kadar kararırdı."""
+        out = np.zeros((len(color), 2))
+        for k, name in enumerate(self.dyes):
+            known = getattr(self, name)
+            setattr(self, name, known * 0)
+            out[:, k] = 1 - paint().sum(1) / np.maximum(color.sum(1), 1e-6)
+            setattr(self, name, known)
+        return np.clip(out, 0, 1)
+
+    def paint_hard(self, layer, p, flat, depth):
+        """Deri ve demir. Metalde iki pay da 1 olur; oyun metali buradan anlar (`outfits.ts`)."""
+        color, rough, height, metal = layer.finish(p, flat)
+        shares = self.shares(lambda: layer.finish(p, flat)[0], color)
+        deep = np.clip(-depth / 0.007, 0, 1)
+        dirt = (1 - metal) * smoothstep(0.40, 0.02, p[:, 2]) * np.clip(0.45 + 0.75 * self.noise(p, 13, 3), 0, 1) * 0.30
+        color = lerp(color * (1 - 0.35 * deep)[:, None], DIRT, dirt)
+        shares = np.clip(shares * (1 - dirt - metal)[:, None], 0, 1) + metal[:, None]
+        return color, rough + 0.12 * dirt, height, np.clip(shares, 0, 1)
 
     def threads(self, weave, flat):
         """Dokumanın rengi ve yüksekliği (metre). İplikler gerçeğinden kalındır; oyunda dövüşçü uzaktan görünür."""

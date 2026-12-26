@@ -88,8 +88,8 @@ def export(fighter, folder, info):
     path = os.path.join(folder, f"{fighter.name}.glb")
     for track in bpy.data.objects["Armature"].animation_data.nla_tracks:
         track.mute = False
-    # Pürüz görüntüsünün mavisi metal değil, kıyafet renginin payıdır. Metal girişine bağlanmazsa
-    # dışa aktarıcı kırmızı ve maviyi siler; oyun metali kapatır (`models.ts`).
+    # Pürüz görüntüsünün mavisi metal değil, kıyafet renginin payıdır. Metal girişine bağlanmazsa dışa
+    # aktarıcı kırmızı ve maviyi siler. Nerenin metal olduğunu oyun kendisi bulur (`src/render/outfits.ts`).
     tree = bpy.data.materials[f"{fighter.name}_body"].node_tree
     split = next(n for n in tree.nodes if n.type == "SEPARATE_COLOR")
     tree.links.new(split.outputs["Blue"], tree.nodes["Principled BSDF"].inputs["Metallic"])

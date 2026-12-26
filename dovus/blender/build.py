@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drape import wrinkles  # noqa: E402
 from fighters import EYE, SKIN  # noqa: E402
-from geometry import MORPH  # noqa: E402
+from geometry import MORPH, smoothstep  # noqa: E402
 from makehuman import HumanData  # noqa: E402
 from rig import armature, bake, export  # noqa: E402
 from roster import ALL  # noqa: E402
@@ -206,7 +206,7 @@ def paint(obj, fighter, folder):
             photo, broad = (sample(i, st)[:, :3] for i in (images.image(fighter.skin_photo), images.blurry(fighter.skin_photo)))
             c, r, h = fighter.paint_skin(p, t[:, 10:13], broad + (photo - broad) * SKIN_DETAIL)
             # Işık tenin içinden geçer: gölgeler gri değil, sıcak olur.
-            light = light ** WARM * (1 + 0.45 * cavity)[:, None]
+            light = light ** WARM * (1 + fighter.carved * cavity)[:, None]
         elif region == EYE:
             c = sample(images.image(fighter.eye_photo), st)[:, :3]
             r, h = np.full(len(p), 0.08), np.zeros(len(p))
@@ -228,6 +228,8 @@ def paint(obj, fighter, folder):
                 bend[here] += np.stack([(way * axis).sum(1) for axis in axes], axis=1) / out[:, None] * layer.crease
             mine = np.unique(owner[here])
             c, r, h, dyes[here] = fighter.paint_cloth(layer, p, st * metres(points[triangles[mine]], source[mine]), st, photo, depth)
+            if layer.finish:  # Işık girmeyen yer parlamaz.
+                r = r + (1 - r) * 0.7 * smoothstep(0.75, 0.25, t[:, 8])
             light = 1 + (light * (1 + 0.30 * cavity)[:, None] - 1) * layer.shaded
             if layer.normal:
                 slope = (sample(images.image(layer.normal), st)[:, :2] * 2 - 1) * layer.crush
@@ -237,6 +239,7 @@ def paint(obj, fighter, folder):
     normal[..., :2] += bend * np.maximum(normal[..., 2:], 0.3)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
     # Oyun pürüzü yeşilden okur; kırmızı ve mavi, kıyafet renginin nerede değişeceğini söyler.
+    # İkisi birden doluysa orası demir ya da pirinçtir.
     pack = np.stack([dyes[..., 0], rough, dyes[..., 1]], axis=2)
     made = {}
     for name, data, is_color, final in (("color", color, True, COLOR_SIZE), ("normal", normal * 0.5 + 0.5, False, DETAIL_SIZE),
@@ -275,6 +278,8 @@ def strand_atlas(fighter, pieces, folder):
         placed = (uv - low) / (high - low) * [w, h] + [x0, y0]
         for l, (a, b) in zip(loops, placed):
             l.uv = (a / atlas.shape[1], b / size)
+    # Saydamlık 16 basamağa iner; gözle fark edilmez, dosya küçülür.
+    atlas[..., 3] = np.round(np.clip(atlas[..., 3], 0, 1) * 15) / 15
     image = bpy.data.images.new(f"{fighter.name}_hair", atlas.shape[1], size, alpha=True)
     image.colorspace_settings.name = "sRGB"
     image.pixels.foreach_set(np.clip(atlas, 0, 1).ravel())

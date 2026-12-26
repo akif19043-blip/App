@@ -55,6 +55,8 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   hareketi `blender/motion.py` (`FINALES`), görüntüsü `src/render/acts/` (her bitirişe bir dosya; seçeni `src/render/finales.ts`). İki dosyadaki kareler aynı olmalı.
   Bitiriş, oyuncunun K.O. ile kazandığı her raunttan sonra yapılabilir ve sonucu değiştirmez. Kansızdır.
 - Kıyafet renkleri `src/render/outfits.ts` içindedir. İlk renk `blender/roster.py` içindeki `dyes` ile aynı olmalı.
+- Deri ve demir parçalar `blender/armor.py` ile kurulur. Kıyafetin pürüz dokusunda iki renk payı (kırmızı ve mavi) birden doluysa orası
+  metaldir; parlaklığını `src/render/outfits.ts` verir ve renk seçimi orayı değiştirmez.
 - Yüz (`src/render/face.ts`), sallanan kumaş (`src/render/sway.ts`) ve yorgun duruş yalnızca görünüştür.
   Dövüşçülerin duruşu ve vuruşu farklı görünür, ama vuruş kareleri ve süreleri `blender/motion.py` içinde hepsinde aynıdır.
 - Sesler `public/sounds/` içindedir ve `sound/build.py` ile üretilir; WAV dosyalarını elle değiştirme.

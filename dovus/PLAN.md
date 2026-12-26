@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 15'te Kor ayrıntılandı, ama kullanıcı görünüşü hâlâ yeterli bulmadı. Aşama 16'nın (yeni görünüş) ilk adımı bitti: yeni Yanardağ Eteği. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcının Aşama 18'i telefonda denemesi bekleniyor.
+**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 15'te Kor ayrıntılandı, ama kullanıcı görünüşü hâlâ yeterli bulmadı. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcı önce görünüşe geçmek istedi: Aşama 16'nın 2. adımında yeni Kor yapıldı. Kullanıcının yeni Kor'a bakması bekleniyor; beğenirse öbür beş dövüşçü aynı kalitede yapılır.
 
 ## Oyun
 
@@ -29,10 +29,10 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 13 | Denge, öğretici, turnuva | Yeni oynayan da öğreniyor; 5 rakibi yenen kupa alıyor | Bitti |
 | 14 | Arkadaşınla internetten maç | İki telefon oda koduyla aynı maçı oynuyor | Yapılıyor |
 | 15 | Ayrıntılı dövüşçüler: saç, kas, deri, kıyafet | Dövüşçüler yakından da gerçek duruyor, telefonda yine 60 FPS | Kor yapıldı; devamı Aşama 16'da |
-| 16 | Yeni görünüş: dünya, vücut ve kıyafet, efekt | Oyun baştan sona daha görkemli duruyor, telefonda yine 60 FPS | Yapılıyor (1. adım bitti) |
+| 16 | Yeni görünüş: dünya, vücut ve kıyafet, efekt | Oyun baştan sona daha görkemli duruyor, telefonda yine 60 FPS | Yapılıyor (yeni Kor'a bakılması bekleniyor) |
 | 17 | Kor'un güçleri ve kendi kombosu; daha kısa bekleme, sık dolan Özel, uzun tutma | Kor öbürlerinden farklı dövüşüyor | Yapıldı |
 | 18 | Öbür beş dövüşçünün güçleri ve komboları | Altı dövüşçünün altı ayrı tarzı var | Yapıldı, oynanması bekleniyor |
-| 19 | Güç çubuğu, kombodan kurtulma, son koz | Geride kalan da maçı çevirebiliyor | Aşama 18 beğenilince |
+| 19 | Güç çubuğu, kombodan kurtulma, son koz | Geride kalan da maçı çevirebiliyor | Aşama 16'dan sonra |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -470,8 +470,30 @@ Vuruşlar, denge, isimler ve Kor'un turuncu, altın ve siyah renkleri değişmez
 
 **2. Vücut ve kıyafet**
 
-- [ ] Kor: geniş omuz, kalın kol, alçak ve sağlam duruş
-- [ ] Deri yelek, kolluk, kemer ve çizme
+Kullanıcının isteği: öbürlerinin de görünüşü düzelsin, daha ayrıntılı olsun. Sıra: önce yalnız Kor, beğenilirse öbür beşi.
+
+- [x] Kor: geniş omuz, kalın kol, daha belirgin kas ve damar, alçak ve sağlam duruş
+- [x] Yanık deri yelek, sağ omuzda dövme demir, alev tokalı kemer, demirli deri kolluk, çizme, diz yaması
+- [x] Sol kolda alev dövmesi, sağ yanakta eski yara izi
+- [x] Metal metal gibi, deri deri gibi parlıyor; dikişler ve yıpranmış kenarlar belli oluyor
+- [x] Üç kıyafet renginde kumaş değişiyor, deri ve demir aynı kalıyor
+- [x] Bütün hareketlere, güçlere ve bitirişlere bakıldı: kıyafette yırtılma ve boşluk yok
+- [ ] Kullanıcı telefonda baktı ve beğendi; FPS 60'ın altına düşmüyor
+
+| Kor | Eski | Yeni |
+|---|---|---|
+| Üçgen | 17.052 | 25.831 |
+| Dosya | 2,45 MB | 2,27 MB |
+
+Kor beğenilirse öbürleri. Ana renkleri değişmez:
+
+| Dövüşçü | Yeni görünüş |
+|---|---|
+| Poyraz | Kat kat, rüzgârda uçuşan ceket, örme göğüslük, atkı, sargılı baldır, bot |
+| Derya | Pul desenli su zırhı, gümüş tokalı kemer, bileklik, dizlik; kask gibi duran saç düzelir |
+| Toprak | Kalın deri önlük, taş omuzluk, geniş kemer, demirci eldiveni, ağır çizme; belinden çıkan sivri parça düzelir |
+| Şimşek | Kısa dövüş ceketi, bakır şeritler, parmaksız eldiven, dizlik, bot |
+| Ayaz | Uzun buz ceketi, kristal omuzluk, gümüş işleme, kürk yaka; yakasındaki sivri uç düzelir |
 
 **3. Grafik ve efekt**
 
@@ -482,7 +504,7 @@ Vuruşlar, denge, isimler ve Kor'un turuncu, altın ve siyah renkleri değişmez
 
 ## Aşama 17: Kor'un güçleri
 
-Öncelik buna geçti; Aşama 16'nın 2. ve 3. adımı bundan sonra. Güçler özgündür: bir yön ve Özel ile yapılır.
+Güçler özgündür: bir yön ve Özel ile yapılır.
 
 | Tuşlar | Hareket | Hasar | Nasıl kaçılır |
 |---|---|---|---|
