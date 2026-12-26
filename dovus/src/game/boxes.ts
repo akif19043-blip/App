@@ -25,6 +25,11 @@ export function guardbox(f: Fighter): Box | null {
   return f.attack !== null && ATTACKS[f.attack].reflects ? hitbox(f) : null;
 }
 
+/** Önünden gelen vuruşu geri çevirecek halde mi? */
+export function mirrors(f: Fighter, from: number): boolean {
+  return f.attack !== null && ATTACKS[f.attack].counters === true && attackPhase(f.attack, f.stateFrame) === 'active' && (from - f.x) * f.facing > 0;
+}
+
 /** Vuruşların içinden geçtiği bir güç mü yapıyor? */
 function evades(f: Fighter): boolean {
   const [from, to] = (f.attack && ATTACKS[f.attack].evades) || [0, 0];
@@ -54,7 +59,8 @@ export function bodybox(f: Fighter): Box | null {
 /** Saldırının vurduğu kutu. Yalnızca active karelerde vardır. */
 export function hitbox(f: Fighter): Box | null {
   if (f.attack === null || attackPhase(f.attack, f.stateFrame) !== 'active') return null;
-  if (ATTACKS[f.attack].projectile || ATTACKS[f.attack].armours) return null;
+  const { projectile, armours, counters } = ATTACKS[f.attack];
+  if (projectile || armours || counters) return null;
   const { from, to, bottom, top } = ATTACKS[f.attack].box;
   const near = f.x + from * f.facing;
   const far = f.x + to * f.facing;

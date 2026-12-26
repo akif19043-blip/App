@@ -5,6 +5,7 @@ import { clipFor, ClipPlayer, hitClip, openHand, raisedFingers, wrapClipTime, ty
 import { ContactShadow } from './contactShadow';
 import { EXPRESSIONS, Face, lookFor } from './face';
 import type { FighterModel } from './models';
+import { CRUST } from './outfits';
 import { Morphs } from './morphs';
 import { SkeletonPose } from './skeletonPose';
 import { Sway } from './sway';
@@ -43,7 +44,7 @@ export class FighterView {
   soot = 0;
   /** Ayaz'ın buzu değince titreyip mavileşir; kendine gelince geçer. */
   private chill = 0;
-  /** Gövdesini kaplayan taş, 0 ile 1 arası. */
+  /** Gövdesini kaplayan taş veya kırağı, 0 ile 1 arası. */
   private crust = 0;
   private readonly hand: THREE.Object3D;
   private readonly toe: THREE.Object3D;
@@ -134,6 +135,15 @@ export class FighterView {
     this.previousPosition.copy(this.position);
   }
 
+  private cover(kind: keyof typeof CRUST, goal: number, speed: number): void {
+    const { crustDark, crustLight, crustEdge } = this.model.dye;
+    const { dark, light, edge } = CRUST[kind];
+    crustDark.value.copy(dark);
+    crustLight.value.copy(light);
+    crustEdge.value = edge;
+    this.crust = Math.min(goal, this.crust + speed);
+  }
+
   /** Vuruş değdi. `height` gövdedeki yüksekliktir: 0 ayak, 1 baş. `step` çağrılmadan önce bildirilir. */
   struck(height: number): void {
     this.player.hit = hitClip(height);
@@ -171,7 +181,10 @@ export class FighterView {
     }
     this.shiver = 0;
     // Yavaşça taş kesilir, bir anda dökülür.
-    this.crust = f.armour > 0 ? Math.min(1, this.crust + 0.09) : Math.max(0, this.crust - 0.25);
+    if (f.armour > 0) this.cover('stone', 1, 0.09);
+    // Karda yavaşlayanın üstü yer yer kırağı tutar.
+    else if (f.slowed > 0) this.cover('frost', Math.min(0.46, f.slowed / 40), 0.03);
+    else this.crust = Math.max(0, this.crust - 0.25);
     if (f.state !== 'hit') this.chill = Math.max(0, this.chill - 0.08);
 
     const goal = f.facing === 1 ? 0 : 1;

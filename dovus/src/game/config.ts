@@ -6,9 +6,9 @@
 
 export type SpecialId = 'ember' | 'gale' | 'tide' | 'quake' | 'bolt' | 'frost';
 /** Bir yöne basarken Özel'e basınca çıkan güçler. */
-export type PowerId = 'knee' | 'firewall' | 'pillar' | 'pull' | 'drift' | 'twister' | 'whip' | 'backwash' | 'whirlpool' | 'charge' | 'stoneskin' | 'rampart' | 'blink' | 'snare' | 'skybolt';
+export type PowerId = 'knee' | 'firewall' | 'pillar' | 'pull' | 'drift' | 'twister' | 'whip' | 'backwash' | 'whirlpool' | 'charge' | 'stoneskin' | 'rampart' | 'blink' | 'snare' | 'skybolt' | 'spikes' | 'glass' | 'snow';
 /** Kendi kombolarının vuruşları. */
-export type ComboId = 'uppercut' | 'whirlkick' | 'swell' | 'anvil' | 'flurry' | 'spark';
+export type ComboId = 'uppercut' | 'whirlkick' | 'swell' | 'anvil' | 'flurry' | 'spark' | 'icepalm';
 export type AttackId = 'punch' | 'kick' | 'lowKick' | 'airKick' | 'hook' | 'finisher' | 'grab' | SpecialId | PowerId | ComboId;
 export const CHARACTER_IDS = ['kor', 'poyraz', 'derya', 'toprak', 'simsek', 'ayaz'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
@@ -76,6 +76,10 @@ export interface AttackConfig {
   reflects?: boolean;
   /** Bloklanmazsa rakip bu kadar kare yürüyemez, atılamaz ve zıplayamaz. */
   roots?: number;
+  /** Bloklanmazsa rakip bu kadar kare yavaş yürür ve atılır. */
+  slows?: number;
+  /** Vurmaz; vuruş süresince önünden vuranın vuruşunu ona geri çevirir. Atılanı kırar; tutmayı durdurmaz. */
+  counters?: boolean;
   /** Vurmaz; yapanı bu kadar kare taş kaplar. Taş, yediği ilk vuruşu yutup dökülür. Tutmayı durdurmaz. */
   armours?: number;
   /** Vurmaz, tutar: blok durdurmaz. Hasarı fırlatılan rakip yere çarpınca verir (`THROW`). */
@@ -588,15 +592,74 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     shake: 0.6,
     projectile: { speed: 0.105, frames: 56, halfWidth: 0.24 },
   },
+  // Buz Dikenleri (ileri + Özel): yerden sıra sıra çıkar. Uzundur ama alçaktır; üstünden zıplanır.
+  spikes: {
+    startup: 15,
+    active: 7,
+    recovery: 18,
+    damage: 9,
+    pushback: 0.5,
+    hitStun: 25,
+    blockStun: 13,
+    box: { from: 0.3, to: 2.3, bottom: 0, top: 0.75 },
+    lunge: 0,
+    freeze: 8,
+    shake: 0.5,
+  },
+  // Buz Aynası (geri + Özel): o sırada vuranın vuruşu kendisine döner. Vuran olmazsa Ayaz açık kalır.
+  glass: {
+    startup: 6,
+    active: 18,
+    recovery: 18,
+    damage: 10,
+    pushback: 0.8,
+    hitStun: 30,
+    blockStun: 12,
+    box: { from: 0.2, to: 0.7, bottom: 0.2, top: 1.8 },
+    lunge: 0,
+    freeze: 10,
+    shake: 0.7,
+    counters: true,
+  },
+  // Ağır Kar (aşağı + Özel): rakibin üstüne yağar. İçinde kalan bir süre yavaşlar; zıplamak kurtarmaz, çıkmak gerekir.
+  snow: {
+    startup: 16,
+    active: 6,
+    recovery: 16,
+    damage: 6,
+    pushback: 0,
+    hitStun: 15,
+    blockStun: 12,
+    box: { from: 0.2, to: 0.8, bottom: 0, top: 2.2 },
+    lunge: 0,
+    freeze: 5,
+    shake: 0.25,
+    slows: 180,
+    projectile: { speed: 0, frames: 96, halfWidth: 0.5, delay: 24, seek: 3.6 },
+  },
+  // Ayaz'ın kendi kombosu: tekmesi değince buz tutan avcuyla kısa süre dondurur.
+  icepalm: {
+    startup: 9,
+    active: 4,
+    recovery: 19,
+    damage: 8,
+    pushback: 0.4,
+    hitStun: 26,
+    blockStun: 9,
+    box: { from: 0.2, to: 1.1, bottom: 0.9, top: 1.5 },
+    lunge: 0.7,
+    freeze: 12,
+    shake: 0.6,
+  },
 };
 
 export interface CharacterConfig {
   /** Yönsüz Özel. */
   special: SpecialId;
   /** Baktığı yöne, geriye veya aşağı basarken Özel. Hepsi aynı dolmayı harcar. */
-  powers?: Record<PowerDirection, PowerId>;
+  powers: Record<PowerDirection, PowerId>;
   /** Yalnızca onun yapabildiği kombo: hangi vuruştan sonra hangi tuş? */
-  combo?: Partial<Record<AttackId, FollowUp>>;
+  combo: Partial<Record<AttackId, FollowUp>>;
 }
 export type PowerDirection = 'forward' | 'back' | 'down';
 
@@ -626,12 +689,16 @@ export const CHARACTERS: Record<CharacterId, CharacterConfig> = {
     powers: { forward: 'blink', back: 'snare', down: 'skybolt' },
     combo: { hook: { button: 'punch', attack: 'flurry' }, flurry: { button: 'punch', attack: 'spark' } },
   },
-  ayaz: { special: 'frost' },
+  ayaz: {
+    special: 'frost',
+    powers: { forward: 'spikes', back: 'glass', down: 'snow' },
+    combo: { kick: { button: 'punch', attack: 'icepalm' } },
+  },
 };
 
 /** Bu dövüşçünün, bu vuruşu değince yapabileceği devam vuruşları. */
 export const followUps = (character: CharacterId, attack: AttackId): FollowUp[] =>
-  [ATTACKS[attack].next, CHARACTERS[character].combo?.[attack]].filter((next) => next !== undefined);
+  [ATTACKS[attack].next, CHARACTERS[character].combo[attack]].filter((next) => next !== undefined);
 
 /** Tutulan rakibin fırlatılması. Bütün dövüşçülerde süreler ve hasar aynıdır; görünüşleri `THROWS` içindedir. */
 export const THROW = {
@@ -717,6 +784,8 @@ export const FIGHTER = {
   walkBack: 0.035,
   jumpVelocity: 0.191,
   jumpDrift: 0.07,
+  /** Karda yavaşlayanın yürümesi, atılması ve zıplayınca gittiği yol bu kadar azalır. */
+  slowed: 0.5,
   gravity: 0.0087,
   /** Geri itme hızının her karede korunan kısmı. */
   pushFriction: 0.8,

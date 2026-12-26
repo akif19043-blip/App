@@ -16,6 +16,7 @@ export const LESSON_TEXTS: Record<LessonId, Text> = {
   block: { title: 'Blok', touch: 'Rakip yumruk atacak. Blok’a basılı tut.', keys: 'Rakip yumruk atacak. L’ye basılı tut.' },
   combo: { title: 'Kombo', touch: 'Yanına git, hızlıca bas: Yumruk, Yumruk, Tekme.', keys: 'Yanına git, hızlıca bas: J, J, K.' },
   special: { title: 'Özel', touch: 'Özel doldu, bas. Dövüşte 3 saniyede dolar.', keys: 'Özel doldu, Ş’ye bas. Dövüşte 3 saniyede dolar.' },
+  power: { title: 'Güçler', touch: 'Rakibe doğru basarken Özel’e bas. Geri ve aşağı da dene.', keys: 'D’ye basarken Ş’ye bas. A ve S ile de dene.' },
   grab: { title: 'Tutma', touch: 'Rakip hep blokta. Yanına git, Tut’a bas.', keys: 'Rakip hep blokta. Yanına git, H’ye bas.' },
   escape: { title: 'Kurtulma', touch: 'Rakip seni tutacak. Tut parlayınca hemen bas.', keys: 'Rakip seni tutacak. Tutunca hemen H’ye bas.' },
   dash: { title: 'Atılma', touch: 'Aynı yöne iki kez hızlı bas.', keys: 'Aynı yöne iki kez hızlı bas: D, D.' },

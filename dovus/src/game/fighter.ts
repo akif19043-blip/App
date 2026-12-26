@@ -66,6 +66,8 @@ export interface Fighter {
   rooted: number;
   /** Taş zırhı bu kadar kare daha durur. */
   armour: number;
+  /** Bu kadar kare daha yavaş yürür. */
+  slowed: number;
   /** Son basılan yön, üstünden geçen kare ve arka arkaya ikinci kez mi basıldığı. */
   tap: { direction: -1 | 0 | 1; age: number; twice: boolean };
   /** Hangi atışla fırlatılıyor? Yalnızca tutulmuşken doludur. */
@@ -95,6 +97,7 @@ export function createFighter(character: CharacterId, x: number, facing: 1 | -1)
     stun: 0,
     rooted: 0,
     armour: 0,
+    slowed: 0,
     tap: { direction: 0, age: 0, twice: false },
     thrown: null,
     escapes: false,
@@ -136,16 +139,17 @@ function startAttack(f: Fighter, id: AttackId): void {
 /** Özel'i harcayan hareket mi? Yönsüz olan ve yönlü güçler aynı dolmayı paylaşır. */
 export function spendsSpecial(character: CharacterId, id: AttackId): boolean {
   const { special, powers } = CHARACTERS[character];
-  return id === special || Object.values<AttackId>(powers ?? {}).includes(id);
+  return id === special || Object.values<AttackId>(powers).includes(id);
 }
 
+/** Karda yavaşlayanın hızı. */
+const pace = (f: Fighter): number => (f.slowed > 0 ? FIGHTER.slowed : 1);
 const directionOf = (input: InputFrame): -1 | 0 | 1 => (Number(input.right) - Number(input.left)) as -1 | 0 | 1;
 const pressed = (f: Fighter, input: InputFrame, button: Button) => input[button] && !f.previousInput[button];
 
 /** Özel'e basınca çıkan hareket; basılı yöne göre değişir. */
 function chosenSpecial(f: Fighter, input: InputFrame): AttackId {
   const { special, powers } = CHARACTERS[f.character];
-  if (!powers) return special;
   if (input.down) return powers.down;
   const direction = directionOf(input);
   if (direction === 0) return special;
@@ -210,7 +214,7 @@ function decide(f: Fighter, { input, opponent, hasWon }: StepContext): void {
 
   if (input.block) return stay(f, 'block');
   if (input.down) {
-    if (CHARACTERS[f.character].powers && pressed(f, input, 'special') && f.specialWait === 0) return startAttack(f, chosenSpecial(f, input));
+    if (pressed(f, input, 'special') && f.specialWait === 0) return startAttack(f, chosenSpecial(f, input));
     return pressed(f, input, 'kick') ? startAttack(f, 'lowKick') : stay(f, 'crouch');
   }
   const attack = chosenAttack(f, input);
@@ -218,7 +222,7 @@ function decide(f: Fighter, { input, opponent, hasWon }: StepContext): void {
   if (f.rooted > 0) return stay(f, 'idle');
   if (input.up) {
     enter(f, 'jump');
-    f.vx = direction * FIGHTER.jumpDrift;
+    f.vx = direction * FIGHTER.jumpDrift * pace(f);
     f.vy = FIGHTER.jumpVelocity;
     return;
   }
@@ -229,7 +233,7 @@ function decide(f: Fighter, { input, opponent, hasWon }: StepContext): void {
       return startDash(f, direction, opponent);
     }
     stay(f, 'walk');
-    f.vx = direction * (direction === f.facing ? FIGHTER.walkForward : FIGHTER.walkBack);
+    f.vx = direction * (direction === f.facing ? FIGHTER.walkForward : FIGHTER.walkBack) * pace(f);
     return;
   }
   stay(f, 'idle');
@@ -244,7 +248,7 @@ function startDash(f: Fighter, direction: 1 | -1, opponent: Fighter): void {
 function glide(f: Fighter, opponent: Fighter): void {
   const forward = f.state === 'dash';
   const { frames, distance } = forward ? DASH.forward : DASH.back;
-  const step = (distance * 2 * (frames - f.stateFrame - 0.5)) / frames ** 2;
+  const step = ((distance * 2 * (frames - f.stateFrame - 0.5)) / frames ** 2) * pace(f);
   const room = opponent.y > 0 ? Infinity : Math.max(0, Math.abs(opponent.x - f.x) - 2 * BODY.halfWidth);
   f.vx = f.facing * (forward ? Math.min(step, room) : -step);
 }
@@ -372,6 +376,7 @@ export function stepFighter(f: Fighter, context: StepContext): void {
   if (f.specialWait > 0) f.specialWait--;
   if (f.rooted > 0) f.rooted--;
   if (f.armour > 0) f.armour--;
+  if (f.slowed > 0) f.slowed--;
   hear(f, context.input);
   STATES[f.state](f, context);
   move(f);
@@ -404,6 +409,7 @@ export function takeHit(f: Fighter, id: AttackId, direction: 1 | -1): boolean {
     enter(f, attack.lifts ? 'aloft' : 'hit');
     f.vy = attack.lifts ?? f.vy;
     f.rooted = attack.roots ?? f.rooted;
+    f.slowed = attack.slows ?? f.slowed;
   }
   return blocked;
 }

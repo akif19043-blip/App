@@ -16,9 +16,9 @@ export interface Persona {
   special: string;
   about: string;
   /** Yön + Özel ile yaptıkları. */
-  powers?: Record<PowerDirection, Move>;
+  powers: Record<PowerDirection, Move>;
   /** Kendi kombosu ve sırayla basılan düğmeler. */
-  combo?: Move & { keys: string };
+  combo: Move & { keys: string };
   /** Bitirişinin adı. */
   finale: string;
 }
@@ -102,7 +102,20 @@ export const ROSTER: Record<CharacterId, Persona> = {
     combo: { name: 'Dörtlü Çakış', keys: '4 kez Yumruk', about: 'Sonuncusu elektrikle iter.' },
     finale: 'Geç Gelen Gök Gürültüsü',
   },
-  ayaz: { name: 'Ayaz', power: 'Buz', color: '#6fb9e8', special: 'Buz Kıymığı', about: 'Değerse uzun süre dondurur. Altından eğilinir.', finale: 'Buz Pisti' },
+  ayaz: {
+    name: 'Ayaz',
+    power: 'Buz',
+    color: '#6fb9e8',
+    special: 'Buz Kıymığı',
+    about: 'Değerse uzun süre dondurur. Altından eğilinir.',
+    powers: {
+      forward: { name: 'Buz Dikenleri', about: 'Yerden sıra sıra çıkar. Üstünden zıplanır.' },
+      back: { name: 'Buz Aynası', about: 'O an vuranın vuruşu kendisine döner.' },
+      down: { name: 'Ağır Kar', about: 'Rakibin üstüne yağar ve onu yavaşlatır.' },
+    },
+    combo: { name: 'Donduran El', keys: 'Tekme, Yumruk', about: 'Rakibi kısa süre dondurur.' },
+    finale: 'Buz Pisti',
+  },
 };
 
 /** Turnuvada her rakip kendi yerinde dövüşür. */

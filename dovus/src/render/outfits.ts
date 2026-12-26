@@ -53,6 +53,12 @@ export function newDye(from: string, to: string): THREE.Color {
   return color.lerp(new THREE.Color(grey, grey, grey), 0.14).multiplyScalar(1 / brightness(new THREE.Color(from)));
 }
 
+/** Gövdeyi kaplayanın koyu ve açık rengi. `edge`: parçaların kenarı ne kadar yumuşak? */
+export const CRUST = {
+  stone: { dark: new THREE.Color(0x3d352c), light: new THREE.Color(0x9b8b76), edge: 0.12 },
+  frost: { dark: new THREE.Color(0x86bfe2), light: new THREE.Color(0xe9f8ff), edge: 1 },
+} as const;
+
 /** Kumaşı oyunda boyar. Nerenin ne kadar değişeceği modelin dokusundadır (`blender/build.py`). */
 export class Dye {
   readonly main = { value: new THREE.Color() };
@@ -63,8 +69,9 @@ export class Dye {
   readonly soot = { value: 0 };
   /** Üstünü kaplayan taşın veya kırağının payı, 0 ile 1 arası; koyu ve açık rengi. */
   readonly crust = { value: 0 };
-  readonly crustDark = { value: new THREE.Color(0x3d352c) };
-  readonly crustLight = { value: new THREE.Color(0x9b8b76) };
+  readonly crustDark = { value: new THREE.Color() };
+  readonly crustLight = { value: new THREE.Color() };
+  readonly crustEdge = { value: 0.12 };
 
   constructor(private readonly id: CharacterId) {}
 
@@ -79,12 +86,12 @@ export class Dye {
   /** Pürüz dokusunun kırmızısı ana rengin, mavisi ikinci rengin payıdır. */
   apply(material: THREE.MeshStandardMaterial): void {
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { dyeMain: this.main, dyeAccent: this.accent, dyeOn: this.on, soot: this.soot, crust: this.crust, crustDark: this.crustDark, crustLight: this.crustLight });
+      Object.assign(shader.uniforms, { dyeMain: this.main, dyeAccent: this.accent, dyeOn: this.on, soot: this.soot, crust: this.crust, crustDark: this.crustDark, crustLight: this.crustLight, crustEdge: this.crustEdge });
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform vec3 dyeMain, dyeAccent;
           uniform vec3 crustDark, crustLight;
-          uniform float dyeOn, soot, crust;
+          uniform float dyeOn, soot, crust, crustEdge;
           float speck(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
           float smudge(vec2 p) {
             vec2 cell = floor(p), at = smoothstep(0.0, 1.0, fract(p));
@@ -106,7 +113,7 @@ export class Dye {
             float lump = 0.6 * smudge(vMapUv * 26.0) + 0.4 * smudge(vMapUv * 67.0);
             float crack = smoothstep(0.0, 0.10, abs(smudge(vMapUv * 19.0 + 5.0) - 0.5));
             vec3 shell = mix(crustDark, crustLight, lump) * (0.3 + 0.7 * crack);
-            diffuseColor.rgb = mix(diffuseColor.rgb, shell, 0.94 * smoothstep(lump - 0.12, lump + 0.12, crust * 1.24 - 0.12));
+            diffuseColor.rgb = mix(diffuseColor.rgb, shell, 0.94 * smoothstep(lump - crustEdge, lump + crustEdge, crust * (1.0 + 2.0 * crustEdge) - crustEdge));
           }`);
     };
   }

@@ -9,6 +9,7 @@ import { Braziers } from './braziers';
 import type { Shot } from './cinema';
 import type { ClipName } from './clips';
 import { Effects } from './effects';
+import { elementOf } from './element';
 import { FighterView } from './fighterView';
 import { sooty } from './finales';
 import { fightDistance } from './framing';
@@ -240,7 +241,7 @@ export class Stage {
       if (event.type === 'finale') this.shake.add(FINALE_SHAKE[event.moment] ?? 0);
       if (event.type !== 'hit') continue;
       this.shake.add(event.ko ? 1 : ATTACKS[event.attack].shake * (event.blocked ? IMPACT.blocked : 1));
-      if (event.attack === 'frost' && !event.blocked) this.views[event.fighter]?.freeze();
+      if (elementOf(event.attack) === 'frost' && !event.blocked) this.views[event.fighter]?.freeze();
     }
   }
 

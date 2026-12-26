@@ -405,12 +405,10 @@ export class Menu {
       if (text) add(item, 'small', '', text);
     };
     row('Özel', special, about);
-    if (powers) {
-      row('Rakibe doğru + Özel', powers.forward.name, powers.forward.about);
-      row('Geriye + Özel', powers.back.name, powers.back.about);
-      row('Aşağı + Özel', powers.down.name, powers.down.about);
-    }
-    if (combo) row(combo.keys, combo.name, combo.about);
+    row('Rakibe doğru + Özel', powers.forward.name, powers.forward.about);
+    row('Geriye + Özel', powers.back.name, powers.back.about);
+    row('Aşağı + Özel', powers.down.name, powers.down.about);
+    row(combo.keys, combo.name, combo.about);
     for (const [keys, title] of COMMON_MOVES) row(keys, title, '', false);
     button(add(panel, 'div', 'menu-steps'), 'main', 'Tamam', () => this.goBack());
   }

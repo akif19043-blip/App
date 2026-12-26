@@ -78,6 +78,9 @@ const USES: Record<PowerId, Use> = {
   blink: { from: 1.5 },
   snare: { from: 1.8, to: 4 },
   skybolt: { from: 2 },
+  spikes: { from: 1.2 },
+  glass: { to: 0, close: true },
+  snow: { from: 1.4 },
 };
 const DIRECTIONS: readonly PowerDirection[] = ['back', 'forward', 'down'];
 
@@ -105,7 +108,7 @@ const CLOSE_POWER = 0.25;
 /** Kombonun devamı ayrı bir hareket sayılmaz. */
 const FOLLOW_UPS = new Set([
   ...Object.values(ATTACKS).map(({ next }) => next?.attack),
-  ...Object.values(CHARACTERS).flatMap(({ combo }) => Object.values(combo ?? {}).map(({ attack }) => attack)),
+  ...Object.values(CHARACTERS).flatMap(({ combo }) => Object.values(combo).map(({ attack }) => attack)),
 ]);
 
 const length = (id: AttackId) => ATTACKS[id].startup + ATTACKS[id].active + ATTACKS[id].recovery;
@@ -295,13 +298,14 @@ export class AiInput implements InputSource {
       }
     }
 
+    if (seen.attack && this.awaitGlass(seen, seen.attack, gap)) return;
     if (seen.state === 'attack' && seen.attack) {
       // Saldırıyı geç gördü; aradan geçen süreyi hesaba katıp ne kadar açık kaldığını kestirir.
       const open = length(seen.attack) - seen.stateFrame - reaction + NEXT_ATTACK;
       const steps = Math.ceil(Math.max(0, gap - reach('punch')) / FIGHTER.walkForward);
-      const rush = CHARACTERS[me.character].powers?.forward;
+      const rush = CHARACTERS[me.character].powers.forward;
       // Yumruğun yetişmediği açığa, dolu Özel'iyle dalar.
-      if (rush && steps > 0 && me.specialWait === 0 && gap < reach(rush) && ATTACKS[rush].startup < open && this.chance(punish)) {
+      if (steps > 0 && me.specialWait === 0 && gap < reach(rush) && ATTACKS[rush].startup < open && this.chance(punish)) {
         return this.hold([forward, 'special'], 2);
       }
       if (steps + ATTACKS.punch.startup < open && this.chance(punish)) {
@@ -339,7 +343,7 @@ export class AiInput implements InputSource {
 
     if (this.grab(seen, gap, forward)) return;
     const { powers } = CHARACTERS[me.character];
-    const close = powers && DIRECTIONS.find((way) => USES[powers[way]].close);
+    const close = DIRECTIONS.find((way) => USES[powers[way]].close);
     if (close && me.specialWait === 0 && this.chance(this.config.special * CLOSE_POWER)) return this.hold([{ forward, back, down: 'down' as const }[close], 'special'], 2);
     if (seen.state === 'attack' && this.chance(guard)) return this.hold(['block'], this.between(12, 26));
     if (this.chance(wary)) return this.hold(['block'], this.between(16, 30));
@@ -354,15 +358,13 @@ export class AiInput implements InputSource {
   private power(me: Fighter, seen: View, gap: number, forward: Button, back: Button): Button[] | null {
     const { special, powers } = CHARACTERS[me.character];
     const options: Button[][] = gap < reach(special) ? [['special']] : [];
-    if (powers) {
-      // Asıl atılışını öbürlerinden sık yapar.
-      if (options.length > 0) options.push(...options);
-      const shot = this.fight.projectiles.some(({ owner, frame }) => owner !== this.index && frame >= this.config.reaction);
-      const pressed = shot || (seen.state === 'walk' && gap > FENCE.from && gap < FENCE.to);
-      for (const way of DIRECTIONS) {
-        const { from = 0, to = reach(powers[way]), wards } = USES[powers[way]];
-        if (wards ? pressed : gap > from && gap < to) options.push([{ forward, back, down: 'down' as const }[way], 'special']);
-      }
+    // Asıl atılışını öbürlerinden sık yapar.
+    if (options.length > 0) options.push(...options);
+    const shot = this.fight.projectiles.some(({ owner, frame }) => owner !== this.index && frame >= this.config.reaction);
+    const pressed = shot || (seen.state === 'walk' && gap > FENCE.from && gap < FENCE.to);
+    for (const way of DIRECTIONS) {
+      const { from = 0, to = reach(powers[way]), wards } = USES[powers[way]];
+      if (wards ? pressed : gap > from && gap < to) options.push([{ forward, back, down: 'down' as const }[way], 'special']);
     }
     return options.length > 0 ? options[this.between(0, options.length - 1)] : null;
   }
@@ -517,6 +519,14 @@ export class AiInput implements InputSource {
     }
     if (gap > SWOOP) return false;
     this.hold(['block'], this.between(3, 6));
+    return true;
+  }
+
+  /** Buz aynasına vurmaz: yakınsa tutar, değilse kırılmasını bekler. */
+  private awaitGlass({ stateFrame }: View, attack: AttackId, gap: number): boolean {
+    const { counters, startup, active } = ATTACKS[attack];
+    if (!counters || stateFrame >= startup + active || !this.chance(this.config.guard)) return false;
+    this.hold(gap < reach('grab') ? ['grab'] : [], 3);
     return true;
   }
 

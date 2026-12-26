@@ -13,7 +13,7 @@ const models = CHARACTER_IDS;
 /** Kendi güçleri ve kombosunun son vuruşu yalnızca sahibinin dosyasındadır. */
 const ownMoves = (model: CharacterId): AttackId[] => {
   const { powers, combo } = CHARACTERS[model];
-  return [...Object.values(powers ?? {}), ...Object.values(combo ?? {}).map(({ attack }) => attack)];
+  return [...Object.values(powers), ...Object.values(combo).map(({ attack }) => attack)];
 };
 const everyonesOwn = new Set<string>(CHARACTER_IDS.flatMap(ownMoves));
 const namesOf = (model: CharacterId) => [...Object.keys(BLEND_FRAMES).filter((name) => !everyonesOwn.has(name)), ...ownMoves(model)].sort();

@@ -17,8 +17,8 @@ const FLYING = 0.85;
 /** Isınan yer ve kurulu tuzak sönük, fışkıran alev güçlü ışır. */
 const WARMING = 0.4;
 const BURNING = 1.1;
-/** Bundan uzun süren şey tuzaktır (kare). */
-const LASTING = 120;
+/** Bundan uzun süre duran şey sönük ışır (kare). */
+const LASTING = 60;
 const IMPACT = 1.7;
 const BLOCKED = 0.8;
 /** Parlamanın ve ışığın saniyede sönme hızı. */
@@ -62,7 +62,7 @@ export function sources({ fighters, projectiles, finale }: Pick<Fight, 'fighters
     // Taş parlamaz.
     if (solid) continue;
     const warming = frame < delay;
-    const trap = delay > 0 && frames > LASTING;
+    const trap = delay > 0 && frames - delay > LASTING;
     const strength = warming ? WARMING * (frame / delay) : trap ? WARMING : speed === 0 ? BURNING : FLYING;
     found.push({ x, y: warming ? 0.1 : (box.bottom + box.top) / 2, strength, special });
   }

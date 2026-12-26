@@ -1,10 +1,10 @@
-import { ATTACKS, FIGHTER, LESSON, SPECIAL } from './config';
+import { ATTACKS, CHARACTERS, FIGHTER, LESSON, SPECIAL } from './config';
 import { stepFight, type Fight, type FightEvent } from './fight';
 import { spendsSpecial, type Fighter } from './fighter';
 import { NO_INPUT, type Button, type InputFrame } from './input';
 
 /** Öğreticinin adımları, sırasıyla. */
-export const LESSONS = ['walk', 'block', 'combo', 'special', 'grab', 'escape', 'dash'] as const;
+export const LESSONS = ['walk', 'block', 'combo', 'special', 'power', 'grab', 'escape', 'dash'] as const;
 export type LessonId = (typeof LESSONS)[number];
 
 /** Öğretici: oyuncu her hareketi bir kez yapınca sıradakine geçilir. Kimse yenilmez, süre akmaz. */
@@ -30,7 +30,7 @@ export const lessonAt = ({ step }: Lesson): LessonId | null => LESSONS[step] ?? 
 function startStep(lesson: Lesson, fight: Fight, step: number): void {
   Object.assign(lesson, createLesson(), { step });
   // Özel, öğretilirken doludur; öbür adımlarda olağan dolar.
-  if (lessonAt(lesson) === 'special') fight.fighters[0].specialWait = 0;
+  if (lessonAt(lesson) === 'special' || lessonAt(lesson) === 'power') fight.fighters[0].specialWait = 0;
 }
 
 /** Bu adımı yapmadan geçer. */
@@ -48,7 +48,7 @@ function rivalInput(lesson: Lesson, fight: Fight): InputFrame {
   const press = (button: Button): InputFrame => ({ ...NO_INPUT, [button]: true });
   const id = lesson.praise === null ? lessonAt(lesson) : null;
   const { strike, grab, guard } = LESSON.near;
-  const range = { walk: Infinity, block: strike, combo: strike, special: Infinity, grab: guard, escape: grab, dash: Infinity };
+  const range = { walk: Infinity, block: strike, combo: strike, special: Infinity, power: Infinity, grab: guard, escape: grab, dash: Infinity };
   // Yerdekinin veya havadakinin üstüne yürümez, kalkmasını bekler.
   const calm = you.y === 0 && you.state !== 'knockdown' && you.state !== 'rise';
   if (!id || !calm) lesson.beside = 0;
@@ -78,6 +78,8 @@ function isDone(lesson: Lesson, { fighters: [you], events }: Fight): boolean {
       return saw((e) => e.type === 'hit' && e.fighter === 1 && e.combo >= LESSON.combo && !e.blocked);
     case 'special':
       return saw((e) => e.type === 'attack' && e.fighter === 0 && spendsSpecial(you.character, e.attack));
+    case 'power':
+      return saw((e) => e.type === 'attack' && e.fighter === 0 && Object.values<string>(CHARACTERS[you.character].powers).includes(e.attack));
     case 'grab':
       return saw((e) => e.type === 'hit' && e.fighter === 1 && e.attack === 'grab');
     case 'escape':
@@ -101,6 +103,8 @@ function waitForNext(lesson: Lesson, fight: Fight): void {
 export function stepLesson(lesson: Lesson, fight: Fight, input: InputFrame): boolean {
   // Kendine gelenin canı hemen dolar; öğretici yenilgiyle bitmez.
   for (const f of fight.fighters) if (free(f)) f.health = FIGHTER.maxHealth;
+  // Yönü unutup düz Özel yapan beklemeden bir daha dener.
+  if (lessonAt(lesson) === 'power' && free(fight.fighters[0])) fight.fighters[0].specialWait = 0;
   waitForNext(lesson, fight);
   stepFight(fight, [input, rivalInput(lesson, fight)]);
   if (lesson.praise !== null) {
@@ -129,6 +133,8 @@ export function wantedButtons(lesson: Lesson, fight: Fight): Button[] {
     }
     case 'special':
       return you.specialWait === SPECIAL.cooldown ? [] : ['special'];
+    case 'power':
+      return you.attack ? [] : [forward, 'special'];
     case 'grab':
       return gapOf(fight) > LESSON.near.grab ? [forward] : ['grab'];
     case 'escape':

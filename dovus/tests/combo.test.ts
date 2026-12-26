@@ -75,7 +75,7 @@ describe('3 vuruşluk kombo', () => {
     // Kendi serisinde kaç yumruk varsa o kadar: Kor'da üç, Şimşek'te dört.
     const { combo } = CHARACTERS[id];
     let longest = 2;
-    for (let next = combo?.hook; next?.button === 'punch'; next = combo?.[next.attack]) longest++;
+    for (let next = combo.hook; next?.button === 'punch'; next = combo[next.attack]) longest++;
     expect(Math.max(...hits.map((hit) => hit.combo))).toBe(longest);
   });
 

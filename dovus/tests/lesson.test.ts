@@ -28,11 +28,11 @@ function follow(id: LessonId, delay: number, every = 8, limit = 60 * 20): number
 }
 
 describe('öğretici', () => {
-  it('yedi hareketi sırayla öğretir', () => {
-    expect(LESSONS).toEqual(['walk', 'block', 'combo', 'special', 'grab', 'escape', 'dash']);
+  it('sekiz hareketi sırayla öğretir', () => {
+    expect(LESSONS).toEqual(['walk', 'block', 'combo', 'special', 'power', 'grab', 'escape', 'dash']);
   });
 
-  it.each(['walk', 'block', 'combo', 'special', 'grab', 'escape'] as const)('%s: parlayan düğmeye geç de olsa basan yapar', (id) => {
+  it.each(['walk', 'block', 'combo', 'special', 'power', 'grab', 'escape'] as const)('%s: parlayan düğmeye geç de olsa basan yapar', (id) => {
     for (const delay of [10, 15, 20, 25]) expect(follow(id, delay), `${delay} kare geç`).toBeLessThan(60 * 10);
   });
 
@@ -75,7 +75,7 @@ describe('öğretici', () => {
     expect(lessonAt(first.lesson)).toBe('special');
     stepLesson(first.lesson, first.fight, press());
     expect(first.lesson).toMatchObject({ praise: null });
-    expect(lessonAt(first.lesson)).toBe('grab');
+    expect(lessonAt(first.lesson)).toBe('power');
   });
 
   it('hiçbir şey yapmayan yerinde sayar ama yenilmez', () => {
@@ -93,6 +93,13 @@ describe('öğretici', () => {
   it('özel, kendi adımında doludur', () => {
     expect(begin('combo').fight.fighters[0].specialWait).toBeGreaterThan(0);
     expect(begin('special').fight.fighters[0].specialWait).toBe(0);
+  });
+
+  it('güçler: yönsüz Özel sayılmaz; hemen yeniden dolar ve yönle yapılır', () => {
+    const { lesson, fight } = begin('power');
+    expect(stepLesson(lesson, fight, press('special'))).toBe(false);
+    for (let i = 0; i < 80; i++) expect(stepLesson(lesson, fight, press())).toBe(false);
+    expect(stepLesson(lesson, fight, press('right', 'special'))).toBe(true);
   });
 
   it('tutulunca düğme, kurtulma süresi dolmadan önce parlar', () => {

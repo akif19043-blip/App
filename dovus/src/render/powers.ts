@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { ATTACKS } from '../game/config';
-import type { Fight } from '../game/fight';
-import { approach, between, BOLT, flash, ROCK, STONE, WATER, WIND, type Kit } from './acts/act';
+import type { Fight, Projectile } from '../game/fight';
+import type { Fighter } from '../game/fighter';
+import { approach, between, BOLT, flash, ICE, ROCK, STONE, WATER, WIND, type Kit } from './acts/act';
 import type { Limbs } from './effects';
 import { createFunnel, type Funnel } from './funnel';
+import { createDrift, createGlass, Spikes } from './ices';
 import { wind, type Shape } from './projectiles';
 import { createRampart, WALL } from './rampart';
 import { Ribbon } from './ribbon';
@@ -386,13 +388,99 @@ class Voltage implements Prop {
 /** Gövdenin çevresinde rastgele bir yer. */
 const near = (x: number) => ({ x: x + (Math.random() - 0.5) * 0.7, y: 0.15 + Math.random() * 1.6 });
 
+/** Ayaz: yerden çıkan dikenler, vuruşu geri çeviren ayna ve yağan kar. */
+class Winter implements Prop {
+  readonly root = new THREE.Group();
+  private readonly spikes = SIDES.map(() => new Spikes(ATTACKS.spikes.box.from, ATTACKS.spikes.box.to));
+  private readonly glasses = SIDES.map(createGlass);
+  private readonly drifts = SIDES.map(createDrift);
+  private readonly depths = SIDES.map(() => 0);
+
+  constructor(private readonly kit: Kit) {
+    this.root.add(...this.spikes.map(({ mesh }) => mesh), ...this.glasses, ...this.drifts);
+  }
+
+  step({ events, fighters }: Fight): void {
+    const { shards, particles } = this.kit;
+    for (const event of events) {
+      if (event.type !== 'countered') continue;
+      const { x, facing } = fighters[event.fighter];
+      particles.emit(flash(event.x, event.y, ICE, 0.9));
+      shards.throw({ x: x + facing * 0.6, y: 1.3, count: 12, up: 2.6, forward: facing * 1.6, size: 0.07, life: 1 });
+      shards.throw({ x: x + facing * 0.6, y: 0.7, count: 9, up: 2, forward: facing * 1.2, size: 0.055, life: 0.9 });
+    }
+  }
+
+  draw({ fighters, projectiles }: Fight, _: Sight, steps: number, alpha: number, seconds: number): void {
+    fighters.forEach((f, i) => {
+      this.raise(f, this.spikes[i], steps, f.stateFrame + alpha);
+      this.hang(f, this.glasses[i], f.stateFrame + alpha);
+      this.fall(projectiles.find(({ attack, owner }) => attack === 'snow' && owner === i), i, steps, alpha, seconds);
+      // Yavaşlayanın ayaklarından soğuk tüter.
+      if (f.slowed > 0 && steps > 0 && Math.random() < 0.3) {
+        this.kit.particles.emit({ x: f.x, y: 0.1, colors: ICE, count: 1, speed: 0.4, life: 0.6, size: 0.13, alpha: 0.16, solid: 0.7, scatter: 0.4 });
+      }
+    });
+  }
+
+  private raise(f: Fighter, spikes: Spikes, steps: number, at: number): void {
+    const { startup, active } = ATTACKS.spikes;
+    const end = startup + active;
+    const { mesh } = spikes;
+    const shown = f.attack === 'spikes' && at > startup - 5 && at < end + 12;
+    if (mesh.visible && !shown && f.attack !== 'spikes') this.kit.shards.throw({ x: f.x + f.facing * 1.3, y: 0.3, count: 8, up: 1.6, size: 0.06, life: 0.7 });
+    mesh.visible = shown;
+    if (!shown) return;
+    spikes.place(f.x, f.facing, between(startup - 5, startup + 2, at), between(end + 2, end + 12, at));
+    for (let n = 0; n < steps && at < end + 4; n++) {
+      const { x, y } = spikes.tip(f.x, f.facing);
+      this.kit.particles.emit({ x, y, angle: Math.PI / 2, colors: ICE, count: 1, speed: 1.6, spread: 0.7, life: 0.45, size: 0.018, gravity: 4, alpha: 0.9, solid: 0.5 });
+      if (n === 0) this.kit.particles.emit({ x, y: 0.1, colors: ICE, count: 1, speed: 0.6, life: 0.6, size: 0.18, alpha: 0.18, solid: 0.7 });
+    }
+  }
+
+  private hang(f: Fighter, glass: THREE.Mesh, at: number): void {
+    const { startup, active } = ATTACKS.glass;
+    // Kırılınca bir anda yok olur; kırılmadıysa süresi dolunca küçülür.
+    const size = f.attack === 'glass' && !f.attackHasHit ? between(1, startup, at) * (1 - between(startup + active - 1, startup + active + 5, at)) : 0;
+    glass.visible = size > 0.02;
+    if (!glass.visible) return;
+    glass.position.set(f.x + f.facing * 0.68, 1.12, 0.12);
+    glass.rotation.set(0, f.facing * (1.02 + 0.03 * Math.sin(at * 0.4)), 0);
+    glass.scale.setScalar(size);
+  }
+
+  private fall(snow: Projectile | undefined, i: number, steps: number, alpha: number, seconds: number): void {
+    const { delay = 0, halfWidth } = ATTACKS.snow.projectile!;
+    const drift = this.drifts[i];
+    if (snow) drift.position.x = snow.x;
+    this.depths[i] = approach(this.depths[i], snow ? Math.min(1, (snow.frame + alpha) / delay) : 0, seconds, snow ? 14 : 2.2);
+    drift.visible = this.depths[i] > 0.02;
+    drift.material.opacity = 0.85 * this.depths[i];
+    drift.scale.set(halfWidth * 1.9, 1, halfWidth * 1.15);
+    // Önce tek tük, sonra lapa lapa yağar; altındakini yakalayınca da birden kesilmez.
+    const thick = snow && snow.frame < delay ? 1 + (2 * snow.frame) / delay : (snow ? 5 : 4) * this.depths[i];
+    if (thick < 0.4) return;
+    const { x } = drift.position;
+    for (let n = 0; n < steps * thick; n++) {
+      this.kit.particles.emit({
+        x: x + (Math.random() - 0.5) * halfWidth * 2.2, y: 0.6 + Math.random() * 2, z: (Math.random() - 0.5) * 0.8, angle: -Math.PI / 2, spread: 0.16, colors: ICE, count: 1, speed: 3.2, life: 0.4, size: 0.042,
+        alpha: 1, solid: 0.85,
+      });
+    }
+    if (steps > 0 && Math.random() < 0.5) {
+      this.kit.particles.emit({ x, y: 0.3 + Math.random() * 1.8, colors: ICE, count: 1, speed: 0.4, life: 0.7, size: 0.55, alpha: 0.13, solid: 0.85, scatter: 0.4 });
+    }
+  }
+}
+
 /** Güçlerin duran, çeken ve saran görüntüleri. Kullanılmayanlar çizilmez. */
 export class PowerView {
   readonly root = new THREE.Group();
   private readonly props: Prop[];
 
   constructor(kit: Kit) {
-    this.props = [new Pull(kit), new Twister(kit), new Whip(kit), new Backwash(kit), new Whirlpool(kit), new Rampart(kit), new Earth(kit), new Voltage(kit)];
+    this.props = [new Pull(kit), new Twister(kit), new Whip(kit), new Backwash(kit), new Whirlpool(kit), new Rampart(kit), new Earth(kit), new Voltage(kit), new Winter(kit)];
     this.root.add(...this.props.map(({ root }) => root));
   }
 

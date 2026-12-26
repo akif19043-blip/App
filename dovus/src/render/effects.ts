@@ -26,6 +26,7 @@ const colorsOf = (attack: AttackId): readonly number[] => {
 };
 /** Kendi vuruşlarında elinin veya ayağının ardında kalan iz; Kor'unki alevdir. */
 const STREAKS: Partial<Record<AttackId, Omit<Burst, 'x' | 'y' | 'count'>>> = {
+  icepalm: { colors: ICE, speed: 0.5, life: 0.4, size: 0.03, alpha: 0.85, solid: 0.5, scatter: 0.12 },
   flurry: { colors: BOLT, speed: 0.8, life: 0.2, size: 0.02, stretch: 0.03, alpha: 0.9, scatter: 0.08 },
   spark: { colors: BOLT, speed: 1.4, life: 0.25, size: 0.022, stretch: 0.04, alpha: 0.9, scatter: 0.1 },
   blink: { colors: BOLT, speed: 0.8, life: 0.22, size: 0.022, stretch: 0.04, alpha: 0.9, scatter: 0.08 },
@@ -189,6 +190,8 @@ export class Effects {
         }
         return;
       case 'frost':
+      case 'spikes':
+      case 'icepalm':
         this.shards.throw({ x, y, count: 12 * much, up: 2.4, forward: direction * 1.4, size: 0.055, life: 0.9 });
         this.mist(x, y, 14 * much);
         return;

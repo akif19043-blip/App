@@ -47,21 +47,27 @@ describe('yön + Özel', () => {
     }
   });
 
-  it('gücü olmayan dövüşçüde yön bir şey değiştirmez', () => {
-    for (const id of CHARACTER_IDS.filter((id) => !CHARACTERS[id].powers)) {
-      const fight = createFight([id, 'kor']);
-      fight.fighters[0].specialWait = 0;
-      run(fight, 1, ['right', 'special']);
-      expect(fight.fighters[0].attack).toBe(CHARACTERS[id].special);
-    }
+  it('her dövüşçüde yön başka bir güç çıkarır; hiçbir güç iki dövüşçüde yoktur', () => {
+    const all = CHARACTER_IDS.flatMap((id) => {
+      const fresh = ([['special'], ['right', 'special'], ['left', 'special'], ['down', 'special']] as Button[][]).map((buttons) => {
+        const fight = createFight([id, 'kor']);
+        fight.fighters[0].specialWait = 0;
+        run(fight, 1, buttons);
+        return fight.fighters[0].attack;
+      });
+      const { special, powers } = CHARACTERS[id];
+      expect(fresh, id).toEqual([special, powers.forward, powers.back, powers.down]);
+      return fresh;
+    });
+    expect(new Set(all).size).toBe(CHARACTER_IDS.length * 4);
   });
 
-  it('her gücün ve kendi kombosunun menüde adı var', () => {
-    for (const id of CHARACTER_IDS) {
-      const { powers, combo } = CHARACTERS[id];
-      expect(Object.keys(ROSTER[id].powers ?? {}).sort()).toEqual(Object.keys(powers ?? {}).sort());
-      expect(Boolean(ROSTER[id].combo)).toBe(Boolean(combo));
-    }
+  it('menüde her hareketin adı başkadır', () => {
+    const names = CHARACTER_IDS.flatMap((id) => {
+      const { special, powers, combo } = ROSTER[id];
+      return [special, ...Object.values(powers).map(({ name }) => name), combo.name];
+    });
+    expect(new Set(names).size).toBe(CHARACTER_IDS.length * 5);
   });
 });
 

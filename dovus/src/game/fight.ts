@@ -1,5 +1,5 @@
 import { ARENA, ATTACKS, BODY, FIGHTER, FIRST_PAIR, IMPACT, type AttackId, type Pair } from './config';
-import { bodybox, contact, guardbox, hitbox, hurtbox, overlaps, type Box } from './boxes';
+import { bodybox, contact, guardbox, hitbox, hurtbox, mirrors, overlaps, type Box } from './boxes';
 import { createFighter, listen, stepFighter, takeHit, type Fighter } from './fighter';
 import { guide, isPerforming, stepFinale, type Finale, type FinaleMoment } from './finale';
 import type { InputFrame } from './input';
@@ -38,6 +38,8 @@ export type FightEvent =
   | { type: 'blink'; fighter: 0 | 1; from: number; x: number }
   /** Taş zırh vuruşu yuttu ve döküldü. */
   | { type: 'absorbed'; fighter: 0 | 1; attack: AttackId; x: number; y: number }
+  /** Buz ayna vuruşu geri çevirdi ve kırıldı. */
+  | { type: 'countered'; fighter: 0 | 1; attack: AttackId; x: number; y: number }
   /** Taş duvarı yıkıldı. */
   | { type: 'crumbled'; fighter: 0 | 1; x: number }
   /** Yerde beliren sütun patladı. */
@@ -250,6 +252,15 @@ function findStrikes(fight: Fight): Strike[] {
 
 function apply(fight: Fight, { target, attack, direction, point }: Strike): void {
   const victim = fight.fighters[target];
+  const { projectile } = ATTACKS[attack];
+  const from = projectile ? victim.x - direction : fight.fighters[1 - target].x;
+  if (projectile?.speed !== 0 && mirrors(victim, from)) {
+    victim.stateFrame = ATTACKS[victim.attack!].startup + ATTACKS[victim.attack!].active;
+    victim.attackHasHit = true;
+    fight.events.push({ type: 'countered', fighter: target, attack, x: point.x, y: point.y });
+    if (!projectile) apply(fight, { target: target === 0 ? 1 : 0, attack: victim.attack!, direction: victim.facing, point });
+    return;
+  }
   if (victim.armour > 0 && victim.state !== 'block') {
     victim.armour = 0;
     fight.freeze = Math.max(fight.freeze, Math.round(ATTACKS[attack].freeze * IMPACT.blocked));
