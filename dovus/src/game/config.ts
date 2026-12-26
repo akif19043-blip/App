@@ -6,9 +6,9 @@
 
 export type SpecialId = 'ember' | 'gale' | 'tide' | 'quake' | 'bolt' | 'frost';
 /** Bir yöne basarken Özel'e basınca çıkan güçler. */
-export type PowerId = 'knee' | 'firewall' | 'pillar' | 'pull' | 'drift' | 'twister' | 'whip' | 'backwash' | 'whirlpool' | 'charge' | 'stoneskin' | 'rampart';
+export type PowerId = 'knee' | 'firewall' | 'pillar' | 'pull' | 'drift' | 'twister' | 'whip' | 'backwash' | 'whirlpool' | 'charge' | 'stoneskin' | 'rampart' | 'blink' | 'snare' | 'skybolt';
 /** Kendi kombolarının vuruşları. */
-export type ComboId = 'uppercut' | 'whirlkick' | 'swell' | 'anvil';
+export type ComboId = 'uppercut' | 'whirlkick' | 'swell' | 'anvil' | 'flurry' | 'spark';
 export type AttackId = 'punch' | 'kick' | 'lowKick' | 'airKick' | 'hook' | 'finisher' | 'grab' | SpecialId | PowerId | ComboId;
 export const CHARACTER_IDS = ['kor', 'poyraz', 'derya', 'toprak', 'simsek', 'ayaz'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
@@ -70,6 +70,8 @@ export interface AttackConfig {
   lifts?: number;
   /** Bu kareler arasında vurulamaz ve tutulamaz. */
   evades?: readonly [from: number, to: number];
+  /** `at` karesinde, en çok `reach` metre uzaktaki rakibin arkasında belirir. Rakip duvara dayanmışsa önünde kalır. */
+  behind?: { at: number; reach: number };
   /** Vuruş süresince, önüne gelen atışı atana geri yollar. */
   reflects?: boolean;
   /** Bloklanmazsa rakip bu kadar kare yürüyemez, atılamaz ve zıplayamaz. */
@@ -498,6 +500,79 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     freeze: 9,
     shake: 0.8,
   },
+  // Göz Kırpma (ileri + Özel): kaybolur, rakibin arkasında belirip çakar. Bloklanırsa açık kalır.
+  blink: {
+    startup: 12,
+    active: 4,
+    recovery: 18,
+    damage: 7,
+    pushback: 0.7,
+    hitStun: 20,
+    blockStun: 9,
+    box: { from: 0.2, to: 1.05, bottom: 0.8, top: 1.55 },
+    lunge: 0,
+    freeze: 6,
+    shake: 0.45,
+    evades: [4, 9],
+    behind: { at: 7, reach: 3.8 },
+  },
+  // Elektrik Tuzağı (geri + Özel): önüne kurar. Bir süre sonra çalışır, basanı uzun süre çarpar. Üstünden zıplanır.
+  snare: {
+    startup: 12,
+    active: 5,
+    recovery: 13,
+    damage: 7,
+    pushback: 0,
+    hitStun: 46,
+    blockStun: 16,
+    box: { from: 0.2, to: 0.6, bottom: 0, top: 0.28 },
+    lunge: 0,
+    freeze: 8,
+    shake: 0.5,
+    projectile: { speed: 0, frames: 300, halfWidth: 0.24, delay: 26 },
+  },
+  // Gök Yıldırımı (aşağı + Özel): rakip nerede olursa olsun durduğu yere düşer. Yer önce kıvılcımlanır; yürüyen kurtulur.
+  skybolt: {
+    startup: 16,
+    active: 6,
+    recovery: 16,
+    damage: 8,
+    pushback: 0.5,
+    hitStun: 26,
+    blockStun: 14,
+    box: { from: 0.2, to: 0.8, bottom: 0, top: 2.4 },
+    lunge: 0,
+    freeze: 9,
+    shake: 0.8,
+    projectile: { speed: 0, frames: 32, halfWidth: 0.2, delay: 26, seek: 10 },
+  },
+  // Şimşek'in kendi kombosu: kroşesi değince iki yumruk daha; sonuncusu iki avcuyla çarpar.
+  flurry: {
+    startup: 5,
+    active: 3,
+    recovery: 16,
+    damage: 4,
+    pushback: 0.2,
+    hitStun: 17,
+    blockStun: 10,
+    box: { from: 0.2, to: 1.1, bottom: 1.15, top: 1.55 },
+    lunge: 0.35,
+    freeze: 4,
+    shake: 0.3,
+  },
+  spark: {
+    startup: 8,
+    active: 4,
+    recovery: 18,
+    damage: 7,
+    pushback: 1.7,
+    hitStun: 28,
+    blockStun: 9,
+    box: { from: 0.2, to: 1.15, bottom: 0.9, top: 1.5 },
+    lunge: 0.45,
+    freeze: 10,
+    shake: 0.8,
+  },
   // Ayaz'ın özel hareketi: yüksekten giden buz parçası. Altından eğilinir; değerse uzun dondurur.
   frost: {
     startup: 18,
@@ -546,7 +621,11 @@ export const CHARACTERS: Record<CharacterId, CharacterConfig> = {
     powers: { forward: 'charge', back: 'stoneskin', down: 'rampart' },
     combo: { kick: { button: 'punch', attack: 'anvil' } },
   },
-  simsek: { special: 'bolt' },
+  simsek: {
+    special: 'bolt',
+    powers: { forward: 'blink', back: 'snare', down: 'skybolt' },
+    combo: { hook: { button: 'punch', attack: 'flurry' }, flurry: { button: 'punch', attack: 'spark' } },
+  },
   ayaz: { special: 'frost' },
 };
 

@@ -191,6 +191,9 @@ export function listen(f: Fighter, input: InputFrame): void {
   f.previousInput = { ...input };
 }
 
+/** Kaybolan, rakibin bu kadar yanında belirir (metre). */
+const VANISH_GAP = 0.85;
+
 interface StepContext {
   input: InputFrame;
   opponent: Fighter;
@@ -246,6 +249,15 @@ function glide(f: Fighter, opponent: Fighter): void {
   f.vx = f.facing * (forward ? Math.min(step, room) : -step);
 }
 
+/** Rakibin arkasına geçer ve ona döner. Çok uzaktaysa olabildiğince yaklaşır. */
+function vanish(f: Fighter, { x }: Fighter, reach: number): void {
+  const [side, limit] = [f.facing, ARENA.halfWidth];
+  const goal = Math.abs(x - f.x) <= reach ? x + side * VANISH_GAP : f.x + side * Math.min(reach, Math.abs(x - f.x) - VANISH_GAP);
+  // Arkasında yer yoksa önünde belirir.
+  f.x = Math.abs(goal) <= limit ? goal : x - side * VANISH_GAP;
+  f.facing = x > f.x ? 1 : -1;
+}
+
 function dash(f: Fighter, context: StepContext): void {
   const { input, opponent } = context;
   const attack = chosenAttack(f, input);
@@ -273,8 +285,9 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
   },
   attack(f, context) {
     if (f.attack === null || attackPhase(f.attack, f.stateFrame) === 'done') return decide(f, context);
-    const { startup, active, lunge, air, armours } = ATTACKS[f.attack];
+    const { startup, active, lunge, air, armours, behind } = ATTACKS[f.attack];
     if (armours && f.stateFrame === startup) f.armour = armours;
+    if (behind && f.stateFrame === behind.at) vanish(f, context.opponent, behind.reach);
     const struck = f.stateFrame >= startup + active;
     // Havadaki tekme zıplamanın yolunu değiştirmez; toparlanma yere değince başlar.
     if (air) {

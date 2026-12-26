@@ -26,6 +26,9 @@ const colorsOf = (attack: AttackId): readonly number[] => {
 };
 /** Kendi vuruşlarında elinin veya ayağının ardında kalan iz; Kor'unki alevdir. */
 const STREAKS: Partial<Record<AttackId, Omit<Burst, 'x' | 'y' | 'count'>>> = {
+  flurry: { colors: BOLT, speed: 0.8, life: 0.2, size: 0.02, stretch: 0.03, alpha: 0.9, scatter: 0.08 },
+  spark: { colors: BOLT, speed: 1.4, life: 0.25, size: 0.022, stretch: 0.04, alpha: 0.9, scatter: 0.1 },
+  blink: { colors: BOLT, speed: 0.8, life: 0.22, size: 0.022, stretch: 0.04, alpha: 0.9, scatter: 0.08 },
   anvil: { colors: ROCK, speed: 0.5, life: 0.4, size: 0.07, drag: 2, alpha: 0.4, solid: 1, scatter: 0.14 },
   swell: { colors: WATER, speed: 1.4, life: 0.5, size: 0.034, gravity: 7, alpha: 0.9, solid: 0.75, scatter: 0.14 },
   whirlkick: { colors: WIND, speed: 1.2, life: 0.32, size: 0.035, stretch: 0.05, alpha: 0.75, scatter: 0.16 },
@@ -175,6 +178,10 @@ export class Effects {
         this.dust(x, 24 * much, 1.8);
         return;
       case 'bolt':
+      case 'blink':
+      case 'snare':
+      case 'skybolt':
+      case 'spark':
         for (let i = 0; i < 6 * much; i++) {
           const way = Math.random() * Math.PI * 2;
           const reach = 0.45 + Math.random() * 0.6;

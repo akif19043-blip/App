@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FIGHTER } from '../game/config';
+import { ATTACKS, FIGHTER } from '../game/config';
 import type { Fighter } from '../game/fighter';
 import { clipFor, ClipPlayer, hitClip, openHand, raisedFingers, wrapClipTime, type ClipName } from './clips';
 import { ContactShadow } from './contactShadow';
@@ -175,6 +175,13 @@ export class FighterView {
     if (f.state !== 'hit') this.chill = Math.max(0, this.chill - 0.08);
 
     const goal = f.facing === 1 ? 0 : 1;
+    // Kaybolan bir an görünmez; öbür yanda dönmüş olarak belirir, aradan kaymaz.
+    const { evades: gone, behind } = (f.attack && ATTACKS[f.attack]) || {};
+    this.body.visible = this.shadow.root.visible = !behind || !gone || f.stateFrame < gone[0] || f.stateFrame >= gone[1];
+    if (behind && f.stateFrame === behind.at) {
+      this.previousPosition.copy(this.position);
+      this.turn = this.previousTurn = goal;
+    }
     // Atan, dönüşünün ortasında aynalanır. Animasyon o karede aynanın tersine yazılmıştır; geçiş görünmez.
     const mirrored = f.state === 'throw' && goal !== this.turn;
     if (mirrored) this.turn = this.previousTurn = goal;

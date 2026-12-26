@@ -8,8 +8,8 @@ type View = Pick<Fighter, 'x' | 'vx' | 'state' | 'attack' | 'stateFrame'>;
 
 /** Saldırının rahatça değdiği mesafe. Tam sınırdan vurmaya kalkan ıskalar. */
 function reach(id: AttackId): number {
-  const { box, lunge, projectile } = ATTACKS[id];
-  return (projectile?.seek ?? box.to) + lunge + (projectile ? projectile.speed * projectile.frames : 0) + BODY.halfWidth - 0.08;
+  const { box, lunge, projectile, behind } = ATTACKS[id];
+  return (projectile?.seek ?? behind?.reach ?? box.to) + lunge + (projectile ? projectile.speed * projectile.frames : 0) + BODY.halfWidth - 0.08;
 }
 /** Yumruk eğilenin üstünden geçer; ona alçak tekme atılır. */
 const crouched = ({ state, attack }: View) => state === 'crouch' || (attack !== null && ATTACKS[attack].low === true);
@@ -75,6 +75,9 @@ const USES: Record<PowerId, Use> = {
   charge: { from: 1.4 },
   stoneskin: { from: 1.6, to: 4.5 },
   rampart: { wards: true },
+  blink: { from: 1.5 },
+  snare: { from: 1.8, to: 4 },
+  skybolt: { from: 2 },
 };
 const DIRECTIONS: readonly PowerDirection[] = ['back', 'forward', 'down'];
 
@@ -92,6 +95,9 @@ const RETURN = 1.1;
 const NEXT_BLOW = 24;
 /** Yanan bir yere bundan fazla sokulmaz (metre). */
 const HEAT = 0.75;
+/** Bundan uzun süren şey tuzaktır; üstünden bu olasılıkla atlar. */
+const LASTING = 120;
+const LEAP = 0.5;
 /** Üstüne yürüyenin önüne duvarı bu mesafelerde çeker. */
 const FENCE = { from: 1.5, to: 2.5 };
 /** Dibindeyken güç kullanma isteği, uzaktakine göre. */
@@ -371,10 +377,15 @@ export class AiInput implements InputSource {
     });
     if (!fire || !this.chance(this.config.guard)) return false;
     this.lunging = false;
-    const { delay, solid } = ATTACKS[fire.attack].projectile!;
+    const { delay, solid, frames } = ATTACKS[fire.attack].projectile!;
     // Taş duvarı vurup kırar.
     if (solid) {
       this.hold(['kick'], 2);
+      return true;
+    }
+    // Uzun süre duran tuzağın sönmesini beklemez, üstünden atlar.
+    if (delay !== undefined && frames > LASTING) {
+      this.hold(this.chance(LEAP) ? [forward, 'up'] : [], this.between(3, 8));
       return true;
     }
     this.hold(delay === undefined ? [] : ['block'], this.between(6, 14));

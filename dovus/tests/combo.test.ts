@@ -72,8 +72,11 @@ describe('3 vuruşluk kombo', () => {
   it.each(CHARACTER_IDS)('%s: yalnızca yumruğa basınca tekme çıkmaz ve sonsuza kadar vurulamaz', (id) => {
     const { attacks, hits } = tap(duel(id, 1), Array(20).fill('punch'), 8);
     expect(attacks).not.toContain('finisher');
-    const own = CHARACTERS[id].combo?.hook?.button === 'punch';
-    expect(Math.max(...hits.map((hit) => hit.combo))).toBe(own ? 3 : 2);
+    // Kendi serisinde kaç yumruk varsa o kadar: Kor'da üç, Şimşek'te dört.
+    const { combo } = CHARACTERS[id];
+    let longest = 2;
+    for (let next = combo?.hook; next?.button === 'punch'; next = combo?.[next.attack]) longest++;
+    expect(Math.max(...hits.map((hit) => hit.combo))).toBe(longest);
   });
 
   it.each([6, 8, 10, 12, 14])('Kor: yumruk, yumruk, yumruk %i karede bir basılınca ateşli aparkat çıkar ve yere düşürür', (every) => {

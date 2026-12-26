@@ -34,6 +34,8 @@ export type FightEvent =
   | { type: 'stopped'; fighter: 0 | 1; attack: AttackId; x: number; y: number }
   /** Rakibin attığı şeyi geri yolladı. */
   | { type: 'reflected'; fighter: 0 | 1; attack: AttackId; x: number; y: number }
+  /** Kaybolup başka yerde belirdi. */
+  | { type: 'blink'; fighter: 0 | 1; from: number; x: number }
   /** Taş zırh vuruşu yuttu ve döküldü. */
   | { type: 'absorbed'; fighter: 0 | 1; attack: AttackId; x: number; y: number }
   /** Taş duvarı yıkıldı. */
@@ -131,6 +133,8 @@ function launch(fight: Fight, owner: 0 | 1): void {
   const { attack, facing: direction } = f;
   const away = Math.abs(fight.fighters[1 - owner].x - f.x);
   const ahead = projectile.seek === undefined ? box.to : Math.min(away, projectile.seek);
+  // Yenisi kurulunca eski tuzak söner.
+  if (projectile.speed === 0) fight.projectiles = fight.projectiles.filter((p) => p.owner !== owner || p.attack !== attack);
   fight.projectiles.push({ owner, attack, x: f.x + direction * ahead, direction, frame: 0 });
 }
 
@@ -275,11 +279,13 @@ export function stepFight(fight: Fight, inputs: readonly [InputFrame, InputFrame
   for (const i of [0, 1] as const) {
     const f = fighters[i];
     const wasInAir = f.y > 0;
+    const from = f.x;
     const input = fight.over ? guide(fight, i) : inputs[i];
     stepFighter(f, { input, opponent: fighters[1 - i], hasWon: fight.winner === i && !isPerforming(fight) });
     if (f.state === 'attack' && f.attack && f.stateFrame === 0) {
       events.push({ type: 'attack', fighter: i, attack: f.attack });
     }
+    if (f.attack && f.stateFrame === ATTACKS[f.attack].behind?.at) events.push({ type: 'blink', fighter: i, from, x: f.x });
     if ((f.state === 'dash' || f.state === 'backdash') && f.stateFrame === 0) events.push({ type: 'dash', fighter: i });
     if (f.state === 'jump' && f.stateFrame === 0) events.push({ type: 'jump', fighter: i });
     if (wasInAir && f.y === 0 && f.state !== 'aloft') events.push({ type: 'land', fighter: i });

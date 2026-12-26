@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ATTACKS } from '../game/config';
 import type { Fight } from '../game/fight';
-import { approach, between, ROCK, STONE, WATER, WIND, type Kit } from './acts/act';
+import { approach, between, BOLT, flash, ROCK, STONE, WATER, WIND, type Kit } from './acts/act';
 import type { Limbs } from './effects';
 import { createFunnel, type Funnel } from './funnel';
 import { wind, type Shape } from './projectiles';
@@ -296,13 +296,103 @@ class Earth implements Prop {
   }
 }
 
+/** Şimşek: kaybolduğu ve belirdiği yer, kurduğu tuzak ve gökten indirdiği yıldırım. */
+class Voltage implements Prop {
+  readonly root = new THREE.Group();
+  private readonly rings = SIDES.map(() => {
+    const material = new THREE.MeshBasicMaterial({ color: 0xffd23c, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 36).rotateX(-Math.PI / 2), material);
+    ring.position.y = 0.015;
+    ring.renderOrder = 2;
+    return ring;
+  });
+
+  /** Tuzağa basıp çarpılmakta olanlar. */
+  private readonly shocked = [false, false];
+
+  constructor(private readonly kit: Kit) {
+    this.root.add(...this.rings);
+  }
+
+  step({ events, projectiles, frozen }: Fight): void {
+    const { arcs, litter, particles } = this.kit;
+    for (const event of events) {
+      if (event.type === 'blink') {
+        for (const x of [event.from, event.x]) {
+          particles.emit(flash(x, 1, BOLT, 0.9));
+          particles.emit({ x, y: 1, colors: BOLT, count: 18, speed: 3.5, life: 0.3, size: 0.018, stretch: 0.04, drag: 3, scatter: 0.9 });
+          for (let i = 0; i < 2; i++) arcs.add(near(x), near(x), 0.013, 0.16);
+        }
+        // Geçtiği yolda ince bir çizgi kalır.
+        arcs.add({ x: event.from, y: 1.1 }, { x: event.x, y: 1.1 }, 0.009, 0.14);
+      }
+      if (event.type === 'hit') this.shocked[event.fighter] = event.attack === 'snare' && !event.blocked;
+      if (event.type === 'erupt' && event.attack === 'skybolt') {
+        this.strike(event.x);
+        litter.puff(event.x);
+        particles.emit(flash(event.x, 0.8, BOLT, 0.8));
+        particles.emit({ x: event.x, y: 0.1, colors: BOLT, count: 22, angle: Math.PI / 2, spread: 1.3, speed: 5, life: 0.4, size: 0.02, stretch: 0.03, gravity: 9, drag: 1.5 });
+      }
+      if (event.type === 'erupt' && event.attack === 'snare') particles.emit(flash(event.x, 0.1, BOLT, 0.5));
+    }
+    if (frozen) return;
+    for (const { attack, x, frame } of projectiles) {
+      const { delay = 0 } = ATTACKS[attack].projectile!;
+      if (attack === 'skybolt') {
+        // Düşeceği yerin çevresinde yer çatırdar.
+        if (frame < delay && frame % 4 === 0) arcs.add({ x: x - 0.45, y: 0.04 }, { x: x + 0.45, y: 0.04 }, 0.009, 0.1);
+        if (frame < delay) particles.emit({ x, y: 0.05, colors: BOLT, count: 1, angle: Math.PI / 2, spread: 0.6, speed: 2, life: 0.35, size: 0.016, stretch: 0.03, scatter: 0.8 });
+        if (frame === delay + 2) this.strike(x);
+      }
+      if (attack === 'snare' && frame % (frame < delay ? 9 : 5) === 0) {
+        const wide = frame < delay ? 0.16 : 0.3;
+        arcs.add({ x: x - wide, y: 0.03 }, { x: x + wide, y: frame < delay ? 0.04 : 0.05 + 0.22 * Math.random() }, frame < delay ? 0.005 : 0.008, 0.11);
+      }
+    }
+  }
+
+  draw({ projectiles, fighters }: Fight, _: Sight, steps: number, alpha: number): void {
+    this.rings.forEach((ring, i) => {
+      const trap = projectiles.find(({ attack, owner }) => attack === 'snare' && owner === i);
+      ring.visible = trap !== undefined;
+      if (!trap) return;
+      const { delay = 0, frames } = ATTACKS.snare.projectile!;
+      const at = trap.frame + alpha;
+      const armed = at > delay;
+      // Kurulunca daralıp oturur; son yarım saniyesinde yanıp söner.
+      const size = armed ? 0.36 : 0.36 + 0.3 * (1 - at / delay);
+      ring.position.x = trap.x;
+      ring.scale.set(size, 1, size * 0.62);
+      const dying = frames - at < 40 && Math.floor(at / 5) % 2 === 0;
+      ring.material.opacity = dying ? 0.15 : armed ? 0.7 + 0.25 * Math.sin(at * 0.35) : 0.35;
+    });
+    // Tuzağa basan, sersemliği geçene kadar çarpılır.
+    fighters.forEach((f, i) => {
+      if (f.state !== 'hit' || f.stun < 6) this.shocked[i] = false;
+      if (steps > 0 && this.shocked[i] && Math.random() < 0.5) this.kit.arcs.add(near(f.x), near(f.x), 0.009, 0.08);
+    });
+  }
+
+  /** Gökten inen çatallı kol. */
+  private strike(x: number): void {
+    const { arcs } = this.kit;
+    const fork = { x: x + (Math.random() - 0.5) * 0.8, y: 2.8 };
+    arcs.add({ x: fork.x + (Math.random() - 0.5) * 1.1, y: 6.5 }, fork, 0.02, 0.18);
+    arcs.add(fork, { x, y: 0.02 }, 0.018, 0.2);
+    arcs.add(fork, { x: x + (Math.random() - 0.5) * 2, y: 1 + Math.random() }, 0.009, 0.14);
+  }
+}
+
+/** Gövdenin çevresinde rastgele bir yer. */
+const near = (x: number) => ({ x: x + (Math.random() - 0.5) * 0.7, y: 0.15 + Math.random() * 1.6 });
+
 /** Güçlerin duran, çeken ve saran görüntüleri. Kullanılmayanlar çizilmez. */
 export class PowerView {
   readonly root = new THREE.Group();
   private readonly props: Prop[];
 
   constructor(kit: Kit) {
-    this.props = [new Pull(kit), new Twister(kit), new Whip(kit), new Backwash(kit), new Whirlpool(kit), new Rampart(kit), new Earth(kit)];
+    this.props = [new Pull(kit), new Twister(kit), new Whip(kit), new Backwash(kit), new Whirlpool(kit), new Rampart(kit), new Earth(kit), new Voltage(kit)];
     this.root.add(...this.props.map(({ root }) => root));
   }
 

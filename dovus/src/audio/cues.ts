@@ -74,6 +74,11 @@ const ATTACK: Record<AttackId, [SoundName, number]> = {
   rampart: ['quake', 0.75],
   anvil: ['swingHeavy', 0.7],
   bolt: ['bolt', 0.7],
+  blink: ['bolt', 0.45],
+  snare: ['bolt', 0.4],
+  skybolt: ['bolt', 0.5],
+  flurry: ['swing', 0.45],
+  spark: ['bolt', 0.5],
   frost: ['frost', 0.75],
 };
 
@@ -106,6 +111,11 @@ const HIT: Record<AttackId, [SoundName, number]> = {
   rampart: ['blast', 0.7],
   anvil: ['blast', 0.8],
   bolt: ['zap', 0.9],
+  blink: ['zap', 0.6],
+  snare: ['zap', 1],
+  skybolt: ['zap', 0.7],
+  flurry: ['hit', 0.85],
+  spark: ['zap', 0.9],
   frost: ['shatter', 0.9],
 };
 
@@ -138,7 +148,7 @@ function humming({ frame, config }: Finale): [SoundName, number] | null {
   return null;
 }
 
-const MOVE: Record<'jump' | 'land' | 'fall' | 'dash' | 'seize' | 'throw' | 'part' | 'stopped' | 'reflected' | 'absorbed' | 'crumbled', [SoundName, number]> = {
+const MOVE: Record<'jump' | 'land' | 'fall' | 'dash' | 'seize' | 'throw' | 'part' | 'stopped' | 'reflected' | 'absorbed' | 'crumbled' | 'blink', [SoundName, number]> = {
   jump: ['jump', 0.3],
   land: ['land', 0.5],
   fall: ['fall', 0.8],
@@ -150,12 +160,15 @@ const MOVE: Record<'jump' | 'land' | 'fall' | 'dash' | 'seize' | 'throw' | 'part
   reflected: ['splash', 0.9],
   absorbed: ['clap', 0.9],
   crumbled: ['erupt', 0.7],
+  blink: ['zap', 0.45],
 };
 /** Yerden fışkıranın sesi. */
 const ERUPT: Partial<Record<AttackId, [SoundName, number]>> = {
   pillar: ['erupt', 0.9],
   twister: ['gale', 0.9],
   whirlpool: ['tide', 0.7],
+  snare: ['click', 0.8],
+  skybolt: ['thunder', 0.75],
 };
 
 function eventSounds(event: FightEvent): [SoundName, number][] {

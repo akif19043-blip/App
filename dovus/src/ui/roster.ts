@@ -88,7 +88,20 @@ export const ROSTER: Record<CharacterId, Persona> = {
     combo: { name: 'Örs', keys: 'Tekme, Yumruk', about: 'Rakibi yere düşürür.' },
     finale: 'Bahçıvan',
   },
-  simsek: { name: 'Şimşek', power: 'Yıldırım', color: '#e9b200', special: 'Yıldırım Tekmesi', about: 'En hızlı atılış. Hasarı azdır.', finale: 'Geç Gelen Gök Gürültüsü' },
+  simsek: {
+    name: 'Şimşek',
+    power: 'Yıldırım',
+    color: '#e9b200',
+    special: 'Yıldırım Tekmesi',
+    about: 'En hızlı atılış. Hasarı azdır.',
+    powers: {
+      forward: { name: 'Göz Kırpma', about: 'Kaybolur, rakibin arkasında çıkar.' },
+      back: { name: 'Elektrik Tuzağı', about: 'Yere kurulur. Basanı uzun süre çarpar.' },
+      down: { name: 'Gök Yıldırımı', about: 'Rakibin durduğu yere düşer. Yürüyen kurtulur.' },
+    },
+    combo: { name: 'Dörtlü Çakış', keys: '4 kez Yumruk', about: 'Sonuncusu elektrikle iter.' },
+    finale: 'Geç Gelen Gök Gürültüsü',
+  },
   ayaz: { name: 'Ayaz', power: 'Buz', color: '#6fb9e8', special: 'Buz Kıymığı', about: 'Değerse uzun süre dondurur. Altından eğilinir.', finale: 'Buz Pisti' },
 };
 
