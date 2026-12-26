@@ -1,7 +1,7 @@
 """Dövüşçülerin ortak yapısı: vücut, yumruk, deri, giydirme ve boya.
 
-Karakterlerin kendisi `roster.py` içindedir. Deri, saç, göz ve kumaş görüntüleri
-MakeHuman'ın CC0 fotoğraflarından gelir (`wardrobe.py`).
+Karakterlerin kendisi kendi dosyalarındadır (`kor.py`, `ayaz.py`...); listesi `roster.py` içindedir.
+Deri, saç, göz ve kumaş görüntüleri MakeHuman'ın CC0 fotoğraflarından gelir (`wardrobe.py`).
 """
 from types import SimpleNamespace
 

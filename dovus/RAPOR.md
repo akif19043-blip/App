@@ -71,8 +71,8 @@ Kullanıcının verdiği sıra. Her adımdan sonra test, APK ve kayıt var. Kull
 
 | Adım | İş | Değişecek dosyalar |
 |---|---|---|
-| 1 | Kor'u kalite ölçüsü yapmak: yüz, kat kat deri, kabartmalı metal, parlayan kor çatlakları | `blender/roster.py`, `armor.py`, `fighters.py`, `detail.py`, `build.py`, `src/render/outfits.ts`, `public/models/kor.*`, `public/portraits/kor.webp` |
-| 2 | Öbür beş dövüşçüyü aynı ölçüye getirmek | aynı dosyalar, her dövüşçünün kendi modeli |
+| 1 | Kor'u kalite ölçüsü yapmak: yüz, kat kat deri, kabartmalı metal, parlayan kor çatlakları | `blender/kor.py`, `armor.py`, `fighters.py`, `detail.py`, `build.py`, `src/render/outfits.ts`, `public/models/kor.*`, `public/portraits/kor.webp` |
+| 2 | Öbür beş dövüşçüyü aynı ölçüye getirmek | `blender/` içinde her dövüşçünün kendi dosyası, `gear.py`, `src/render/sway.ts`, `outfits.ts`, `public/models/`, `public/portraits/` |
 | 3 | Fotoğraf olan yerleri gerçek 3D ortama çevirmek | `arena/`, `src/render/arena.ts`, `weather.ts`, `litter.ts`, `public/arenas/` |
 | 4 | Işık, gölge ve sinema efektleri | `src/render/stage.ts`, `effects.ts`, `powers.ts`, `blaze.ts`, `cinema.ts` |
 | 5 | Ana menü ve dövüşçü seçimi | `src/ui/menu.ts`, `menu.css`, `src/render/stage.ts`, yeni menü sahnesi dosyası |
@@ -90,6 +90,18 @@ Her adımda hız da ölçülür; en sona bırakılan yalnızca büyük hız işi
 | Bir karede üçgen (iki dövüşçü, gölge, yer) | yaklaşık 90 bin | yaklaşık 102 bin |
 
 Işık hesabı biraz daha ağır. Telefondaki FPS'i ancak kullanıcı görebilir.
+
+### 2. adımın sonucu (öbür beş dövüşçü)
+
+| Ölçü | Önce | Sonra |
+|---|---|---|
+| Bir dövüşçünün üçgeni | 14.318 - 17.596 | 25.253 - 29.131 |
+| Bir dövüşçünün dosyası | 2,04 - 2,47 MB | 2,02 - 2,45 MB |
+| Bir karede üçgen (iki dövüşçü, gölge, yer) | en çok yaklaşık 102 bin | 112 - 127 bin |
+| Bir karede çizim sayısı (iki dövüşçü duruyor) | 22 | 15 - 27 (yere göre) |
+| APK | 24,0 MB | 26,1 MB |
+
+En yüklü an Yanardağ Eteği'nde Kor ile Ayaz'ın maçı: 127 bin üçgen. Telefondaki FPS'i ancak kullanıcı görebilir.
 
 ## İstenenlerden dikkat gerekenler
 

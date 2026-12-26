@@ -54,20 +54,21 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Bitirişin kuralları `src/game/finale.ts` ve `match.ts` (`chance`, `finale`) içinde, kareleri `config.ts` (`FINALES`) içindedir;
   hareketi `blender/motion.py` (`FINALES`), görüntüsü `src/render/acts/` (her bitirişe bir dosya; seçeni `src/render/finales.ts`). İki dosyadaki kareler aynı olmalı.
   Bitiriş, oyuncunun K.O. ile kazandığı her raunttan sonra yapılabilir ve sonucu değiştirmez. Kansızdır.
-- Kıyafet renkleri `src/render/outfits.ts` içindedir. İlk renk `blender/roster.py` içindeki `dyes` ile aynı olmalı.
+- Kıyafet renkleri `src/render/outfits.ts` içindedir. İlk renk dövüşçünün kendi dosyasındaki (`blender/kor.py` gibi) `dyes` ile aynı olmalı.
 - Deri ve demir parçalar `blender/armor.py` ile kurulur. Kıyafetin pürüz dokusunda iki renk payı (kırmızı ve mavi) birden doluysa orası
-  metaldir; parlaklığını `src/render/outfits.ts` verir ve renk seçimi orayı değiştirmez.
+  metaldir; parlaklığını `src/render/outfits.ts` verir ve renk seçimi orayı değiştirmez. Parçaları `blender/gear.py` hazırlar, desenleri `blender/ornament.py` çizer.
 - Yakın plan malzeme (gözenek, tene işleyen ışık, göz parıltısı, kenar ışığı, parlayan kor) `src/render/surface.ts` içindedir. Neyin ne olduğunu
   modelin köşelerindeki `_KIND` söyler (`blender/build.py`: ten, ışıyabilir, göz, dokuma); bu bilgisi olmayan eski model eskisi gibi çizilir.
   Çok doygun ateş ve buz rengi kendiliğinden parlar (`embers = True`), Özel dolunca daha çok. Kabartma süsler `blender/ornament.py` ile çizilir.
 - Yüz (`src/render/face.ts`), sallanan kumaş (`src/render/sway.ts`) ve yorgun duruş yalnızca görünüştür.
+  Kumaşın nasıl sallanacağını kemiğin adı söyler (`Coat`, `Panel`, `Pony`, `Scarf`, `Gale` gibi); yeni ad gelirse `sway.ts` içine de yazılır.
   Dövüşçülerin duruşu ve vuruşu farklı görünür, ama vuruş kareleri ve süreleri `blender/motion.py` içinde hepsinde aynıdır.
 - Sesler `public/sounds/` içindedir ve `sound/build.py` ile üretilir; WAV dosyalarını elle değiştirme.
 - Müzikler `public/music/` içindedir, `sound/music.py` ile üretilir. Döngü süreleri orada ve `src/audio/music.ts`
   içinde aynı olmalıdır.
 - Dövüşçü modelleri, yüz resimleri, dövüş yerleri ve logo `blender/`, `arena/`, `logo/` betikleriyle üretilir.
   `public/` içindekileri elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
-- Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi, bitirişi), `src/ui/roster.ts`, `src/render/outfits.ts`, `blender/roster.py`.
+- Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi, bitirişi), `src/ui/roster.ts`, `src/render/outfits.ts`, `blender/<ad>.py` ve `blender/roster.py` içindeki liste.
   Turnuva altı dövüşçüye göredir; yedincisi gelirse `TOURNAMENT` da uzar, `HOMES` içine yeri yazılır.
   Yeni yer: `src/render/arena.ts` (`ARENA_IDS`), `src/ui/roster.ts`, `src/render/litter.ts` (`GROUNDS`), `arena/build.py`. Testler eksik dosyayı söyler.
 - Bir yerin önde duran yapıları ayrı, saydam bir resimdir (`ad-on.webp`); kamera kayınca arkadakinin önünden geçer. Ateş

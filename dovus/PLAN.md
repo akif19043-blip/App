@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcı görünüş için altı adımlık kendi sırasını verdi (Aşama 16). 1. adım, yani Kor'un kalite ölçüsüne getirilmesi yapıldı; kullanıcının bakması bekleniyor. Beğenirse 2. adımda öbür beş dövüşçü aynı ölçüye gelir.
+**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcı görünüş için altı adımlık kendi sırasını verdi (Aşama 16). 1. adım (Kor) onaylandı. 2. adım, yani öbür beş dövüşçünün aynı ölçüye getirilmesi yapıldı; kullanıcının bakması bekleniyor. Beğenirse 3. adımda dövüş yerleri gerçek 3D olur.
 
 ## Oyun
 
@@ -29,7 +29,7 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 13 | Denge, öğretici, turnuva | Yeni oynayan da öğreniyor; 5 rakibi yenen kupa alıyor | Bitti |
 | 14 | Arkadaşınla internetten maç | İki telefon oda koduyla aynı maçı oynuyor | Yapılıyor |
 | 15 | Ayrıntılı dövüşçüler: saç, kas, deri, kıyafet | Dövüşçüler yakından da gerçek duruyor, telefonda yine 60 FPS | Kor yapıldı; devamı Aşama 16'da |
-| 16 | Yeni görünüş: dünya, vücut ve kıyafet, efekt | Oyun baştan sona daha görkemli duruyor, telefonda yine 60 FPS | Yapılıyor (1. adım, Kor: bakılması bekleniyor) |
+| 16 | Yeni görünüş: dünya, vücut ve kıyafet, efekt | Oyun baştan sona daha görkemli duruyor, telefonda yine 60 FPS | Yapılıyor (2. adım, öbür beş dövüşçü: bakılması bekleniyor) |
 | 17 | Kor'un güçleri ve kendi kombosu; daha kısa bekleme, sık dolan Özel, uzun tutma | Kor öbürlerinden farklı dövüşüyor | Yapıldı |
 | 18 | Öbür beş dövüşçünün güçleri ve komboları | Altı dövüşçünün altı ayrı tarzı var | Yapıldı, oynanması bekleniyor |
 | 19 | Güç çubuğu, kombodan kurtulma, son koz | Geride kalan da maçı çevirebiliyor | Aşama 16'dan sonra |
@@ -461,9 +461,9 @@ Kullanıcının verdiği sıra. Her adımdan sonra durulur, kullanıcı bakar. A
 
 | Adım | İş | Durum |
 |---|---|---|
-| 1 | Kor'u görsel kalite ölçüsüne getirmek | Yapıldı, bakılması bekleniyor |
-| 2 | Öbür beş dövüşçüyü aynı kaliteye yükseltmek | 1. adım beğenilince |
-| 3 | Dövüş yerlerini fotoğraftan gerçek 3D ortama taşımak | Bekliyor |
+| 1 | Kor'u görsel kalite ölçüsüne getirmek | Yapıldı, onaylandı |
+| 2 | Öbür beş dövüşçüyü aynı kaliteye yükseltmek | Yapıldı, bakılması bekleniyor |
+| 3 | Dövüş yerlerini fotoğraftan gerçek 3D ortama taşımak | 2. adım beğenilince |
 | 4 | Işık, gölge ve sinematik efektler | Bekliyor |
 | 5 | Ana menüyü daha kaliteli ve sinematik yapmak | Bekliyor |
 | 6 | Android telefonlarda hız testi | Bekliyor (her adımda FPS yine sorulur) |
@@ -505,14 +505,15 @@ Kullanıcının isteği: öbürlerinin de görünüşü düzelsin, daha ayrınt�
 - [x] Tende gözenek ve içine işleyen ışık, gözde parıltı, kenardan vuran ışık, daha doğal kaş
 - [x] Tendeki ince ızgara izi gitti (sebep: gölge tenin kendi üstüne düşüyordu)
 - [x] 45 harekete, vuruşlara, güçlere, bitirişlere ve üç kıyafet rengine oyunun içinde bakıldı
-- [ ] Kullanıcı telefonda baktı ve beğendi; FPS 60'ın altına düşmüyor
+- [x] Kullanıcı onayladı, 2. adıma geçildi
+- [ ] Telefondaki FPS 60'ın altına düşmüyor (sayı henüz söylenmedi)
 
 | Kor | İlk hâli | Önceki | Şimdi |
 |---|---|---|---|
 | Üçgen | 17.052 | 25.831 | 29.250 |
 | Dosya | 2,45 MB | 2,27 MB | 2,48 MB |
 
-**2. adım: öbür beşi.** Kor beğenilirse başlar. Ana renkleri değişmez:
+**2. adım: öbür beşi.** Ana renkleri, güçleri, vuruşları ve dengeleri değişmedi:
 
 | Dövüşçü | Yeni görünüş |
 |---|---|
@@ -521,6 +522,25 @@ Kullanıcının isteği: öbürlerinin de görünüşü düzelsin, daha ayrınt�
 | Toprak | Kalın deri önlük, taş omuzluk, geniş kemer, demirci eldiveni, ağır çizme; belinden çıkan sivri parça düzelir |
 | Şimşek | Kısa dövüş ceketi, bakır şeritler, parmaksız eldiven, dizlik, bot |
 | Ayaz | Uzun buz ceketi, kristal omuzluk, gümüş işleme, kürk yaka; yakasındaki sivri uç düzelir |
+
+- [x] Ayaz: kapitone buz ceketi, parlayan kristaller, kürk yaka, kar tanesi tokası, işlemeli etekler
+- [x] Şimşek: kısa ceket, bakır omuzluk ve kolluk, yıldırımlı dizlik, eldiven, bot
+- [x] Toprak: taş oyma desenli önlük, taş omuzluk, geniş kemer, tokalı deri askı, eldiven, çizme, gür sakal
+- [x] Derya: pullu zırh, gümüş göğüs takısı, deniz kabuğu omuzluk, işlemeli kumaş, at kuyruğu
+- [x] Poyraz: rüzgâr işlemeli kat kat ceket, örme göğüslük, uçuşan atkı, sargılı baldır, bot
+- [x] Altısının da hareketlerine, vuruşlarına, güçlerine, bitirişlerine ve üç kıyafet rengine oyunun içinde bakıldı
+- [x] Eski kusurlar gitti: Derya'nın kask gibi saçı, Toprak'ın belindeki sivri parça, Ayaz'ın yakasındaki sivri uç
+- [ ] Kullanıcı telefonda baktı ve beğendi; FPS 60'ın altına düşmüyor
+
+| Dövüşçü | Üçgen: eski | Üçgen: yeni | Dosya: eski | Dosya: yeni |
+|---|---|---|---|---|
+| Ayaz | 17.596 | 29.131 | 2,04 MB | 2,41 MB |
+| Şimşek | 16.550 | 27.092 | 2,47 MB | 2,35 MB |
+| Toprak | 14.318 | 28.033 | 2,21 MB | 2,45 MB |
+| Derya | 17.039 | 26.251 | 2,08 MB | 2,28 MB |
+| Poyraz | 17.098 | 25.253 | 2,08 MB | 2,02 MB |
+
+Bilinen küçük kusur: yere düşen dövüşçünün ön kumaşı bazen kısa bir an dik kalıyor.
 
 **4. adıma kalan efekt işleri**
 

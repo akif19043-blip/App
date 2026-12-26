@@ -32,10 +32,13 @@ for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovu
 
 | Dosya | İçindeki |
 |---|---|
-| `roster.py` | Altı dövüşçü: vücut, yüz, saç, kıyafet, renk |
-| `detail.py` | Yakın plan ayrıntıları: saç çizgisi, kaş, kol kası, damar, kalın yaka ve kol ağzı. Dövüşçü `roster.py` içinde açar; şimdilik yalnızca Kor |
-| `armor.py` | Deri ve demir parçalar: kemer, kayış, toka, perçin, kolluk, omuzluk, kabartmalı levha, dizlik, diken, yırtık önlük, çizme koncu; şimdilik yalnızca Kor |
-| `ornament.py` | Kabartma ve işlemelerin kıvrımlı alev deseni; formülle çizilir, hazır resim değildir |
+| `kor.py`, `poyraz.py`, `derya.py`, `toprak.py`, `simsek.py`, `ayaz.py` | Altı dövüşçünün her biri: vücut, yüz, saç, kıyafet, renk |
+| `roster.py` | Altı dövüşçünün listesi |
+| `person.py` | Altısının ortak ten, dövme, saç ve kumaş ayarları |
+| `gear.py` | Hazır giysi parçaları: kemer, çizme, kolluk, dizlik, omuzluk, bandaj |
+| `detail.py` | Yakın plan ayrıntıları: saç çizgisi, kaş, kol kası, damar, kalın yaka ve kol ağzı |
+| `armor.py` | Deri ve demir parçalar: kemer, kayış, toka, perçin, kolluk, omuzluk, kabartmalı levha, dizlik, diken, yırtık önlük, çizme koncu |
+| `ornament.py` | Kabartma ve işlemelerin desenleri: alev, kar tanesi, kristal, yıldırım, taş oyma, dalga, rüzgâr; formülle çizilir, hazır resim değildir |
 | `wardrobe.py` | Kıyafet ve saç parçalarını vücuda giydirme |
 | `drape.py` | Kumaşı bedene dökme: gerçek kırışıklar (dövüşçü başına bir dakika kadar) |
 | `motion.py` | Animasyonların pozları ve süreleri; her dövüşçünün stili `STYLES`, bitirişi `FINALES`, fırlatması `THROWS`, tutulanın hareketi `HELD`, güçleri ve kombosu `POWERS` içinde |
