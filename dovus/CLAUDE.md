@@ -58,6 +58,8 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
 - Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi, bitirişi), `src/ui/roster.ts`, `src/render/outfits.ts`, `blender/roster.py`.
   Turnuva altı dövüşçüye göredir; yedincisi gelirse `TOURNAMENT` da uzar, `HOMES` içine yeri yazılır.
   Yeni yer: `src/render/arena.ts` (`ARENA_IDS`), `src/ui/roster.ts`, `src/render/litter.ts` (`GROUNDS`), `arena/build.py`. Testler eksik dosyayı söyler.
+- Bir yerin önde duran yapıları ayrı, saydam bir resimdir (`ad-on.webp`); kamera kayınca arkadakinin önünden geçer. Ateş
+  (`src/render/braziers.ts`) ve bayrak (`src/render/banners.ts`) resimdeki çanak ve demirlerin üstünde durur: yerleri `arena/temple.py` ile aynı olmalı.
 - Menü (`src/ui/menu.ts`) dövüşü bilmez, yalnızca olay bildirir; ekranlar arası akış `src/main.ts` içindedir.
 - İnternetten maç `src/net/` içindedir. İki telefon yalnızca tuşları yollar ve aynı maçı kendisi işletir (`rollback.ts`): karşının
   tuşu gecikirse tahmin edilir, tutmazsa maç geri sarılıp düzeltilir. Bu yüzden `src/game/` aynı tuşlarla hep aynı sonucu vermeli:

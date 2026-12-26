@@ -4,6 +4,7 @@ import type { Fight } from '../game/fight';
 import { turning, type FinaleMoment } from '../game/finale';
 import { loadArena, type ArenaId, type ArenaLook } from './arena';
 import { BoxView } from './boxView';
+import { Banners } from './banners';
 import { Braziers } from './braziers';
 import type { Shot } from './cinema';
 import type { ClipName } from './clips';
@@ -69,6 +70,10 @@ export class Stage {
   private readonly glow = new Glow();
   private readonly weather = new Weather();
   private readonly braziers = new Braziers();
+  private readonly banners = new Banners();
+  private clock = 0;
+  /** Ön taşların görünürlüğü: yalnızca olağan dövüş bakışında, yatay ekranda dururlar. */
+  private rise = 0;
   private readonly sun = new THREE.DirectionalLight();
   private readonly model = keep(3, loadModel);
   private readonly arenaLook = keep(2, (id: ArenaId) => loadArena(id, this.glow.ground));
@@ -101,7 +106,7 @@ export class Stage {
     sun.shadow.radius = 5;
     const area = sun.shadow.camera;
     [area.left, area.right, area.top, area.bottom, area.near, area.far] = [-6.8, 6.8, 5, -5, 1, 22];
-    this.scene.add(sun, sun.target, this.glow.light, this.effects.root, this.weather.root, this.braziers.root, this.boxes.root);
+    this.scene.add(sun, sun.target, this.glow.light, this.effects.root, this.weather.root, this.braziers.root, this.banners.root, this.boxes.root);
 
     parent.prepend(this.renderer.domElement);
     this.setQuality(0);
@@ -155,7 +160,8 @@ export class Stage {
     this.scene.add(look.root);
     this.weather.set(id);
     this.effects.litter.arena = id;
-    this.braziers.root.visible = id === 'gece';
+    this.braziers.set(id);
+    this.banners.set(id);
 
     const maker = new THREE.PMREMGenerator(this.renderer);
     this.light?.dispose();
@@ -249,6 +255,9 @@ export class Stage {
     this.arena?.darken(this.dusk * DUSK);
     this.weather.draw(this.look.x, flow);
     this.braziers.draw(flow);
+    this.clock += Math.min(flow, 0.1);
+    this.arena?.draw(this.clock);
+    this.banners.draw(this.clock, this.dusk * DUSK);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -294,6 +303,9 @@ export class Stage {
     const shake = this.shake.next(seconds);
     camera.position.x += shake.x;
     camera.position.y += shake.y;
+    const plain = focus === 'fight' && this.introducing === null && !shot && !tall;
+    this.rise += ((plain ? 1 : 0) - this.rise) * (1 - Math.exp(-6 * seconds));
+    this.arena?.slide(camera, look.lift, this.rise);
   }
 
   /** Olağan bakışa yakın plan için ne kadar ekleneceği. */

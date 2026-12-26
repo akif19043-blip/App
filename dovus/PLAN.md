@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 15 yapılıyor: ayrıntılı dövüşçüler, önce Kor.
+**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 15'te Kor ayrıntılandı, ama kullanıcı görünüşü hâlâ yeterli bulmadı. Aşama 16 yapılıyor: yeni görünüş. İlk adımı (yeni Yanardağ Eteği) bitti, kullanıcının bakması bekleniyor.
 
 ## Oyun
 
@@ -28,7 +28,8 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 12 | Tutma, fırlatma ve atılma | Blokta bekleyen rakip fırlatılabiliyor; kombo tuşlarına ezbere basmak ortada yetmiyor | Yapıldı |
 | 13 | Denge, öğretici, turnuva | Yeni oynayan da öğreniyor; 5 rakibi yenen kupa alıyor | Bitti |
 | 14 | Arkadaşınla internetten maç | İki telefon oda koduyla aynı maçı oynuyor | Yapılıyor |
-| 15 | Ayrıntılı dövüşçüler: saç, kas, deri, kıyafet | Dövüşçüler yakından da gerçek duruyor, telefonda yine 60 FPS | Yapılıyor (Kor) |
+| 15 | Ayrıntılı dövüşçüler: saç, kas, deri, kıyafet | Dövüşçüler yakından da gerçek duruyor, telefonda yine 60 FPS | Kor yapıldı; devamı Aşama 16'da |
+| 16 | Yeni görünüş: dünya, vücut ve kıyafet, efekt | Oyun baştan sona daha görkemli duruyor, telefonda yine 60 FPS | Yapılıyor (1. adım bitti) |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -435,7 +436,9 @@ Denge: bilgisayar kendisiyle oynatıldı; her dövüşçü dört zorlukta da ma�
 - [x] Kor'un kıyafeti: tişörtte kırışık ve dikiş, kalın yaka ve kol ağzı
 - [x] Eski ve yeni Kor yan yana karşılaştırıldı
 - [ ] Kullanıcı Kor'a telefonda baktı ve beğendi; FPS 60'ın altına düşmüyor
-- [ ] Öbür 5 dövüşçü (kullanıcı Kor'u beğenirse; beğenmezse eski Kor geri gelir)
+- [ ] Öbür 5 dövüşçü (Aşama 16'dan sonra)
+
+Kullanıcının yorumu: "Biraz değişiklik olmuş ama çok da iyi değil." İnsan şekli, kıyafet, efekt ve arka plan daha iyi olmalı. Bunlar Aşama 16'ya alındı; yeni Kor temel olarak kaldı.
 
 Vuruşlar, denge, hareketler, isimler ve kıyafet renkleri değişmedi.
 
@@ -448,5 +451,30 @@ Vuruşlar, denge, hareketler, isimler ve kıyafet renkleri değişmedi.
 Bilgisayarda bir karenin süresi ölçülebilir biçimde uzamadı. Telefondaki FPS'e kullanıcı bakacak.
 
 Bu arada düzelen eski kusurlar: yumrukta elin sırtından çıkan parmak ucu, pantolondaki siyah leke, kuşak düğümündeki delik.
+
+## Aşama 16: Yeni görünüş
+
+Önce tek bir örnek: Kor ve onun yeri olan Yanardağ Eteği. Her adımdan sonra durulur, kullanıcı bakar.
+Vuruşlar, denge, isimler ve Kor'un turuncu, altın ve siyah renkleri değişmez. Oyun kansız ve özgün kalır; ücretli araç kullanılmaz.
+
+**1. Dünya**
+
+- [x] Lavların ortasında kara taştan dövüş alanı; ortasında oyunun arması
+- [x] Oymalı büyük taç kapı, yıkık duvarlar, sütunlar, zincirler; uzakta kümbetler ve yanardağ, hafif pus
+- [x] Oyunda canlı olanlar: ateş çanakları, sallanan bayraklar, parlayıp sönen lav, uçuşan korlar
+- [x] Derinlik: kamera kayınca sütunlar arkadakilerin önünden geçer; en önde koyu taşlar durur
+- [ ] Kullanıcı telefonda baktı ve beğendi; FPS 60'ın altına düşmüyor
+
+**2. Vücut ve kıyafet**
+
+- [ ] Kor: geniş omuz, kalın kol, alçak ve sağlam duruş
+- [ ] Deri yelek, kolluk, kemer ve çizme
+
+**3. Grafik ve efekt**
+
+- [ ] Gerçek alev, kıvılcım, duman ve daha güçlü ışık
+- [ ] Ateş Yumruğu'nda dövüşçülerin iç içe geçmesi (önce sebebi bulunacak)
+
+Örnek beğenilirse öbür beş yer ve beş dövüşçü sırayla gelir.
 
 **Sonraya kalanlar:** dövüştükçe toz ve ter izi; uzakta kuşlar, sis ve bulut; Google Play için imzalı sürüm.

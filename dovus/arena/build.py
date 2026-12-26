@@ -7,6 +7,7 @@
 Her yer için üç dosya yazar:
   ad.webp        kameranın gördüğü kesit (gökyüzü, uzak ve zemin birlikte)
   ad-kucuk.webp  seçim ekranındaki küçük resim
+  ad-on.webp     varsa önde duran yapılar (saydam)
   ad.json        dövüşçüleri aydınlatan küçük ışık küresi ve güneş
 """
 import base64
@@ -40,7 +41,7 @@ ARENAS = {
 # yönü, rengi ve gücü. `gain` çevreden gelen yumuşak ışığı artırır; karanlıkta dövüşçüler seçilsin.
 RENDERED = {
     "gece": {"wall": 17, "sun": (-0.5, 0.6, 0.62), "sunColor": (1.0, 0.66, 0.42), "sunPower": 7.5, "shadow": 0.6, "gain": 11.0},
-    "yanardag": {"wall": 12.4, "sun": (-0.4, 0.75, 0.5), "sunColor": (1.0, 0.64, 0.44), "sunPower": 3.6, "shadow": 0.6, "gain": 2.5},
+    "yanardag": {"wall": 40, "lava": True, "sun": (-0.4, 0.75, 0.5), "sunColor": (1.0, 0.64, 0.44), "sunPower": 3.6, "shadow": 0.6, "gain": 2.5},
 }
 
 
@@ -142,7 +143,7 @@ def light(hdr, shown, azimuth):
     }
 
 
-def write(out, name, shown, hdr, azimuth, fixed):
+def write(out, name, shown, hdr, azimuth, fixed, front=None):
     shown.save(os.path.join(out, f"{name}.webp"), quality=76, method=6)
     thumbnail(shown).save(os.path.join(out, f"{name}-kucuk.webp"), quality=74, method=6)
     env, info = light(hdr, shown, azimuth)
@@ -152,6 +153,9 @@ def write(out, name, shown, hdr, azimuth, fixed):
     with open(os.path.join(out, f"{name}.json"), "w") as f:
         json.dump({"side": SIDE, "up": UP, "down": DOWN, **info, "envSize": ENV, "env": rgbe(env)}, f, indent=2)
         f.write("\n")
+    # Önde duran yapılar varsa saydam resimleri ayrı dosyadır.
+    if front:
+        front.save(os.path.join(out, f"{name}-on.webp"), quality=84, method=6)
     print(name, shown.size, os.path.getsize(os.path.join(out, f"{name}.webp")) // 1024, "KB", info, "ortalama ışık", round(float(env.mean()), 3))
 
 
@@ -160,7 +164,12 @@ def main():
     for name in names or [*ARENAS, *RENDERED]:
         if name in RENDERED:
             shown = Image.open(os.path.join(work, f"{name}_gorunum.png")).convert("RGB")
-            write(out, name, shown, load_hdr(os.path.join(work, f"{name}_isik.exr")), 0, RENDERED[name])
+            fixed, front = RENDERED[name], None
+            if os.path.exists(os.path.join(work, f"{name}_on.json")):
+                with open(os.path.join(work, f"{name}_on.json")) as f:
+                    fixed = {**fixed, **json.load(f)}
+                front = Image.open(os.path.join(work, f"{name}_on.png"))
+            write(out, name, shown, load_hdr(os.path.join(work, f"{name}_isik.exr")), 0, fixed, front)
             continue
         spec = ARENAS[name]
         photo = Image.open(os.path.join(root, spec["photo"])).convert("RGB")

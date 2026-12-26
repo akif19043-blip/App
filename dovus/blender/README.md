@@ -23,7 +23,7 @@ Dövüşçüler ve yüz resimleri (sona ad yazılırsa yalnızca o üretilir, ö
 /tmp/dovus/venv/bin/python blender/portraits.py /tmp/dovus/ara public/portraits
 ```
 
-Dövüş yerleri (çekim iki yer için toplam yarım saat kadar sürer):
+Dövüş yerleri (çekim iki yer için toplam yarım saat kadar sürer; komutun sonuna `0.25` yazılırsa iki dakikalık küçük bir deneme çıkar):
 
 ```sh
 for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/yer $ad; done
@@ -44,5 +44,6 @@ for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovu
 | `build.py` | Hepsini birleştirip GLB yazma |
 | `portraits.py` | Seçim ekranındaki yüz resimleri |
 | `../arena/render.py` | Yıldızlı Çöl ve Yanardağ Eteği sahneleri |
-| `../arena/build.py` | Fotoğrafı oyuna hazırlama: kesit, küçük resim, ışık |
+| `../arena/temple.py` | Yanardağ Eteği'nin taş yapıları: döşeme, taç kapı, duvar, sütun, zincir, ön taşlar |
+| `../arena/build.py` | Fotoğrafı oyuna hazırlama: kesit, küçük resim, ışık, önde duran yapılar |
 | `../logo/build.py` | Logo ve uygulama simgesi |

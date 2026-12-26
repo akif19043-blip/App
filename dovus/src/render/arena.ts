@@ -18,9 +18,29 @@ interface ArenaInfo {
   sunPower: number;
   /** Gölgenin koyuluğu, 0 ile 1 arası. */
   shadow: number;
+  /** Önde duran yapılar: ayrı, saydam bir resimden kesilen düz levhalar. */
+  front?: Card[];
+  /** Ekranın dibinden kayan ön taşlar (metre); `front` ile aynı resimdedir. */
+  brink?: Piece | null;
+  /** Zemindeki lav yavaşça parlayıp söner. */
+  lava?: boolean;
   envSize: [number, number];
   /** Işık küresi: RGBE pikselleri, base64. */
   env: string;
+}
+
+/** Kameradan `far` metre ötedeki levha. Kenarları, olağan bakıştan görünen eğimlerdir. */
+interface Card extends Piece {
+  far: number;
+}
+
+/** Resimden kesilen dikdörtgen: nerede durduğu ve resimdeki yeri. */
+interface Piece {
+  left: number;
+  right: number;
+  bottom: number;
+  top: number;
+  uv: [number, number, number, number];
 }
 
 export interface ArenaLook {
@@ -30,6 +50,10 @@ export interface ArenaLook {
   info: ArenaInfo;
   /** Fotoğrafı karartır: 0 olağan, 1 siyah. Dövüşçülerin ışığı değişmez. */
   darken(amount: number): void;
+  /** Lavı canlandırır; `time` saniyedir. */
+  draw(time: number): void;
+  /** Ön taşları kameranın yerine göre kaydırır. `rise`: 1 yerinde, 0 ekranın altında. */
+  slide(camera: THREE.PerspectiveCamera, lift: number, rise: number): void;
 }
 
 /** Fotoğrafın çekildiği yer: kameranın dövüşteki olağan konumu. */
@@ -88,6 +112,46 @@ function projection({ side, up, down, wall }: ArenaInfo): THREE.BufferGeometry {
   return geometry.setIndex(triangles);
 }
 
+/** Levhaların hepsi tek parça: uzaktaki önce çizilsin diye uzaktan yakına dizilir. */
+function standing(cards: Card[]): THREE.BufferGeometry {
+  const points: number[] = [];
+  const uvs: number[] = [];
+  const triangles: number[] = [];
+  [...cards].sort((a, b) => b.far - a.far).forEach(({ far, left, right, bottom, top, uv: [u0, v0, u1, v1] }, i) => {
+    for (const [x, y, u, v] of [[left, bottom, u0, v0], [right, bottom, u1, v0], [right, top, u1, v1], [left, top, u0, v1]]) {
+      points.push(EYE.x + x * far, EYE.y + y * far, EYE.z - far);
+      uvs.push(u, v);
+    }
+    triangles.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  return geometry.setIndex(triangles);
+}
+
+/** Ön taşlar kameradan bu kadar uzaktadır (metre). */
+const BRINK_AWAY = 2.4;
+
+/** Ekranın dibine yapışık şerit: dövüşçülerin ayağını hiç örtmez, kamera kayınca önlerinden geçer. */
+function brinkMesh({ left, right, bottom, top, uv: [u0, v0, u1, v1] }: Piece, map: THREE.Texture) {
+  const at = { value: new THREE.Vector3() };
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([left, bottom, 0, right, bottom, 0, right, top, 0, left, top, 0], 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute([u0, v0, u1, v0, u1, v1, u0, v1], 2));
+  const mesh = new THREE.Mesh(geometry.setIndex([0, 1, 2, 0, 2, 3]), new THREE.MeshBasicMaterial({
+    map, toneMapped: false, transparent: true, depthTest: false, depthWrite: false,
+  }));
+  mesh.material.onBeforeCompile = (shader) => {
+    shader.uniforms.at = at;
+    shader.vertexShader = `uniform vec3 at;\n${shader.vertexShader}`
+      .replace('#include <project_vertex>', 'vec4 mvPosition = vec4(position + at, 1.0);\ngl_Position = projectionMatrix * mvPosition;');
+  };
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 50;
+  return { mesh, at: at.value };
+}
+
 /** Renk + ortak üs olarak yazılmış ışığı three.js'in okuyacağı sayılara açar. */
 export function decodeLight(env: string, [width, height]: [number, number]): Uint16Array {
   const bytes = Uint8Array.from(atob(env), (letter) => letter.charCodeAt(0));
@@ -102,16 +166,21 @@ export function decodeLight(env: string, [width, height]: [number, number]): Uin
 }
 
 /** Özel hareketin ışığını yerin fotoğrafına işler. Işık yaklaştıkça fotoğrafın kendi renkleri parlar. */
-function lit(material: THREE.MeshBasicMaterial, ground: Glow['ground']): THREE.MeshBasicMaterial {
+function lit(material: THREE.MeshBasicMaterial, ground: Glow['ground'], time: { value: number } | null): THREE.MeshBasicMaterial {
+  // Sıcak ve parlak yerler lavdır; dalga dalga parlar.
+  const beat = time ? `
+        float hot = smoothstep(0.45, 0.85, seen.r - seen.b * 1.4) * step(vPlace.y, 0.5);
+        seen *= 1.0 + hot * 0.22 * sin(time * 1.3 + vPlace.x * 0.9 + 1.7 * sin(vPlace.z * 0.8 + time * 0.4));` : '';
+  material.customProgramCacheKey = () => (time ? 'yer-lav' : 'yer');
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { glowAt: ground.at, glowColor: ground.color });
+    Object.assign(shader.uniforms, { glowAt: ground.at, glowColor: ground.color, ...(time && { time }) });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 glowAt, glowColor;\nvarying vec3 vPlace;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 glowAt, glowColor;\nuniform float time;\nvarying vec3 vPlace;')
       .replace('#include <map_fragment>', `
-        vec3 seen = texture2D(map, vMapUv).rgb;
+        vec3 seen = texture2D(map, vMapUv).rgb;${beat}
         vec3 away = glowAt - vPlace;
         float near = dot(away, away);
         // Mavi ışık kızıl toprakta da görünsün diye yerin rengi yarı yarıya griye çekilir.
@@ -123,22 +192,40 @@ function lit(material: THREE.MeshBasicMaterial, ground: Glow['ground']): THREE.M
 
 export async function loadArena(id: ArenaId, ground: Glow['ground']): Promise<ArenaLook> {
   const base = `${import.meta.env.BASE_URL}arenas/${id}`;
-  const [photo, info] = await Promise.all([
-    new THREE.TextureLoader().loadAsync(`${base}.webp`),
-    fetch(`${base}.json`).then((response) => {
-      if (!response.ok) throw new Error(`${base}.json: ${response.status}`);
-      return response.json() as Promise<ArenaInfo>;
-    }),
+  const picture = (file: string) => new THREE.TextureLoader().loadAsync(file);
+  const reading = fetch(`${base}.json`).then((response) => {
+    if (!response.ok) throw new Error(`${base}.json: ${response.status}`);
+    return response.json() as Promise<ArenaInfo>;
+  });
+  const [photo, info, front] = await Promise.all([
+    picture(`${base}.webp`),
+    reading,
+    reading.then((found) => (found.front ? picture(`${base}-on.webp`) : null)),
   ]);
-  photo.colorSpace = THREE.SRGBColorSpace;
-  photo.anisotropy = 8;
+  for (const map of [photo, front]) {
+    if (!map) continue;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+  }
 
   const root = new THREE.Group();
+  const time = info.lava ? { value: 0 } : null;
   const view = new THREE.Mesh(
     projection(info),
-    lit(new THREE.MeshBasicMaterial({ map: photo, side: THREE.DoubleSide, toneMapped: false }), ground),
+    lit(new THREE.MeshBasicMaterial({ map: photo, side: THREE.DoubleSide, toneMapped: false }), ground, time),
   );
   view.frustumCulled = false;
+  const seen: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [view];
+  if (front) {
+    // Fotoğraftan hemen sonra çizilir ve derinliğini yazar: uzaktaki alev sütunun arkasında kalır.
+    const cards = new THREE.Mesh(standing(info.front!), new THREE.MeshBasicMaterial({
+      map: front, toneMapped: false, depthFunc: THREE.AlwaysDepth, alphaTest: 0.03, blending: THREE.CustomBlending,
+    }));
+    cards.frustumCulled = false;
+    view.renderOrder = -10;
+    cards.renderOrder = -9;
+    seen.push(cards);
+  }
   // Zemin fotoğraftır; üstüne yalnızca dövüşçülerin gölgesi düşer.
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 9).rotateX(-Math.PI / 2),
@@ -146,13 +233,24 @@ export async function loadArena(id: ArenaId, ground: Glow['ground']): Promise<Ar
   );
   floor.position.y = 0.002;
   floor.receiveShadow = true;
-  root.add(view, floor);
+  const brink = front && info.brink ? brinkMesh(info.brink, front) : null;
+  if (brink) seen.push(brink.mesh);
+  root.add(...seen, floor);
 
   const [width, height] = info.envSize;
   const light = new THREE.DataTexture(decodeLight(info.env, info.envSize), width, height, THREE.RGBAFormat, THREE.HalfFloatType);
   light.mapping = THREE.EquirectangularReflectionMapping;
   light.magFilter = light.minFilter = THREE.LinearFilter;
   light.needsUpdate = true;
-  const darken = (amount: number) => void view.material.color.setScalar(1 - amount);
-  return { root, light, info, darken };
+  const darken = (amount: number) => seen.forEach(({ material }) => material.color.setScalar(1 - amount));
+  const draw = (now: number) => {
+    if (time) time.value = now;
+  };
+  const slide = (camera: THREE.PerspectiveCamera, lift: number, rise: number) => {
+    if (!brink) return;
+    brink.mesh.visible = rise > 0.02;
+    const low = -BRINK_AWAY * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    brink.at.set(-camera.position.x * 0.8, low - 0.04 - lift * 0.4 - (1 - rise) * 0.4, -BRINK_AWAY);
+  };
+  return { root, light, info, darken, draw, slide };
 }

@@ -15,7 +15,7 @@
 | Oda sunucusunun kurulum aracı: Wrangler (oyunun içinde yoktur) | https://github.com/cloudflare/workers-sdk | MIT, Apache 2.0 |
 
 Dövüşçülerin yüzleri, vücut ölçüleri, kıyafetlerinin renkleri ve parçaları, animasyonları bu proje için yapıldı.
-Yıldızlı Çöl ve Yanardağ Eteği `arena/render.py` ile, savrulma, ateş, alev, el çırpma, parmak şıklatma, rüzgâr, su, yıldırım, gök gürültüsü,
+Yıldızlı Çöl ve Yanardağ Eteği (taç kapı, sütunlar, bayraklar ve öbür yapılar) `arena/` betikleriyle, savrulma, ateş, alev, el çırpma, parmak şıklatma, rüzgâr, su, yıldırım, gök gürültüsü,
 buzda kayma, çiçek ve zıplama sesleri
 `sound/build.py` ile, logo ve uygulama simgesi `logo/build.py` ile bu proje için üretildi.
 

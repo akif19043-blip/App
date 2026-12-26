@@ -5,6 +5,8 @@ import { createFight, stepFight } from '../src/game/fight';
 import { NO_INPUT, type Button } from '../src/game/input';
 import { createMatch, resetMatch, stepMatch } from '../src/game/match';
 import { ARENA_IDS } from '../src/render/arena';
+import { BANNERS } from '../src/render/banners';
+import { FIRES } from '../src/render/braziers';
 import { announcement } from '../src/ui/announce';
 import { ARENA_NAMES, ROSTER } from '../src/ui/roster';
 import { press } from './helpers';
@@ -89,9 +91,28 @@ describe('dövüş yerleri', () => {
     expect(ARENA_NAMES[id]).toBeTruthy();
     expect(statSync(asset(`arenas/${id}.webp`)).size).toBeLessThan(2_500_000);
     expect(statSync(asset(`arenas/${id}-kucuk.webp`)).size).toBeLessThan(40_000);
-    const { envSize, env, sun, wall } = JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString());
+    const { envSize, env, sun, wall, front } = JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString());
     expect(Buffer.from(env, 'base64').length).toBe(envSize[0] * envSize[1] * 4);
     expect(sun[1]).toBeGreaterThan(0.3); // Işık yukarıdan gelir.
     expect(wall).toBeGreaterThan(10);
+    if (front) expect(statSync(asset(`arenas/${id}-on.webp`)).size).toBeLessThan(1_500_000);
+  });
+
+  it('Yanardağ Eteği: alevler ve bayraklar resimdeki çanakların ve demirlerin üstünde', () => {
+    const temple = readFileSync(new URL('../arena/temple.py', import.meta.url), 'utf8');
+    const numbers = (name: string) => temple.match(new RegExp(`^${name} = (.*)$`, 'm'))![1].match(/-?[\d.]+/g)!.map(Number);
+    // Blender'da ileri +Y ve kamera 0'da; oyunda dövüş çizgisi 0'dadır ve ileri -Z.
+    const [x0, y0, x1, y1] = numbers('BOWLS');
+    expect(FIRES.yanardag!.places).toEqual([[x0, expect.closeTo(5 - y0)], [x1, expect.closeTo(5 - y1)]]);
+    const [terrace] = numbers('TERRACE');
+    expect(FIRES.yanardag!.height).toBeCloseTo(terrace + 1.4, 1);
+    const bars = numbers('HANGERS');
+    BANNERS.yanardag!.forEach(({ at: [x, y, z], width }, i) => {
+      const [end, away, height] = bars.slice(i * 3);
+      expect(z).toBeCloseTo(5 - away);
+      expect(y).toBeLessThan(height);
+      expect(height - y).toBeLessThan(0.1);
+      expect(Math.abs(x) - width / 2).toBeGreaterThan(Math.abs(end)); // Bayrak çubuğun ucundan taşmaz.
+    });
   });
 });
