@@ -85,10 +85,11 @@ export class Rollback {
     return this.frame - this.known > GUESS;
   }
 
-  /** İki tarafın da tuşları bilinen, artık değişmeyecek maç; henüz yoksa null. */
+  /** İki tarafın da tuşları bilinen, artık değişmeyecek maç; henüz yoksa veya yanlış tahmin daha düzeltilmediyse null. */
   get settled(): Match | null {
     const at = Math.min(this.known + 1, this.frame);
-    return at === this.frame && this.wrong > at ? this.match : (this.past.get(at)?.match ?? null);
+    if (this.wrong < at) return null;
+    return at === this.frame ? this.match : (this.past.get(at)?.match ?? null);
   }
 
   /** Oyunun akış hızı. Telefonların saatleri ayrı işler; öndeki usulca yavaşlar, arkadaki yetişir. */

@@ -1,5 +1,11 @@
-import type { CharacterId } from '../game/config';
+import type { CharacterId, PowerDirection } from '../game/config';
 import type { ArenaId } from '../render/arena';
+
+/** Bir hareketin adı ve nasıl işlediği. */
+interface Move {
+  name: string;
+  about: string;
+}
 
 export interface Persona {
   name: string;
@@ -9,12 +15,37 @@ export interface Persona {
   /** Özel hareketin adı ve nasıl işlediği. */
   special: string;
   about: string;
+  /** Yön + Özel ile yaptıkları. */
+  powers?: Record<PowerDirection, Move>;
+  /** Kendi kombosu ve sırayla basılan düğmeler. */
+  combo?: Move & { keys: string };
   /** Bitirişinin adı. */
   finale: string;
 }
 
+/** Herkesin yaptığı hareketler: basılacak düğmeler ve adı. */
+export const COMMON_MOVES: readonly (readonly [keys: string, name: string])[] = [
+  ['Yumruk, Yumruk, Tekme', 'Kombo'],
+  ['Aşağı + Tekme', 'Alçak tekme'],
+  ['Tut', 'Fırlatma'],
+  ['Aynı yöne iki kez', 'Atılma'],
+];
+
 export const ROSTER: Record<CharacterId, Persona> = {
-  kor: { name: 'Kor', power: 'Ateş', color: '#f0622f', special: 'Ateş Yumruğu', about: 'Uzaktan atılıp yumruğunu saplar.', finale: 'Sıcak Hava' },
+  kor: {
+    name: 'Kor',
+    power: 'Ateş',
+    color: '#f0622f',
+    special: 'Ateş Yumruğu',
+    about: 'Uzaktan atılıp yumruğunu saplar.',
+    powers: {
+      forward: { name: 'Alevli Diz', about: 'En hızlı gücü. Yakından atılır.' },
+      back: { name: 'Ateş Duvarı', about: 'Önünde yanar, atılanı söndürür. Üstünden zıplanır.' },
+      down: { name: 'Alev Sütunu', about: 'Rakibin altından fışkırır. Yer kızarınca kaçılır.' },
+    },
+    combo: { name: 'Ateşli Aparkat', keys: 'Yumruk, Yumruk, Yumruk', about: 'Rakibi yere serer.' },
+    finale: 'Sıcak Hava',
+  },
   poyraz: { name: 'Poyraz', power: 'Rüzgâr', color: '#1fa892', special: 'Rüzgâr Dalgası', about: 'Uzağa giden dalga. Üstünden zıplanır.', finale: 'Topaç' },
   derya: { name: 'Derya', power: 'Su', color: '#2f7fe6', special: 'Dev Dalga', about: 'Yavaş ama geniş su dalgası. Üstünden zıplanır.', finale: 'Gelgit' },
   toprak: { name: 'Toprak', power: 'Kaya', color: '#b0763c', special: 'Yer Sarsıntısı', about: 'En sert vuruş. Yavaştır, uzağa gitmez.', finale: 'Bahçıvan' },

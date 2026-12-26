@@ -11,7 +11,7 @@ function facing(pair: Pair, distance: number) {
   fight.fighters.forEach((f, i) => Object.assign(f, { specialWait: 0, x: (i - 0.5) * distance }));
   return fight;
 }
-const limbs = [0, 1].map((x) => ({ fist: new THREE.Vector3(x, 1.4, 0), foot: new THREE.Vector3(x, 0.4, 0), crown: new THREE.Vector3(), crownUp: new THREE.Vector3(0, 1, 0) }));
+const limbs = [0, 1].map((x) => ({ fist: new THREE.Vector3(x, 1.4, 0), foot: new THREE.Vector3(x, 0.4, 0), knee: new THREE.Vector3(x, 0.9, 0), crown: new THREE.Vector3(), crownUp: new THREE.Vector3(0, 1, 0) }));
 
 describe('özel hareketin ışığı', () => {
   it.each(CHARACTER_IDS)('%s kendi rengiyle yanar, bitince söner', (id) => {
@@ -43,6 +43,25 @@ describe('özel hareketin ışığı', () => {
     const fight = createFight();
     run(fight, 3, ['punch'], ['kick']);
     expect(sources(fight, limbs)).toEqual([]);
+  });
+
+  it('Kor\'un bütün güçleri ateş renginde parlar; sütunun yeri önce sönük, fışkırınca güçlüdür', () => {
+    const strongest = (fight: ReturnType<typeof facing>) => Math.max(0, ...sources(fight, limbs).filter(({ x }) => x > 0).map(({ strength }) => strength));
+    for (const [way, id] of [['right', 'knee'], ['left', 'firewall'], ['down', 'pillar']] as const) {
+      const fight = facing(['kor', 'ayaz'], 3);
+      run(fight, 1, [way, 'special']);
+      expect(fight.fighters[0].attack).toBe(id);
+      run(fight, ATTACKS[id].startup + 2);
+      expect(sources(fight, limbs).map(({ special }) => special)).toContain('ember');
+    }
+    const fight = facing(['kor', 'ayaz'], 3);
+    run(fight, 1, ['down', 'special']);
+    const { startup, projectile } = ATTACKS.pillar;
+    run(fight, startup + 8, [], ['right']);
+    const warming = strongest(fight);
+    run(fight, projectile!.delay! - 4, [], ['right']);
+    expect(warming).toBeGreaterThan(0);
+    expect(strongest(fight)).toBeGreaterThan(warming * 2);
   });
 
   it('fırlatılan, ışığını yanında götürür', () => {

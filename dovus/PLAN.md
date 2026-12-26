@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 15'te Kor ayrıntılandı, ama kullanıcı görünüşü hâlâ yeterli bulmadı. Aşama 16 yapılıyor: yeni görünüş. İlk adımı (yeni Yanardağ Eteği) bitti, kullanıcının bakması bekleniyor.
+**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 15'te Kor ayrıntılandı, ama kullanıcı görünüşü hâlâ yeterli bulmadı. Aşama 16'nın (yeni görünüş) ilk adımı bitti: yeni Yanardağ Eteği. Aşama 17 (Kor'un güçleri ve kombosu) yapıldı. Kullanıcının ikisini de telefonda denemesi bekleniyor.
 
 ## Oyun
 
@@ -30,6 +30,9 @@ Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dos
 | 14 | Arkadaşınla internetten maç | İki telefon oda koduyla aynı maçı oynuyor | Yapılıyor |
 | 15 | Ayrıntılı dövüşçüler: saç, kas, deri, kıyafet | Dövüşçüler yakından da gerçek duruyor, telefonda yine 60 FPS | Kor yapıldı; devamı Aşama 16'da |
 | 16 | Yeni görünüş: dünya, vücut ve kıyafet, efekt | Oyun baştan sona daha görkemli duruyor, telefonda yine 60 FPS | Yapılıyor (1. adım bitti) |
+| 17 | Kor'un güçleri ve kendi kombosu; daha kısa bekleme, sık dolan Özel, uzun tutma | Kor öbürlerinden farklı dövüşüyor | Yapıldı, oynanması bekleniyor |
+| 18 | Öbür beş dövüşçünün güçleri ve komboları | Altı dövüşçünün altı ayrı tarzı var | Aşama 17 beğenilince |
+| 19 | Güç çubuğu, kombodan kurtulma, son koz | Geride kalan da maçı çevirebiliyor | Sırada |
 
 Bir aşama, kullanıcı oynayıp onaylamadan bitmiş sayılmaz. Onaysız sonrakine geçilmez.
 
@@ -118,7 +121,7 @@ tekmeye dönüşür. Üçü birden 23 can götürür. İlk vuruş bloklanırsa r
 | Kor | Ateş Yumruğu: ileri atılıp yanan yumruğunu saplar | 15 |
 | Poyraz | Rüzgâr Dalgası: uzağa giden bir dalga iter; üstünden atlanabilir | 13 |
 
-Özel, raunt başında boştur ve 7 saniyede dolar. Can çubuğunun altındaki ince çubuk sarı olunca hazırdır.
+Özel, raunt başında boştur ve 7 saniyede dolar (Aşama 17'den beri 3 saniyede; hasarlar da orada değişti). Can çubuğunun altındaki ince çubuk sarı olunca hazırdır.
 İki özel hareket de bloklanabilir.
 
 Sesler `sound/build.py` ile üretilir.
@@ -476,5 +479,37 @@ Vuruşlar, denge, isimler ve Kor'un turuncu, altın ve siyah renkleri değişmez
 - [ ] Ateş Yumruğu'nda dövüşçülerin iç içe geçmesi (önce sebebi bulunacak)
 
 Örnek beğenilirse öbür beş yer ve beş dövüşçü sırayla gelir.
+
+## Aşama 17: Kor'un güçleri
+
+Öncelik buna geçti; Aşama 16'nın 2. ve 3. adımı bundan sonra. Güçler özgündür: bir yön ve Özel ile yapılır.
+
+| Tuşlar | Hareket | Hasar | Nasıl kaçılır |
+|---|---|---|---|
+| Özel | Ateş Yumruğu: uzaktan atılır | 11 | Blok |
+| Rakibe doğru + Özel | Alevli Diz: en hızlısı, yakından | 12 | Blok, uzak dur |
+| Geriye + Özel | Ateş Duvarı: 1,4 saniye yanar, içine gireni yakar, atılanı söndürür | 8 | Üstünden zıpla, sönmesini bekle |
+| Aşağı + Özel | Alev Sütunu: rakibin durduğu yer kızarır, 0,4 saniye sonra alev fışkırır | 11 | Yerinden ayrıl, blok |
+| Yumruk, Yumruk, Yumruk | Ateşli Aparkat: yere düşürür, rakip yakında kalır | 7 | İlk yumruğu blokla |
+
+- [x] Dört yeni hareket, alevleri, ışıkları ve sesleri
+- [x] Vuruştan sonraki bekleme yaklaşık dörtte bir kısaldı
+- [x] Özel 7 yerine 3 saniyede doluyor. Sık geldiği için her dövüşçünün Özel'i daha az can götürüyor (en az 9, en çok 12)
+- [x] Tutma 1,25 yerine 1,40 metreden yakalıyor
+- [x] Bilgisayar rakip de güçleri kullanıyor; ateşin içine yürümüyor, kalkarken blok yapıyor
+- [x] Dövüşçü seçiminde ve duraklatınca "Hareketler" ekranı
+- [x] Zorluk ölçüldü: hareketlerini karıştıran oyuncu kolayda %100, normalde %100, ortada %93 kazanıyor (değişmedi); zorda %26'dan %31'e çıktı
+- [x] İnternetten maçta kesinleşmemiş bir karenin "bitti" sayılabildiği küçük hata düzeltildi
+- [ ] Kullanıcı telefonda oynadı ve beğendi; FPS 60'ın altına düşmüyor
+
+**Aşama 18 için taslak:**
+
+| Dövüşçü | Türü | Rakibe doğru + Özel | Geriye + Özel | Aşağı + Özel |
+|---|---|---|---|---|
+| Poyraz | Mesafeyi ayarlar | Rakibi rüzgârla çeker | Geriye süzülür | Hortumla havaya kaldırır |
+| Derya | Karşılık verir | Uzun su kamçısı | Atılanı geri yollar | Ayağını yakalayan girdap |
+| Toprak | Ağır, tutar | Koşup yakalar | Bir vuruşu yutan taş zırh | Taş duvar |
+| Şimşek | En hızlısı | Rakibin arkasına geçer | Elektrik tuzağı | Uzağa yıldırım |
+| Ayaz | Tuzak kurar | Buz dikenleri | Vuruşu geri çeviren ayna | Yavaşlatan kar |
 
 **Sonraya kalanlar:** dövüştükçe toz ve ter izi; uzakta kuşlar, sis ve bulut; Google Play için imzalı sürüm.

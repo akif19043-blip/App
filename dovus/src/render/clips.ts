@@ -1,4 +1,4 @@
-import { ATTACKS, CHARACTERS, DASH, FIGHTER, type AttackId, type SpecialId, type ThrowKind } from '../game/config';
+import { ATTACKS, CHARACTERS, DASH, FIGHTER, type AttackId, type PowerId, type SpecialId, type ThrowKind } from '../game/config';
 import { attackPhase, type Fighter } from '../game/fighter';
 
 export type ClipName =
@@ -23,6 +23,9 @@ export type ClipName =
   | 'throw'
   | ThrowKind
   | 'special'
+  /** Kendi güçleri ve kombosu; yalnızca sahibinin tablosunda vardır. */
+  | PowerId
+  | 'uppercut'
   | 'hitHead'
   | 'hitBody'
   | 'hitLeg'
@@ -105,6 +108,10 @@ export const BLEND_FRAMES: Record<ClipName, number> = {
   flash: 3,
   glide: 3,
   special: 4,
+  knee: 2,
+  firewall: 3,
+  pillar: 3,
+  uppercut: 2,
   hitHead: 2,
   hitBody: 2,
   hitLeg: 2,
@@ -263,6 +270,10 @@ export class ClipPlayer {
       case 'finisher':
       case 'grab':
       case 'special':
+      case 'knee':
+      case 'firewall':
+      case 'pillar':
+      case 'uppercut':
         return attackClipTime(f, info);
       case 'jump':
         return jumpClipTime(f, info);

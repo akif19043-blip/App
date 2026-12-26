@@ -5,11 +5,19 @@
  */
 
 export type SpecialId = 'ember' | 'gale' | 'tide' | 'quake' | 'bolt' | 'frost';
-export type AttackId = 'punch' | 'kick' | 'lowKick' | 'airKick' | 'hook' | 'finisher' | 'grab' | SpecialId;
+/** Bir yöne basarken Özel'e basınca çıkan güçler. */
+export type PowerId = 'knee' | 'firewall' | 'pillar';
+export type AttackId = 'punch' | 'kick' | 'lowKick' | 'airKick' | 'hook' | 'finisher' | 'uppercut' | 'grab' | SpecialId | PowerId;
 export const CHARACTER_IDS = ['kor', 'poyraz', 'derya', 'toprak', 'simsek', 'ayaz'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 /** Soldaki ve sağdaki dövüşçü. */
 export type Pair = readonly [CharacterId, CharacterId];
+
+/** Kombonun sıradaki tuşu ve vuruşu. */
+export interface FollowUp {
+  button: 'punch' | 'kick';
+  attack: AttackId;
+}
 
 export interface AttackConfig {
   /** Vuruş çıkmadan önceki hazırlık. */
@@ -34,9 +42,20 @@ export interface AttackConfig {
   /** Değince ekranın titreme gücü, 0 ile 1 arası. */
   shake: number;
   /** Kombo: bu saldırı değdiyse ve tuşa basıldıysa kalan süre beklenmeden bu saldırı başlar. */
-  next?: { button: 'punch' | 'kick'; attack: AttackId };
-  /** Eliyle vurmak yerine ileri giden bir şey fırlatır. Yüksekliği `box` belirler. */
-  projectile?: { speed: number; frames: number; halfWidth: number };
+  next?: FollowUp;
+  /** Eliyle vurmak yerine ileri giden veya yerinde duran bir şey çıkarır. Yüksekliği `box` belirler. */
+  projectile?: {
+    /** 0 ise çıktığı yerde durur. */
+    speed: number;
+    frames: number;
+    halfWidth: number;
+    /** Yerde belirdikten bu kadar kare sonra yakar; o zamana kadar kaçılabilir. */
+    delay?: number;
+    /** Önünde değil, en çok bu kadar uzaktaki rakibin durduğu yerde çıkar. */
+    seek?: number;
+    /** Rakibin attığı şeyler buna çarpınca söner. */
+    stops?: boolean;
+  };
   /** Eğilerek yapılır; vuranın kutusu da alçak kalır. */
   low?: boolean;
   /** Zıplarken yapılır. `recovery` yere değince başlar. */
@@ -52,10 +71,10 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   punch: {
     startup: 5,
     active: 3,
-    recovery: 10,
+    recovery: 8,
     damage: 6,
     pushback: 0.25,
-    hitStun: 15,
+    hitStun: 13,
     blockStun: 10,
     box: { from: 0.2, to: 1.0, bottom: 1.2, top: 1.5 },
     lunge: 0,
@@ -67,11 +86,11 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   kick: {
     startup: 10,
     active: 4,
-    recovery: 18,
+    recovery: 13,
     damage: 10,
     pushback: 0.7,
-    hitStun: 24,
-    blockStun: 14,
+    hitStun: 19,
+    blockStun: 9,
     box: { from: 0.2, to: 1.15, bottom: 0.7, top: 1.05 },
     lunge: 0,
     freeze: 7,
@@ -81,11 +100,11 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   lowKick: {
     startup: 7,
     active: 3,
-    recovery: 15,
+    recovery: 11,
     damage: 6,
     pushback: 0.45,
-    hitStun: 18,
-    blockStun: 11,
+    hitStun: 14,
+    blockStun: 7,
     box: { from: 0.2, to: 1.05, bottom: 0, top: 0.35 },
     lunge: 0,
     freeze: 5,
@@ -96,11 +115,11 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   airKick: {
     startup: 6,
     active: 12,
-    recovery: 10,
+    recovery: 8,
     damage: 9,
     pushback: 0.6,
-    hitStun: 22,
-    blockStun: 13,
+    hitStun: 20,
+    blockStun: 11,
     box: { from: 0.1, to: 0.95, bottom: 0.25, top: 0.8 },
     lunge: 0,
     freeze: 6,
@@ -111,7 +130,7 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   hook: {
     startup: 6,
     active: 3,
-    recovery: 20,
+    recovery: 15,
     damage: 6,
     pushback: 0.25,
     hitStun: 18,
@@ -126,27 +145,42 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   finisher: {
     startup: 10,
     active: 4,
-    recovery: 24,
+    recovery: 18,
     damage: 11,
     pushback: 1.3,
     hitStun: 30,
-    blockStun: 14,
+    blockStun: 9,
     box: { from: 0.2, to: 1.25, bottom: 0.9, top: 1.65 },
     lunge: 0.45,
     freeze: 10,
     shake: 0.8,
     fells: true,
   },
-  // Tutma: bloklayanı da yakalar. Kısadır; zıplayana değmez, boşa giderse uzun süre açık bırakır.
+  // Kor'un kendi kombosu: üçüncü yumruk aşağıdan gelen ateşli aparkattır. Yere düşürür ama uzağa itmez; Kor dibinde kalır.
+  uppercut: {
+    startup: 9,
+    active: 4,
+    recovery: 21,
+    damage: 7,
+    pushback: 0.5,
+    hitStun: 30,
+    blockStun: 9,
+    box: { from: 0.15, to: 1.05, bottom: 0.9, top: 1.9 },
+    lunge: 0.5,
+    freeze: 10,
+    shake: 0.7,
+    fells: true,
+  },
+  // Tutma: bloklayanı da yakalar. Yumruktan biraz uzun, tekmeden kısadır; zıplayana değmez, boşa giderse uzun süre açık bırakır.
   grab: {
     startup: 8,
     active: 3,
-    recovery: 24,
+    recovery: 18,
     damage: 12,
     pushback: 0,
     hitStun: 0,
     blockStun: 0,
-    box: { from: 0.2, to: 0.75, bottom: 0.9, top: 1.5 },
+    box: { from: 0.2, to: 0.9, bottom: 0.9, top: 1.5 },
     lunge: 0.2,
     freeze: 9,
     shake: 0.8,
@@ -156,22 +190,67 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   ember: {
     startup: 18,
     active: 8,
-    recovery: 24,
-    damage: 15,
+    recovery: 18,
+    damage: 11,
     pushback: 1.4,
-    hitStun: 32,
-    blockStun: 16,
+    hitStun: 26,
+    blockStun: 11,
     box: { from: 0.2, to: 1.0, bottom: 0.8, top: 1.45 },
     lunge: 2.1,
     freeze: 12,
     shake: 1,
   },
+  // Alevli Diz (ileri + Özel): kısa ve çabuk atılış. Az iter; Kor rakibin dibinde kalır.
+  knee: {
+    startup: 9,
+    active: 5,
+    recovery: 14,
+    damage: 12,
+    pushback: 0.4,
+    hitStun: 22,
+    blockStun: 14,
+    box: { from: 0.15, to: 0.75, bottom: 0.6, top: 1.35 },
+    lunge: 1,
+    freeze: 8,
+    shake: 0.6,
+  },
+  // Ateş Duvarı (geri + Özel): önünde bir süre yanar. İçinden geçeni yakar, atılanı söndürür; üstünden zıplanır.
+  firewall: {
+    startup: 14,
+    active: 6,
+    recovery: 16,
+    damage: 8,
+    pushback: 0.9,
+    hitStun: 22,
+    blockStun: 12,
+    box: { from: 0.2, to: 1.15, bottom: 0, top: 1.25 },
+    lunge: 0,
+    freeze: 6,
+    shake: 0.4,
+    projectile: { speed: 0, frames: 84, halfWidth: 0.16, stops: true },
+  },
+  // Alev Sütunu (aşağı + Özel): yeri yumruklar, rakibin durduğu yer önce ısınır, sonra alev fışkırır. Yerinden ayrılan kurtulur.
+  pillar: {
+    startup: 16,
+    active: 6,
+    recovery: 18,
+    damage: 11,
+    pushback: 0.5,
+    hitStun: 30,
+    blockStun: 14,
+    box: { from: 0.2, to: 0.8, bottom: 0, top: 2 },
+    lunge: 0,
+    freeze: 9,
+    shake: 0.8,
+    fells: true,
+    projectile: { speed: 0, frames: 36, halfWidth: 0.26, delay: 24, seek: 3.6 },
+  },
   // Poyraz'ın özel hareketi: iki avcuyla rüzgâr dalgası fırlatır. Üstünden zıplanabilir.
   gale: {
     startup: 18,
     active: 8,
-    recovery: 22,
-    damage: 13,
+    recovery: 17,
+    damage: 9,
     pushback: 1.6,
     hitStun: 30,
     blockStun: 16,
@@ -185,8 +264,8 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   tide: {
     startup: 17,
     active: 8,
-    recovery: 21,
-    damage: 13,
+    recovery: 16,
+    damage: 9,
     pushback: 1.8,
     hitStun: 30,
     blockStun: 17,
@@ -200,8 +279,8 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   quake: {
     startup: 22,
     active: 8,
-    recovery: 28,
-    damage: 15,
+    recovery: 21,
+    damage: 12,
     pushback: 1.3,
     hitStun: 32,
     blockStun: 18,
@@ -215,11 +294,11 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   bolt: {
     startup: 13,
     active: 7,
-    recovery: 23,
-    damage: 13,
+    recovery: 17,
+    damage: 9,
     pushback: 1.2,
-    hitStun: 28,
-    blockStun: 14,
+    hitStun: 22,
+    blockStun: 9,
     box: { from: 0.2, to: 1.0, bottom: 0.8, top: 1.45 },
     lunge: 1.9,
     freeze: 9,
@@ -229,10 +308,10 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   frost: {
     startup: 18,
     active: 8,
-    recovery: 22,
-    damage: 14,
+    recovery: 17,
+    damage: 9,
     pushback: 0.6,
-    hitStun: 44,
+    hitStun: 36,
     blockStun: 16,
     box: { from: 0.2, to: 0.9, bottom: 1.15, top: 1.5 },
     lunge: 0,
@@ -242,14 +321,32 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
   },
 };
 
-export const CHARACTERS: Record<CharacterId, { special: SpecialId }> = {
-  kor: { special: 'ember' },
+export interface CharacterConfig {
+  /** Yönsüz Özel. */
+  special: SpecialId;
+  /** Baktığı yöne, geriye veya aşağı basarken Özel. Hepsi aynı dolmayı harcar. */
+  powers?: Record<PowerDirection, PowerId>;
+  /** Yalnızca onun yapabildiği kombo: hangi vuruştan sonra hangi tuş? */
+  combo?: Partial<Record<AttackId, FollowUp>>;
+}
+export type PowerDirection = 'forward' | 'back' | 'down';
+
+export const CHARACTERS: Record<CharacterId, CharacterConfig> = {
+  kor: {
+    special: 'ember',
+    powers: { forward: 'knee', back: 'firewall', down: 'pillar' },
+    combo: { hook: { button: 'punch', attack: 'uppercut' } },
+  },
   poyraz: { special: 'gale' },
   derya: { special: 'tide' },
   toprak: { special: 'quake' },
   simsek: { special: 'bolt' },
   ayaz: { special: 'frost' },
 };
+
+/** Bu dövüşçünün, bu vuruşu değince yapabileceği devam vuruşları. */
+export const followUps = (character: CharacterId, attack: AttackId): FollowUp[] =>
+  [ATTACKS[attack].next, CHARACTERS[character].combo?.[attack]].filter((next) => next !== undefined);
 
 /** Tutulan rakibin fırlatılması. Bütün dövüşçülerde süreler ve hasar aynıdır; görünüşleri `THROWS` içindedir. */
 export const THROW = {
@@ -310,7 +407,7 @@ export const FIRST_PAIR: Pair = ['kor', 'poyraz'];
 
 export const SPECIAL = {
   /** Özel hareketin yeniden dolma süresi. Raunt başında da boştur. */
-  cooldown: 420,
+  cooldown: 180,
 };
 
 export const IMPACT = {
@@ -552,12 +649,12 @@ export interface AiConfig {
 
 /** Zor rakibin ayarları; şampiyon da bunları kullanır. */
 const HARD: AiConfig = {
-  reaction: 18,
+  reaction: 16,
   hesitation: 5,
   think: [16, 34],
   misjudge: 0.08,
   attack: 0.2,
-  guard: 0.76,
+  guard: 0.82,
   punish: 1,
   advance: 0.75,
   combo: 0.85,
@@ -590,7 +687,7 @@ export const AI: Record<Level, AiConfig> = {
     dash: 0.03,
   },
   normal: {
-    reaction: 26,
+    reaction: 24,
     hesitation: 12,
     think: [18, 42],
     misjudge: 0.25,
@@ -604,7 +701,7 @@ export const AI: Record<Level, AiConfig> = {
     dive: 0.06,
     habit: 0.5,
     grab: 0.07,
-    escape: 0.22,
+    escape: 0.5,
     dash: 0.07,
   },
   medium: {
@@ -622,7 +719,7 @@ export const AI: Record<Level, AiConfig> = {
     dive: 0.08,
     habit: 0.9,
     grab: 0.12,
-    escape: 0.35,
+    escape: 0.45,
     dash: 0.12,
   },
   hard: HARD,
@@ -661,6 +758,8 @@ export const LESSON = {
   /** Rakip dibine gelince vurmadan önce bu kadar, tutmadan önce şu kadar bekler; oyuncu hazırlansın. */
   punchEvery: 55,
   grabEvery: 60,
+  /** Kombo adımı bu kadar vuruş art arda değince yapılmış sayılır. */
+  combo: 3,
   /** Kombo adımında vuruş değince dövüş, sıradaki tuşa basılsın diye en çok bu kadar durur. */
   patience: 45,
   /** Tut düğmesi, rakip tutmaya başlamadan bu kadar önce parlar. */

@@ -32,6 +32,10 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   yalnızca kombo adımında değen vuruşun donmasını uzatır.
 - Yatay telefonda maç başlarken iki dövüşçü de düğmelerin arasında kalır: `src/render/framing.ts`. Düğme eklenir veya büyürse
   `TouchControls.covered` onu da ölçmeli.
+- Güçler: bir yön + Özel. Hangi yönde ne çıktığı ve kendi kombosu `config.ts` (`CHARACTERS`: `powers`, `combo`), adları `src/ui/roster.ts`,
+  hareketi `blender/motion.py` (`POWERS`) içindedir; vuruş kareleri iki dosyada aynı olmalı. Hepsi aynı dolmayı harcar (`spendsSpecial`).
+  Yerinde duran ateş, hızı 0 olan bir atıştır: `delay` ısınma süresi, `seek` rakibin yerini bulma, `stops` atılanı söndürme. Görüntüsü
+  `src/render/blaze.ts`, rengi `src/render/element.ts` içindedir. Şimdilik yalnızca Kor'da vardır.
 - Fırlatmanın kuralları `src/game/throw.ts`, kareleri `config.ts` (`THROW`, `THROWS`), hareketi `blender/motion.py` (`THROWS`, `HELD`)
   içindedir; iki dosyadaki kareler aynı olmalı. Görünüş dövüşçüye göre değişir, süre ve hasar hepsinde aynıdır.
 - Hitbox ve hurtbox basit kutulardır. Fizik motoru kullanma.

@@ -29,6 +29,8 @@ export class FighterView {
   readonly fist = new THREE.Vector3();
   /** Sağ ayağın son çizimdeki yeri. */
   readonly foot = new THREE.Vector3();
+  /** Sağ dizin son çizimdeki yeri. */
+  readonly knee = new THREE.Vector3();
   /** Başın son çizimdeki tepesi ve başın yukarısının baktığı yön. */
   readonly crown = new THREE.Vector3();
   readonly crownUp = new THREE.Vector3(0, 1, 0);
@@ -41,6 +43,7 @@ export class FighterView {
   private chill = 0;
   private readonly hand: THREE.Object3D;
   private readonly toe: THREE.Object3D;
+  private readonly shin: THREE.Object3D;
   private readonly head: THREE.Object3D;
   /** Dövüşçünün boyu ve başının boynundan tepesine uzunluğu. */
   private readonly height: number;
@@ -105,6 +108,7 @@ export class FighterView {
     };
     this.hand = bone('RightHand');
     this.toe = bone('RightToeBase');
+    this.shin = bone('RightLeg');
     this.head = bone('Head');
     this.height = standing;
     this.headLength = standing - neck;
@@ -227,6 +231,7 @@ export class FighterView {
     }
     this.hand.getWorldPosition(this.fist);
     this.toe.getWorldPosition(this.foot);
+    this.shin.getWorldPosition(this.knee);
     this.head.getWorldPosition(this.crown);
     this.crownUp.setFromMatrixColumn(this.head.matrixWorld, 1).normalize();
     this.crown.addScaledVector(this.crownUp, this.headLength);

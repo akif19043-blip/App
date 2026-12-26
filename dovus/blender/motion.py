@@ -373,6 +373,82 @@ def ember(g):
             (18, strike), (26, hold), (37, rise), (50, g)]
 
 
+def burning_knee(g):
+    """Kor, ileri + Özel: arka bacağıyla ileri fırlar, yanan dizini gövdeye saplar."""
+    coil = pose(
+        g, hips=(-0.04, 0, 0.78), hip_turn=(-56, 16, 0), chest_turn=(-52, 26, 0), head_turn=(-14, 2, 0),
+        lhand=(0.50, 0.10, 1.32), rhand=(0.30, -0.20, 1.26), lpalm=(0.4, -0.6, -0.6), lfoot=(0.30, 0.09, 0), rstep=(-40, 34),
+    )
+    strike = pose(
+        g, hips=(0.20, 0.03, 1.00), hip_turn=(14, -16, -6), chest_turn=(-14, -6, -4), head_turn=(-6, 10, 0),
+        rfoot=(0.24, -0.05, 0.72), rstep=(4, 42), rknee=(1, 0.05, 0.75), lfoot=(-0.06, 0.08, 0.10), lstep=(-6, 52), lknee=(1, 0.1, 0),
+        lhand=(0.40, 0.12, 1.50), lelbow=(0.1, 0.6, -0.8), rhand=(-0.12, -0.34, 1.06), relbow=(-0.9, -0.4, -0.2), shrug=(12, 0),
+    )
+    hold = shifted(strike, hips=(0.03, 0, -0.03), hip_turn=(4, -2, 0), rfoot=(0.04, 0, 0.02), lfoot=(0, 0, -0.05))
+    land = pose(
+        shifted(g, hips=(0.04, 0, -0.08), hip_turn=(10, 6, 0), chest_turn=(12, 8, 0)), rfoot=(-0.04, -0.13, 0.10), rstep=(-34, 24),
+        lfoot=(0.24, 0.09, 0),
+    )
+    return [(0, g), (4, coil), (9, strike), (14, hold), (20, land), (28, g)]
+
+
+def fire_wall(g):
+    """Kor, geri + Özel: açık avcunu yerden yukarı süpürüp önünde ateşten bir perde kaldırır."""
+    gather = pose(
+        g, hips=(-0.10, 0, 0.70), hip_turn=(-66, 14, 0), chest_turn=(-88, 26, -6), head_turn=(-24, 0, 0),
+        rhand=(-0.22, -0.44, 0.74), relbow=(-0.8, -0.5, 0.1), rpalm=(0.2, -0.4, -1), lhand=(0.40, 0.10, 1.22),
+        lfoot=(0.30, 0.11, 0), rfoot=(-0.32, -0.15, 0), rstep=(-60, 12), open=(0, 1),
+    )
+    sweep = pose(
+        gather, hips=(0.02, 0, 0.68), hip_turn=(-30, 20, 0), chest_turn=(-24, 38, 0), head_turn=(-14, -8, 0),
+        rhand=(0.44, -0.24, 0.46), relbow=(-0.4, -0.8, 0), rpalm=(0.6, 0, 1), lhand=(0.16, 0.34, 1.12),
+    )
+    strike = pose(
+        g, hips=(0.07, 0.01, 0.86), hip_turn=(-6, 2, 0), chest_turn=(26, -4, 4), head_turn=(-2, 4, 0),
+        rhand=(0.60, -0.06, 1.66), relbow=(0.2, -0.8, -0.8), rpalm=(-0.4, 0, 1), shrug=(0, 20),
+        lhand=(-0.04, 0.38, 1.02), lelbow=(-0.8, 0.5, -0.2), rfoot=(-0.32, -0.14, 0), rstep=(-28, 36), rknee=(1, -0.4, 0.1), open=(0, 1),
+    )
+    hold = shifted(strike, rhand=(0.02, 0, 0.05), chest_turn=(4, -2, 0))
+    back = pose(shifted(g, chest_turn=(16, 0, 0), hips=(0.02, 0, -0.02)), rhand=(0.42, -0.12, 1.44), open=(0, 0.4))
+    return [(0, g), (7, gather), (11, sweep), (14, strike), (20, hold), (28, back), (36, g)]
+
+
+def fire_pillar(g):
+    """Kor, aşağı + Özel: yanan yumruğunu tepesinden yere indirir; alev rakibin altından çıkar."""
+    raised = pose(
+        g, hips=(-0.03, 0, 0.92), hip_turn=(-56, -6, 0), chest_turn=(-62, -12, 6), head_turn=(-16, 4, 0),
+        rhand=(-0.02, -0.24, 1.94), relbow=(-0.3, -1, 0.1), rpalm=(1, 0, 0), shrug=(0, 26), lhand=(0.44, 0.12, 1.28),
+        rstep=(-50, 32),
+    )
+    slam = pose(
+        g, hips=(0.06, 0.02, 0.50), hip_turn=(-18, 26, 0), chest_turn=(12, 54, 0), head_turn=(0, -34, 0),
+        rhand=(0.50, -0.04, 0.11), relbow=(-0.2, -1, 0.2), rpalm=(0, 0, -1), lhand=(0.22, 0.34, 0.84), lelbow=(-0.5, 0.8, 0.2),
+        lfoot=(0.36, 0.14, 0), lknee=(1, 0.35, 0.3), rfoot=(-0.34, -0.14, 0), rstep=(-34, 58), rknee=(1, -0.4, -0.2),
+    )
+    hold = shifted(slam, hips=(0.01, 0, -0.02), chest_turn=(3, 2, 0))
+    rise = pose(
+        shifted(g, hips=(0.03, 0, -0.14), chest_turn=(20, 16, 0)), rhand=(0.44, -0.12, 0.92), lfoot=(0.32, 0.12, 0),
+        rfoot=(-0.30, -0.13, 0), rstep=(-46, 34),
+    )
+    return [(0, g), (4, shifted(g, hips=(0, 0, -0.06), rhand=(-0.12, -0.10, -0.1))), (10, raised), (16, slam), (22, hold), (31, rise), (40, g)]
+
+
+def uppercut(g):
+    """Kor'un üçüncü yumruğu: dizlerinin üstünden yükselerek vurduğu yanan aparkat."""
+    load = pose(
+        g, hips=(0.05, 0.01, 0.76), hip_turn=(-60, 14, 0), chest_turn=(-70, 24, 0), head_turn=(-14, -4, 0),
+        rhand=(0.10, -0.32, 0.84), relbow=(-0.8, -0.5, -0.4), rpalm=(-0.3, 0.4, 1), lhand=(0.34, 0.12, 1.36), rstep=(-48, 24),
+    )
+    strike = pose(
+        g, hips=(0.17, 0.02, 0.96), hip_turn=(8, -8, 0), chest_turn=(34, -12, -6), head_turn=(4, -8, 0),
+        rhand=(0.52, 0.02, 1.90), relbow=(0.5, -0.5, -1), rpalm=(-1, 0, 0.1), shrug=(0, 26),
+        lhand=(0.14, 0.28, 1.26), lelbow=(-0.4, 0.8, -0.5), rfoot=(-0.18, -0.12, 0), rstep=(-14, 60), rknee=(1, -0.3, 0.1), lknee=(1, 0, 0.1),
+    )
+    hold = shifted(strike, hips=(0.01, 0, 0.02), rhand=(-0.05, 0.02, 0.06), chest_turn=(8, -3, 0))
+    back = pose(shifted(g, hips=(0.05, 0, -0.02), chest_turn=(18, 2, 0)), rhand=(0.36, -0.08, 1.52))
+    return [(0, load), (5, shifted(load, hips=(0.05, 0, 0.02), rhand=(0.14, 0.12, 0.02), chest_turn=(26, 2, 0))), (9, strike), (13, hold), (23, back), (34, g)]
+
+
 def gale(g):
     """Poyraz'ın özel hareketi: rüzgârı belinde toplar, iki avcuyla ileri iter."""
     gather = pose(
@@ -1707,6 +1783,14 @@ PRIDE = dict(  # Ayaz: dimdik, bir eli arkasında
 # Özel hareketin kolun veya bacağın uzandığı kareleri.
 STRIKES = {quake: [22, 30], bolt: [13, 20]}
 
+# Dövüşçünün kendi güçleri ve kombosu: adı -> hareketi, uzandığı kareler. Adlar `config.ts` içindeki saldırılarla aynıdır.
+POWERS = {
+    "kor": {
+        "knee": (burning_knee, [9, 14]), "firewall": (fire_wall, [14, 20]), "pillar": (fire_pillar, [16, 22]),
+        "uppercut": (uppercut, [9, 13]),
+    },
+}
+
 # Bitirişler ve sesiyle efektinin beklediği kareler.
 FINALES = {
     "kor": (finale_hot_air, {"slam": 30, "clap": 196}),
@@ -1769,6 +1853,7 @@ def clips(name):
         "throw": (throwing(g), {**({"mirror": at["turn"]} if "turn" in at else {}), "moments": {"lift": at["lift"], "land": LAND}}),
         **{kind: (held(g), {}) for kind, held in HELD.items()},
         "special": (special(g), {"strike": STRIKES.get(special, [18, 26])}),
+        **{power: (move(g), {"strike": strike}) for power, (move, strike) in POWERS.get(name, {}).items()},
         "hitHead": (hit_head(g), {"snap": 3}),
         "hitBody": (hit_body(g), {"snap": 3}),
         "hitLeg": (hit_leg(g), {"snap": 3}),

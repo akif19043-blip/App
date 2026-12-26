@@ -37,7 +37,7 @@ describe('ekran titremesi', () => {
 
 /** Kolların, bacakların ve başın yerleri. */
 const limbs = [0, 1].map((x) => ({
-  fist: new THREE.Vector3(x, 1, 0), foot: new THREE.Vector3(x, 0, 0), crown: new THREE.Vector3(x, 1.8, 0), crownUp: new THREE.Vector3(0, 1, 0),
+  fist: new THREE.Vector3(x, 1, 0), foot: new THREE.Vector3(x, 0, 0), knee: new THREE.Vector3(x, 0.5, 0), crown: new THREE.Vector3(x, 1.8, 0), crownUp: new THREE.Vector3(0, 1, 0),
 }));
 
 /** Sayıların hepsi bozulmamış mı? */

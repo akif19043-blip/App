@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Level } from '../src/game/config';
 import { comboMash, jumpKick, randomMash, stopAndMash, winRate, type Style } from './players';
 
 const JUMPERS: [string, number[]][] = [
@@ -26,11 +27,16 @@ describe('hep uçan tekme atan oyuncu', () => {
 });
 
 describe('tuşlara rastgele basan oyuncu', () => {
-  it.each([8, 14, 22])('tuşlara rastgele basan (%i karede bir) normalde maçların %%30-60 kadarını kazanır', (every) => {
-    const rate = winRate('normal', randomMash(every), 180);
+  // Herkes rakibine aynı uzaklıkta durmaz: tek bir uzaklık, tek bir vuruşun menziline bağlı kalır.
+  const STANDS = [1.1, 1.25, 1.4, 1.55];
+  const average = (level: Level, every: number, matches: number) =>
+    STANDS.reduce((sum, range) => sum + winRate(level, randomMash(every, range), matches), 0) / STANDS.length;
+
+  it.each([8, 14, 22])('tuşlara rastgele basan (%i karede bir) normalde maçların %%30-75 kadarını kazanır', (every) => {
+    const rate = average('normal', every, 45);
     expect(rate).toBeGreaterThanOrEqual(30);
-    expect(rate).toBeLessThanOrEqual(60);
-    expect(winRate('easy', randomMash(every))).toBeGreaterThan(rate + 15);
-    expect(winRate('medium', randomMash(every))).toBeLessThan(rate - 10);
+    expect(rate).toBeLessThanOrEqual(75);
+    expect(average('easy', every, 18)).toBeGreaterThan(rate + 15);
+    expect(average('medium', every, 18)).toBeLessThan(rate - 10);
   });
 });

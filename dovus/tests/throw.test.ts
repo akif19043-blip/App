@@ -54,8 +54,13 @@ describe('tutma', () => {
     expect(me.state).toBe('block');
   });
 
-  it('yumruktan kısa ve yavaştır; aynı karede vurulan tutamaz', () => {
-    expect(ATTACKS.grab.box.to + ATTACKS.grab.lunge).toBeLessThan(ATTACKS.punch.box.to);
+  it('1,4 metreden yakalar, daha uzağa yetişmez', () => {
+    expect(seized(1.38).hold).not.toBeNull();
+    expect(seized(1.45).hold).toBeNull();
+  });
+
+  it('tekmeden kısa, yumruktan yavaştır; aynı karede vurulan tutamaz', () => {
+    expect(ATTACKS.grab.box.to + ATTACKS.grab.lunge).toBeLessThan(ATTACKS.kick.box.to);
     expect(startup).toBeGreaterThan(ATTACKS.punch.startup);
     const fight = fightAt(NEAR);
     run(fight, 1, ['grab']);

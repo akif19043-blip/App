@@ -29,6 +29,10 @@ export const SOUND_FILES: Record<SoundName, string[]> = {
   snap: ['snap'],
   skid: ['skid'],
   bloom: ['bloom'],
+  flare: ['flare'],
+  curtain: ['curtain'],
+  stoke: ['stoke'],
+  erupt: ['erupt'],
   bell: ['bell'],
   ko: ['ko'],
 };

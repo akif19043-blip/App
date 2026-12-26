@@ -249,6 +249,39 @@ def bloom():
     return mix(*layers)
 
 
+def flare():
+    """Yumruk veya diz alev alıp savrulur (0,15. saniye)."""
+    n = 0.5
+    center = curve(n, (0, 500), (0.13, 1700), (n, 420))
+    roar = noise(n, center, center * 0.85) * curve(n, (0, 0), (0.1, 0.35), (0.16, 1), (0.3, 0.4), (n, 0))
+    return mix((roar, 1.0), (swing(0.22, 600, 1900), 0.5, 0.05), (crackle(n, 60, 0.3), 0.35), (thump(0.2, 180, 70), 0.4, 0.14))
+
+
+def curtain():
+    """Ateş perdesi yerden kalkar (0,23. saniye), yanmayı sürdürüp söner."""
+    n = 1.7
+    center = curve(n, (0, 260), (0.2, 700), (0.3, 1200), (0.6, 620), (n, 380))
+    flutter = 0.75 + 0.25 * noise(n, np.full(len(seconds(n)), 17.0), np.full(len(seconds(n)), 10.0))
+    roar = noise(n, center, center * 0.95) * flutter * curve(n, (0, 0), (0.17, 0.25), (0.26, 1), (0.6, 0.5), (1.3, 0.35), (n, 0))
+    return mix((roar, 1.0), (crackle(n, 55, 1.2), 0.45), (thump(0.3, 160, 60), 0.5, 0.22))
+
+
+def stoke():
+    """Yumruk yere iner (0,27. saniye), yer cızırdayarak ısınır."""
+    n = 0.72
+    center = curve(n, (0, 300), (0.3, 420), (n, 1500))
+    sizzle = noise(n, center, center * 0.7) * curve(n, (0, 0), (0.26, 0.05), (0.34, 0.35), (0.62, 0.9), (n, 0))
+    return mix((sizzle, 0.8), (slap(0.14, 900), 0.8, 0.26), (thump(0.35, 170, 48), 1.0, 0.26), (crackle(0.4, 80, 0.6), 0.4, 0.3))
+
+
+def erupt():
+    """Alev yerden fışkırır."""
+    n = 0.9
+    center = curve(n, (0, 1500), (0.1, 1100), (0.4, 600), (n, 320))
+    roar = noise(n, center, center * 0.95) * curve(n, (0, 0.2), (0.03, 1), (0.22, 0.7), (n, 0))
+    return mix((roar, 1.0), (thump(0.5, 210, 45), 1.0), (slap(0.12, 1100), 0.6), (crackle(n, 80, 0.4), 0.5))
+
+
 def build(folder):
     kenney = lambda name, speed=1.0: record(folder, name, speed)
     out = {"swing": swing(0.14, 900, 2300), "swingHeavy": swing(0.24, 450, 1500)}
@@ -276,6 +309,7 @@ def build(folder):
     out["click"] = mix((kenney("impactWood_light_000", 1.5), 0.6), (slap(0.03, 1700), 0.3))
     out["flames"], out["clap"] = flames(), clap()
     out["wind"], out["thunder"], out["snap"], out["skid"], out["bloom"] = wind(), thunder(), snap(), skid(), bloom()
+    out["flare"], out["curtain"], out["stoke"], out["erupt"] = flare(), curtain(), stoke(), erupt()
     return out
 
 

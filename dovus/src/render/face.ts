@@ -35,6 +35,10 @@ const LOOKS: Partial<Record<ClipName, Look>> = {
   glide: { gasp: 1 },
   // Özel harekette bağırır.
   special: { fierce: 0.8, gasp: 0.7 },
+  knee: { fierce: 0.8, gasp: 0.5 },
+  firewall: { fierce: 0.8, gasp: 0.5 },
+  pillar: { fierce: 0.8, gasp: 0.7 },
+  uppercut: { fierce: 0.8, gasp: 0.5 },
   entrance: { fierce: 0.5 },
   win: { smile: 1 },
   finale: { fierce: 0.6 },

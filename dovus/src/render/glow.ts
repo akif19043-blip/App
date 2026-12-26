@@ -1,19 +1,22 @@
 import * as THREE from 'three';
-import { ATTACKS, type AttackId, type SpecialId } from '../game/config';
+import { ATTACKS, type SpecialId } from '../game/config';
 import type { Fight } from '../game/fight';
 import type { Limbs } from './effects';
+import { elementOf } from './element';
 import { shine } from './finales';
 
 /** Özel hareketlerin çevreye verdiği ışığın rengi. */
 export const LIGHT: Record<SpecialId, number> = {
   ember: 0xff6a18, gale: 0x35f0c4, tide: 0x3a9cff, quake: 0xffa43c, bolt: 0xfff06a, frost: 0x6cc0ff,
 };
-const isSpecial = (attack: AttackId | null): attack is SpecialId => attack !== null && attack in LIGHT;
 
 /** Işığın gücü: hazırlanırken elde veya ayakta, vururken, fırlatılanın üstünde ve değdiği anda. */
 const GATHER = 0.55;
 const STRIKE = 1;
 const FLYING = 0.85;
+/** Isınan yer sönük, fışkıran alev güçlü ışır. */
+const WARMING = 0.4;
+const BURNING = 1.1;
 const IMPACT = 1.7;
 const BLOCKED = 0.8;
 /** Parlamanın ve ışığın saniyede sönme hızı. */
@@ -39,19 +42,24 @@ export function sources({ fighters, projectiles, finale }: Pick<Fight, 'fighters
   const found: Source[] = [];
   fighters.forEach((f, i) => {
     const limb = limbs[i];
-    if (!limb || !isSpecial(f.attack)) return;
+    const special = elementOf(f.attack);
+    if (!limb || !f.attack || !special) return;
     const { startup, active } = ATTACKS[f.attack];
     const flown = ATTACKS[f.attack].projectile !== undefined;
     const end = startup + (flown ? 0 : active);
     if (f.stateFrame > end) return;
-    const { x, y } = f.attack === 'bolt' ? limb.foot : limb.fist;
+    const { x, y } = f.attack === 'bolt' ? limb.foot : f.attack === 'knee' ? limb.knee : limb.fist;
     const strength = f.stateFrame < startup ? GATHER * (f.stateFrame / startup) : STRIKE;
-    found.push({ x, y, strength, special: f.attack });
+    found.push({ x, y, strength, special });
   });
-  for (const { x, attack } of projectiles) {
-    if (!isSpecial(attack)) continue;
-    const { bottom, top } = ATTACKS[attack].box;
-    found.push({ x, y: (bottom + top) / 2, strength: FLYING, special: attack });
+  for (const { x, attack, frame } of projectiles) {
+    const special = elementOf(attack);
+    if (!special) continue;
+    const { box, projectile } = ATTACKS[attack];
+    const { delay = 0, speed } = projectile!;
+    const warming = frame < delay;
+    const strength = warming ? WARMING * (frame / delay) : speed === 0 ? BURNING : FLYING;
+    found.push({ x, y: warming ? 0.1 : (box.bottom + box.top) / 2, strength, special });
   }
   const lit = finale && shine(finale.config, finale.frame);
   if (lit) found.push({ x: fighters[lit.on === 'winner' ? finale.by : 1 - finale.by].x, y: lit.y, z: 0.1, strength: STRIKE * lit.strength, special: lit.special });
@@ -80,8 +88,9 @@ export class Glow {
   /** Dövüşün her adımından sonra çağrılır. */
   step({ events }: Fight): void {
     for (const event of events) {
-      if (event.type !== 'hit' || !isSpecial(event.attack)) continue;
-      this.flash = { x: event.x, y: event.y, strength: event.blocked ? BLOCKED : IMPACT, special: event.attack };
+      const special = event.type === 'hit' ? elementOf(event.attack) : null;
+      if (event.type !== 'hit' || !special) continue;
+      this.flash = { x: event.x, y: event.y, strength: event.blocked ? BLOCKED : IMPACT, special };
     }
   }
 

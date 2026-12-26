@@ -1,4 +1,4 @@
-import { AI, ATTACKS, BODY, CHARACTERS, DASH, FIGHTER, THROW, type AiConfig, type AttackId, type Level } from './config';
+import { AI, ATTACKS, BODY, CHARACTERS, DASH, FIGHTER, followUps, THROW, type AiConfig, type AttackId, type Level } from './config';
 import type { Fight } from './fight';
 import type { Fighter } from './fighter';
 import { NO_INPUT, type Button, type InputFrame, type InputSource } from './input';
@@ -9,7 +9,7 @@ type View = Pick<Fighter, 'x' | 'vx' | 'state' | 'attack' | 'stateFrame'>;
 /** Saldırının rahatça değdiği mesafe. Tam sınırdan vurmaya kalkan ıskalar. */
 function reach(id: AttackId): number {
   const { box, lunge, projectile } = ATTACKS[id];
-  return box.to + lunge + (projectile ? projectile.speed * projectile.frames : 0) + BODY.halfWidth - 0.08;
+  return (projectile?.seek ?? box.to) + lunge + (projectile ? projectile.speed * projectile.frames : 0) + BODY.halfWidth - 0.08;
 }
 /** Yumruk eğilenin üstünden geçer; ona alçak tekme atılır. */
 const crouched = ({ state, attack }: View) => state === 'crouch' || (attack !== null && ATTACKS[attack].low === true);
@@ -65,8 +65,17 @@ const COMES_BACK = 0.35;
 const RETURN = 1.1;
 /** Kombonun sıradaki vuruşu en geç bu kadar kare sonra değer. */
 const NEXT_BLOW = 24;
+/** Yanan bir yere bundan fazla sokulmaz (metre). */
+const HEAT = 0.75;
+/** Üstüne yürüyenin önüne duvarı bu mesafelerde çeker. */
+const FENCE = { from: 1.5, to: 2.5 };
+/** Dibindeyken güç kullanma isteği, uzaktakine göre. */
+const CLOSE_POWER = 0.25;
 /** Kombonun devamı ayrı bir hareket sayılmaz. */
-const FOLLOW_UPS = new Set(Object.values(ATTACKS).map(({ next }) => next?.attack));
+const FOLLOW_UPS = new Set([
+  ...Object.values(ATTACKS).map(({ next }) => next?.attack),
+  ...Object.values(CHARACTERS).flatMap(({ combo }) => Object.values(combo ?? {}).map(({ attack }) => attack)),
+]);
 
 const length = (id: AttackId) => ATTACKS[id].startup + ATTACKS[id].active + ATTACKS[id].recovery;
 
@@ -205,7 +214,7 @@ export class AiInput implements InputSource {
     const { guard, attack, advance, misjudge, reaction, hesitation } = this.config;
     if (me.state === 'attack') return this.followUp(me);
     if (me.state === 'jump') return this.fall(me, distance);
-    if (grounded(me)) return this.recover(me);
+    if (grounded(me)) return this.recover(me, distance);
     if (me.state === 'throw') return this.hold([], THROW.end - me.stateFrame);
     if (me.state === 'held') return this.hold([], 2);
     // Atılmanın ilk yarısı kesilemez.
@@ -217,7 +226,7 @@ export class AiInput implements InputSource {
       // Bildiği hareketi blokladıysa karşılığı hazırdır, duraksamaz.
       const ready = blocked && this.expected && (this.blow ?? this.expected);
       // Ezberlediği kombonun devamı geliyor: sonuncuya kadar bloğunu bırakmaz.
-      if (ready && ATTACKS[ready].next && this.combos > 0) return this.hold(['block'], me.stun + NEXT_BLOW);
+      if (ready && followUps(this.fight.fighters[1 - this.index].character, ready).length > 0 && this.combos > 0) return this.hold(['block'], me.stun + NEXT_BLOW);
       // Aynı vuruşu bekler; komboyu ezberlediyse kombonun ilk yumruğunu.
       const next = ready && (this.combos > 0 ? 'punch' : ready);
       this.opening = ready && next ? length(ready) - ATTACKS[ready].startup + ATTACKS[next].startup - ATTACKS[ready].blockStun : 0;
@@ -231,6 +240,7 @@ export class AiInput implements InputSource {
     const airborne = this.expected !== null && ATTACKS[this.expected].air;
     if (this.expected && !airborne && this.counter(me, seen, gap, this.expected, forward)) return;
     this.opening = 0;
+    if (this.avoidFire(me, forward)) return;
     if (grounded(seen)) return this.stalk(gap, forward);
     if (airborne && this.awaitLanding(me, gap)) return;
 
@@ -258,6 +268,11 @@ export class AiInput implements InputSource {
       // Saldırıyı geç gördü; aradan geçen süreyi hesaba katıp ne kadar açık kaldığını kestirir.
       const open = length(seen.attack) - seen.stateFrame - reaction + NEXT_ATTACK;
       const steps = Math.ceil(Math.max(0, gap - reach('punch')) / FIGHTER.walkForward);
+      const rush = CHARACTERS[me.character].powers?.forward;
+      // Yumruğun yetişmediği açığa, dolu Özel'iyle dalar.
+      if (rush && steps > 0 && me.specialWait === 0 && gap < reach(rush) && ATTACKS[rush].startup < open && this.chance(punish)) {
+        return this.hold([forward, 'special'], 2);
+      }
       if (steps + ATTACKS.punch.startup < open && this.chance(punish)) {
         if (this.strike(seen, gap, 'fast')) return;
         this.lunging = this.approaching = true;
@@ -272,10 +287,8 @@ export class AiInput implements InputSource {
     if (overhead && gap < OVERHEAD && (airborne || this.chance(guard))) return this.hold(['block'], this.between(14, 24));
 
     if (gap > reach('kick')) {
-      const { special } = CHARACTERS[me.character];
-      if (me.specialWait === 0 && gap < reach(special) && this.chance(this.config.special)) {
-        return this.hold(['special'], 2);
-      }
+      const power = me.specialWait === 0 ? this.power(me, seen, gap, forward, back) : null;
+      if (power && this.chance(this.config.special)) return this.hold(power, 2);
       // Az sonra menzile girecek biri varsa üstüne yürümez, onu karşılar.
       if (gap < reach('kick') + LUNGE) {
         if (seen.state === 'walk' && this.chance(punish * 0.6)) return this.hold(['kick'], 2);
@@ -294,6 +307,8 @@ export class AiInput implements InputSource {
     }
 
     if (this.grab(seen, gap, forward)) return;
+    const { powers } = CHARACTERS[me.character];
+    if (powers && me.specialWait === 0 && this.chance(this.config.special * CLOSE_POWER)) return this.hold([forward, 'special'], 2);
     if (seen.state === 'attack' && this.chance(guard)) return this.hold(['block'], this.between(12, 26));
     if (this.chance(wary)) return this.hold(['block'], this.between(16, 30));
     if (seen.state === 'hit' && this.chance(punish) && this.strike(seen, gap, 'fast')) return;
@@ -303,11 +318,42 @@ export class AiInput implements InputSource {
     this.hold(this.chance(0.25) ? ['down'] : [], this.pause());
   }
 
+  /** Dolu Özel'i mesafeye göre seçer: üstüne gelenin önüne duvar, biraz uzaktakine diz veya atılış, uzaktakine sütun. */
+  private power(me: Fighter, seen: View, gap: number, forward: Button, back: Button): Button[] | null {
+    const { special, powers } = CHARACTERS[me.character];
+    const options: Button[][] = gap < reach(special) ? [['special']] : [];
+    if (powers) {
+      // Asıl atılışını öbürlerinden sık yapar.
+      if (options.length > 0) options.push(...options);
+      const shot = this.fight.projectiles.some(({ owner, frame }) => owner !== this.index && frame >= this.config.reaction);
+      if (shot || (seen.state === 'walk' && gap > FENCE.from && gap < FENCE.to)) options.push([back, 'special']);
+      if (gap < reach(powers.forward)) options.push([forward, 'special']);
+      if (gap > reach(powers.forward) && gap < reach(powers.down)) options.push(['down', 'special']);
+    }
+    return options.length > 0 ? options[this.between(0, options.length - 1)] : null;
+  }
+
+  /** Yanan yeri görürse içine yürümez: önündeki duvarın sönmesini bekler, altı ısınınca korunur. */
+  private avoidFire(me: Fighter, forward: Button): boolean {
+    const side = forward === 'right' ? 1 : -1;
+    const fire = this.fight.projectiles.find(({ owner, attack, frame, x }) => {
+      if (owner === this.index || ATTACKS[attack].projectile!.speed !== 0 || frame < this.config.reaction) return false;
+      const ahead = (x - me.x) * side;
+      return ahead > -BODY.halfWidth && ahead < HEAT + BODY.halfWidth;
+    });
+    if (!fire || !this.chance(this.config.guard)) return false;
+    this.lunging = false;
+    const { delay } = ATTACKS[fire.attack].projectile!;
+    this.hold(delay === undefined ? [] : ['block'], this.between(6, 14));
+    return true;
+  }
+
   /** Yerdeyken: kalkana kadar bekler, bir an duraksayıp yeniden karar verir. */
-  private recover(me: Fighter): void {
+  private recover(me: Fighter, distance: number): void {
     const left = me.state === 'rise' ? FIGHTER.riseFrames : FIGHTER.downFrames + FIGHTER.riseFrames;
-    // Komboyu ezberlediyse kalkar kalkmaz korunur.
-    this.hold(this.expected && this.combos > 0 ? ['block'] : [], Math.max(1, left - me.stateFrame) + this.between(0, this.config.hesitation));
+    // Komboyu ezberlediyse veya rakip başında bekliyorsa kalkar kalkmaz korunur.
+    const careful = (this.expected !== null && this.combos > 0) || (distance < BESIDE && this.chance(this.config.guard));
+    this.hold(careful ? ['block'] : [], Math.max(1, left - me.stateFrame) + this.between(0, this.config.hesitation));
   }
 
   /** Yerdekine vurulamaz: yanına kadar yürür, kalkmasını bekler. */
@@ -435,7 +481,9 @@ export class AiInput implements InputSource {
     if (seen.state !== 'attack' || !seen.attack || gap < reach('kick') || gap > reach(seen.attack)) return false;
     if (!this.chance(this.config.guard)) return false;
     const { startup, active, projectile } = ATTACKS[seen.attack];
-    const travel = projectile ? gap / projectile.speed : active;
+    // Duvar gelmez; yürüyüp içine giren yanar.
+    if (projectile?.stops) return false;
+    const travel = projectile?.delay ?? (projectile ? gap / projectile.speed : active);
     const arrival = startup + travel - seen.stateFrame - this.config.reaction;
     this.hold(['block'], Math.max(12, Math.ceil(arrival) + 6));
     return true;
@@ -443,9 +491,9 @@ export class AiInput implements InputSource {
 
   /** Kendi saldırısı sürerken: yumruk değdiyse kombonun sıradaki tuşuna basar. */
   private followUp(me: Fighter): void {
-    const next = me.attack && ATTACKS[me.attack].next;
-    const press = this.combo && next && me.attackHasHit && me.queued.length === 0;
-    this.hold(press ? [next.button] : [], 2);
+    const options = me.attack ? followUps(me.character, me.attack) : [];
+    const press = this.combo && options.length > 0 && me.attackHasHit && me.queued.length === 0;
+    this.hold(press ? [options[this.between(0, options.length - 1)].button] : [], 2);
   }
 
   /** Menzildeki saldırılardan birini yapar. Hızlı istenirse değecek olanların en çabuğunu seçer. */

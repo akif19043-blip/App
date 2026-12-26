@@ -31,7 +31,7 @@ const FOCUS: Record<Screen, Focus | null> = {
   entrant: 'left', ladder: 'right', trophy: 'left', learned: 'fight',
   online: 'home', join: 'home', room: 'home', parted: 'home', lobby: 'left', place: 'place',
   // Kamera olduğu yerde kalır.
-  pause: null, settings: null, quit: null,
+  pause: null, settings: null, moves: null, quit: null,
 };
 
 const MUSIC: Record<Screen, Track | null> = {
@@ -39,7 +39,7 @@ const MUSIC: Record<Screen, Track | null> = {
   entrant: 'menu', ladder: 'menu', trophy: 'menu', learned: 'menu',
   online: 'menu', join: 'menu', room: 'menu', parted: 'menu', lobby: 'menu', place: 'menu',
   // Çalan müzik sürer.
-  result: null, pause: null, settings: null, quit: null,
+  result: null, pause: null, settings: null, moves: null, quit: null,
 };
 
 /** Seçim ekranında ve kupada sevinen dövüşçü. */
@@ -76,15 +76,17 @@ let lesson = createLesson();
 /** Arkadaşla açılan oda. */
 let online: Online | null = null;
 const server = roomServer();
-/** Duraklatılınca, ayarlara girilse de, dövüş olduğu yerde bekler. */
+/** Duraklatılınca, ayarlara veya hareketlere bakılsa da, dövüş olduğu yerde bekler. */
 let paused = false;
 
 const hud = new Hud(container);
 const menu = new Menu(container, settings, progress, {
   onScreen(screen) {
     if (screen === 'home' || screen === 'online') leave();
-    if (screen === 'pause') paused = true;
-    else if (screen !== 'settings') paused = false;
+    if (screen === 'pause') {
+      paused = true;
+      menu.playing = match.characters[0];
+    } else if (screen !== 'settings' && screen !== 'moves') paused = false;
     if (screen === 'ladder' || screen === 'trophy') mode = 'tournament';
     else if (screen === 'lobby') mode = 'online';
     else if (['home', 'you', 'entrant', 'online', 'parted'].includes(screen)) mode = 'match';

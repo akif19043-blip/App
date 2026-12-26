@@ -3,14 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { ATTACKS, CHARACTER_IDS, CHARACTERS, FIGHTER, FINALES, THROW, THROWS } from '../src/game/config';
 import { MOMENTS } from '../src/game/finale';
 import { createFighter } from '../src/game/fighter';
-import { attackClipTime, BLEND_FRAMES, clipFor, ClipPlayer, hitClip, wrapClipTime, type ClipName, type ClipTable } from '../src/render/clips';
-import { MATCH, type AttackId } from '../src/game/config';
+import { attackClipTime, BLEND_FRAMES, clipFor, ClipPlayer, hitClip, wrapClipTime, type ClipTable } from '../src/render/clips';
+import { MATCH, type AttackId, type CharacterId } from '../src/game/config';
 import { BREATH } from '../src/render/face';
 import type { Button } from '../src/game/input';
 import { fightAt, run } from './helpers';
 
 const models = CHARACTER_IDS;
-const names = (Object.keys(BLEND_FRAMES) as ClipName[]).sort();
+/** Kendi güçleri ve kombosunun son vuruşu yalnızca sahibinin dosyasındadır. */
+const ownMoves = (model: CharacterId): AttackId[] => {
+  const { powers, combo } = CHARACTERS[model];
+  return [...Object.values(powers ?? {}), ...Object.values(combo ?? {}).map(({ attack }) => attack)];
+};
+const everyonesOwn = new Set<string>(CHARACTER_IDS.flatMap(ownMoves));
+const namesOf = (model: CharacterId) => [...Object.keys(BLEND_FRAMES).filter((name) => !everyonesOwn.has(name)), ...ownMoves(model)].sort();
 const file = (name: string) => readFileSync(new URL(`../public/models/${name}`, import.meta.url));
 const table = (model: string) => JSON.parse(file(`${model}.json`).toString()) as ClipTable;
 
@@ -19,8 +25,8 @@ describe.each(models)('%s modeli', (model) => {
     const glb = file(`${model}.glb`);
     const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
     const inside = json.animations.map((a: { name: string }) => a.name);
-    expect(inside.sort()).toEqual(names);
-    expect(Object.keys(table(model)).sort()).toEqual(names);
+    expect(inside.sort()).toEqual(namesOf(model));
+    expect(Object.keys(table(model)).sort()).toEqual(namesOf(model));
   });
 
   it('bitirişin anları ayarlardaki karelerle aynıdır', () => {
@@ -74,7 +80,7 @@ describe.each(models)('%s modeli', (model) => {
     expect(player.clip).toBe('idle');
   });
 
-  it.each(['airKick', 'hook', 'finisher', 'grab', CHARACTERS[model].special] as const)('%s vururken uzanmış olur', (id) => {
+  it.each(['airKick', 'hook', 'finisher', 'grab', CHARACTERS[model].special, ...ownMoves(model)] as const)('%s vururken uzanmış olur', (id) => {
     const f = { ...createFighter(model, 0, 1), state: 'attack' as const, attack: id };
     const info = table(model)[clipFor(f)];
     const at = (stateFrame: number) => attackClipTime({ ...f, stateFrame }, info);

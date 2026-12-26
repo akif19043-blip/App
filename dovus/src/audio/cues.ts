@@ -30,6 +30,10 @@ export type SoundName =
   | 'snap'
   | 'skid'
   | 'bloom'
+  | 'flare'
+  | 'curtain'
+  | 'stoke'
+  | 'erupt'
   | 'bell'
   | 'ko';
 
@@ -50,6 +54,10 @@ const ATTACK: Record<AttackId, [SoundName, number]> = {
   finisher: ['swingHeavy', 0.6],
   grab: ['swing', 0.35],
   ember: ['ember', 0.8],
+  knee: ['flare', 0.75],
+  uppercut: ['flare', 0.7],
+  firewall: ['curtain', 0.8],
+  pillar: ['stoke', 0.8],
   gale: ['gale', 0.8],
   tide: ['tide', 0.8],
   quake: ['quake', 0.9],
@@ -66,6 +74,10 @@ const HIT: Record<AttackId, [SoundName, number]> = {
   finisher: ['heavy', 1],
   grab: ['heavy', 0.9],
   ember: ['blast', 1],
+  knee: ['heavy', 1],
+  uppercut: ['blast', 0.8],
+  firewall: ['blast', 0.6],
+  pillar: ['blast', 0.9],
   gale: ['blast', 0.9],
   tide: ['splash', 0.9],
   quake: ['blast', 1],
@@ -102,7 +114,7 @@ function humming({ frame, config }: Finale): [SoundName, number] | null {
   return null;
 }
 
-const MOVE: Record<'jump' | 'land' | 'fall' | 'dash' | 'seize' | 'throw' | 'part', [SoundName, number]> = {
+const MOVE: Record<'jump' | 'land' | 'fall' | 'dash' | 'seize' | 'throw' | 'part' | 'stopped' | 'erupt', [SoundName, number]> = {
   jump: ['jump', 0.3],
   land: ['land', 0.5],
   fall: ['fall', 0.8],
@@ -110,6 +122,8 @@ const MOVE: Record<'jump' | 'land' | 'fall' | 'dash' | 'seize' | 'throw' | 'part
   seize: ['hit', 0.45],
   throw: ['swingHeavy', 0.6],
   part: ['block', 0.8],
+  stopped: ['clap', 0.6],
+  erupt: ['erupt', 0.9],
 };
 
 function eventSounds(event: FightEvent): [SoundName, number][] {

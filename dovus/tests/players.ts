@@ -38,13 +38,13 @@ export const jumpKick =
     return gap > range ? [forward] : [forward, 'up'];
   };
 
-/** Yanına yürüyüp her `every` karede vuruş tuşlarından rastgele birine basan oyuncu. */
-export function randomMash(every: number): Style {
+/** `range` metreye yürüyüp her `every` karede vuruş tuşlarından rastgele birine basan oyuncu. */
+export function randomMash(every: number, range: number): Style {
   const random = seeded(every);
   const buttons = ['punch', 'kick', 'block', 'special', 'grab'] as const;
   let button: Button = 'punch';
   return (frame, gap, forward) => {
-    if (gap > 1.4) return [forward];
+    if (gap > range) return [forward];
     if (frame % every === 0) button = buttons[Math.floor(random() * buttons.length)];
     return frame % every < every * 0.6 ? [button] : [];
   };

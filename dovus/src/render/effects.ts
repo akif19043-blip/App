@@ -4,7 +4,9 @@ import type { Fight, FightEvent, Projectile } from '../game/fight';
 import type { Fighter } from '../game/fighter';
 import { BOLT, FIRE, ICE, ROCK, STONE, WATER, WIND } from './acts/act';
 import { Arcs } from './arcs';
+import { Blaze } from './blaze';
 import { Debris } from './debris';
+import { elementOf } from './element';
 import { FinaleView } from './finales';
 import { Litter } from './litter';
 import { Particles } from './particles';
@@ -17,16 +19,22 @@ const GUARD = [0xffffff, 0x9cc8ff, 0x4f8dff];
 const ELEMENT: Record<SpecialId, readonly number[]> = {
   ember: FIRE, gale: WIND, tide: WATER, quake: ROCK, bolt: BOLT, frost: ICE,
 };
-const colorsOf = (attack: AttackId) => (ELEMENT as Partial<Record<AttackId, readonly number[]>>)[attack] ?? SPARK;
+const colorsOf = (attack: AttackId): readonly number[] => {
+  const element = elementOf(attack);
+  return element ? ELEMENT[element] : SPARK;
+};
+/** Kor'un ateşi hangi hareketinde nereden çıkar? */
+const BURNS: Partial<Record<AttackId, 'fist' | 'knee'>> = { ember: 'fist', uppercut: 'fist', firewall: 'fist', pillar: 'fist', knee: 'knee' };
 
 type Hit = Extract<FightEvent, { type: 'hit' }>;
 /** Tutuşan ellerin yüksekliği (metre). */
 const HANDS = 1.3;
 
-/** Dövüşçünün çizilen sağ yumruğu, sağ ayağı ve başının tepesi. */
+/** Dövüşçünün çizilen sağ yumruğu, sağ ayağı, sağ dizi ve başının tepesi. */
 export interface Limbs {
   fist: THREE.Vector3;
   foot: THREE.Vector3;
+  knee: THREE.Vector3;
   crown: THREE.Vector3;
   /** Başın yukarısının baktığı yön. */
   crownUp: THREE.Vector3;
@@ -39,17 +47,18 @@ export class Effects {
   /** Yere göre değişen toz, yaprak, kar. */
   readonly litter = new Litter(this.particles);
   private readonly projectiles = new ProjectileView();
+  private readonly blaze = new Blaze();
   readonly rocks = new Debris(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), STONE);
   readonly shards = new Debris(iceMaterial(), ICE, 1.7);
   readonly arcs = new Arcs();
   private readonly finale = new FinaleView(this);
-  /** Yumrukların bir önceki çizimdeki yeri; alev aradaki yola yayılır. */
-  private readonly lastFists = [new THREE.Vector3(), new THREE.Vector3()];
+  /** Yumrukların ve dizlerin bir önceki çizimdeki yeri; alev aradaki yola yayılır. */
+  private readonly last = [0, 1].map(() => ({ fist: new THREE.Vector3(), knee: new THREE.Vector3() }));
   /** Son çizimden beri geçen, donmamış adımlar. */
   private steps = 0;
 
   constructor() {
-    this.root.add(this.finale.root, this.projectiles.root, this.rocks.mesh, this.shards.mesh, this.litter.mesh, this.particles.mesh, this.arcs.mesh);
+    this.root.add(this.finale.root, this.projectiles.root, this.blaze.root, this.rocks.mesh, this.shards.mesh, this.litter.mesh, this.particles.mesh, this.arcs.mesh);
   }
 
   /** Dövüşün her adımından sonra çağrılır. */
@@ -58,6 +67,14 @@ export class Effects {
       if (event.type === 'hit') this.hit(event);
       if (event.type === 'land' || event.type === 'dash') this.litter.puff(fight.fighters[event.fighter].x);
       if (event.type === 'part') this.flash(event.x, HANDS, GUARD, 0.5);
+      if (event.type === 'erupt') {
+        this.blaze.erupt(event.attack, event.fighter);
+        this.erupt(event.x);
+      }
+      if (event.type === 'stopped') {
+        this.flash(event.x, event.y, FIRE, 0.7);
+        this.particles.emit({ x: event.x, y: event.y, colors: colorsOf(event.attack), count: 16, speed: 2.4, life: 0.5, size: 0.1, gravity: -2, drag: 3, alpha: 0.35, solid: 0.7, scatter: 0.4 });
+      }
       if (event.type === 'fall') {
         const { x, facing } = fight.fighters[event.fighter];
         // Sırtüstü düşer: gövdesinin ortası ayaklarının gerisindedir.
@@ -75,16 +92,19 @@ export class Effects {
     fight.fighters.forEach((f, i) => {
       const limb = limbs[i];
       if (!limb) return;
-      if (f.attack === 'ember') this.flame(f, this.lastFists[i], limb.fist);
+      const burns = f.attack && BURNS[f.attack];
+      if (burns) this.flame(f, this.last[i][burns], limb[burns]);
       if (f.attack === 'bolt') this.charge(f, limb);
       if (f.attack === 'frost') this.frostHand(f, limb.fist);
-      this.lastFists[i].copy(limb.fist);
+      this.last[i].fist.copy(limb.fist);
+      this.last[i].knee.copy(limb.knee);
     });
     this.steps = 0;
     this.finale.draw(fight, limbs, seconds);
     this.projectiles.draw(fight.projectiles, fight.frozen ? 1 : alpha);
     // Vuruşta dövüş donarken taşlar da havada asılı kalır.
     const flow = fight.frozen ? seconds * 0.15 : seconds;
+    this.blaze.draw(fight.projectiles, fight.frozen ? 1 : alpha, flow);
     this.rocks.draw(flow);
     this.shards.draw(flow);
     this.litter.draw(flow);
@@ -113,6 +133,10 @@ export class Effects {
     const much = blocked ? 0.4 : 1;
     switch (attack) {
       case 'ember':
+      case 'knee':
+      case 'uppercut':
+      case 'firewall':
+      case 'pillar':
         if (blocked) return;
         this.particles.emit({
           x, y, colors: FIRE, count: 26, speed: 2.6, life: 0.6, size: 0.12, gravity: -3, drag: 3, alpha: 0.7, solid: 0.45, scatter: 0.3,
@@ -181,6 +205,15 @@ export class Effects {
           x: x - direction * 0.3, y: 0.05, angle, count: 1, colors: WATER, speed: 0.8, spread: 0.3, life: 0.5, size: 0.09, alpha: 0.35, solid: 0.8, scatter: 0.3,
         });
         return;
+      case 'firewall':
+      case 'pillar':
+        // Isınan yerden de tek tük kor yükselir; tehlike oradan belli olur.
+        if (frame % 2 === 0) {
+          this.particles.emit({
+            x, y: 0.1, angle: Math.PI / 2, colors: FIRE, count: 1, speed: 2.6, spread: 0.35, life: 0.9, size: 0.018, gravity: -0.6, drag: 0.8, scatter: 0.6,
+          });
+        }
+        return;
       case 'quake':
         this.rocks.throw({ x, y: 0.02, count: 2, up: 3, forward: direction * 0.4, size: frame % 3 === 0 ? 0.17 : 0.07, life: 0.75 });
         this.dust(x, 4, 0.8);
@@ -194,9 +227,18 @@ export class Effects {
     }
   }
 
-  /** Kor'un yumruğu yanar. */
+  /** Alev yerden fışkırır; taş ve kor saçar. */
+  private erupt(x: number): void {
+    this.rocks.throw({ x, y: 0.05, count: 6, up: 4.6, forward: 0, size: 0.06, life: 0.9 });
+    this.particles.emit({
+      x, y: 0.15, angle: Math.PI / 2, colors: FIRE, count: 26, speed: 7, spread: 0.45, life: 0.6, size: 0.02, stretch: 0.03, gravity: 5, drag: 1.5,
+    });
+    this.dust(x, 10, 2.2);
+  }
+
+  /** Kor'un yumruğu veya dizi yanar. */
   private flame(f: Fighter, from: THREE.Vector3, to: THREE.Vector3): void {
-    const { startup, active } = ATTACKS.ember;
+    const { startup, active } = ATTACKS[f.attack!];
     if (f.stateFrame < 3 || f.stateFrame > startup + active + 4) return;
     const burning = f.stateFrame >= startup / 2;
     const count = (burning ? 6 : 2) * Math.min(this.steps, 4);

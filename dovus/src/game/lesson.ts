@@ -1,6 +1,6 @@
-import { ATTACKS, CHARACTERS, FIGHTER, LESSON, SPECIAL } from './config';
+import { ATTACKS, FIGHTER, LESSON, SPECIAL } from './config';
 import { stepFight, type Fight, type FightEvent } from './fight';
-import type { Fighter } from './fighter';
+import { spendsSpecial, type Fighter } from './fighter';
 import { NO_INPUT, type Button, type InputFrame } from './input';
 
 /** Öğreticinin adımları, sırasıyla. */
@@ -75,9 +75,9 @@ function isDone(lesson: Lesson, { fighters: [you], events }: Fight): boolean {
     case 'block':
       return saw((e) => e.type === 'hit' && e.fighter === 0 && e.blocked);
     case 'combo':
-      return saw((e) => e.type === 'hit' && e.fighter === 1 && e.attack === 'finisher' && !e.blocked);
+      return saw((e) => e.type === 'hit' && e.fighter === 1 && e.combo >= LESSON.combo && !e.blocked);
     case 'special':
-      return saw((e) => e.type === 'attack' && e.fighter === 0 && e.attack === CHARACTERS[you.character].special);
+      return saw((e) => e.type === 'attack' && e.fighter === 0 && spendsSpecial(you.character, e.attack));
     case 'grab':
       return saw((e) => e.type === 'hit' && e.fighter === 1 && e.attack === 'grab');
     case 'escape':

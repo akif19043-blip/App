@@ -7,17 +7,17 @@ import { add, button } from './dom';
 import { drawAgain, drawJoin, drawLobby, drawOnline, drawParted, drawQuit, drawRoom, type Friend, type FriendEvents } from './friend';
 import './menu.css';
 import type { Progress } from './progress';
-import { ARENA_NAMES, HOMES, ROSTER } from './roster';
+import { ARENA_NAMES, COMMON_MOVES, HOMES, ROSTER } from './roster';
 import { calm, LEVEL_NAMES, LEVELS, type Rival, type Settings } from './settings';
 
 /**
  * `you` ve `rival` dövüşçü seçimi, `fight` menüsüz oyundur. Turnuvada `entrant` dövüşçü seçimi,
  * `ladder` rakiplerin sırası, `trophy` kupadır. `learned` öğreticinin sonudur. İnternetten maçta `online`
  * giriş, `join` kod yazma, `room` arkadaşı bekleme, `lobby` dövüşçü seçimi, `place` yer seçimi, `quit`
- * maçtan çıkma, `parted` kapanan odadır.
+ * maçtan çıkma, `parted` kapanan odadır. `moves` bir dövüşçünün hareketleridir.
  */
 export type Screen =
-  | 'home' | 'you' | 'rival' | 'arena' | 'entrant' | 'ladder' | 'trophy' | 'learned' | 'settings' | 'pause' | 'result' | 'fight'
+  | 'home' | 'you' | 'rival' | 'arena' | 'entrant' | 'ladder' | 'trophy' | 'learned' | 'settings' | 'moves' | 'pause' | 'result' | 'fight'
   | 'online' | 'join' | 'room' | 'lobby' | 'place' | 'quit' | 'parted';
 /** Maç bitince ne yapılabilir? Turnuvada kazanan sıradaki rakibe geçer, kaybeden yeniden dener. `online`: arkadaş da ister. */
 export type Outcome = 'match' | 'next' | 'again' | 'online';
@@ -53,8 +53,12 @@ const base = import.meta.env.BASE_URL;
 export class Menu {
   screen: Screen = 'home';
   private readonly root: HTMLElement;
-  /** Ayarlardan geri dönülecek ekran. */
+  /** Ayarlardan veya hareketlerden geri dönülecek ekran. */
   private back: Screen = 'home';
+  /** Hareketleri gösterilen dövüşçü. */
+  private studied: CharacterId = 'kor';
+  /** Süren maçta bu cihazdaki oyuncunun dövüşçüsü. */
+  playing: CharacterId = 'kor';
   private twoPlayers = false;
   private outcome = { title: '', note: '', kind: 'match' as Outcome };
   /** Açık ekranı baştan kurmadan yeniler. */
@@ -85,7 +89,7 @@ export class Menu {
   }
 
   show(screen: Screen): void {
-    if (screen === 'settings' && this.screen !== 'settings') this.back = this.screen;
+    if ((screen === 'settings' || screen === 'moves') && this.screen !== screen) this.back = this.screen;
     this.screen = screen;
     this.parent.classList.toggle('menu-open', screen !== 'fight');
     this.parent.dataset.screen = screen;
@@ -101,7 +105,7 @@ export class Menu {
   /** Geri tuşu: bir önceki ekrana döner. Gidecek yer kalmadıysa false döner. */
   goBack(): boolean {
     const previous: Partial<Record<Screen, Screen>> = {
-      you: 'home', rival: 'you', arena: 'rival', settings: this.back, result: 'home',
+      you: 'home', rival: 'you', arena: 'rival', settings: this.back, moves: this.back, result: 'home',
       entrant: this.standing() ?? 'home', ladder: 'home', trophy: 'home', learned: 'home',
       online: 'home', join: 'online', place: 'lobby', quit: 'fight', parted: 'home',
     };
@@ -118,7 +122,7 @@ export class Menu {
     this.update = () => {};
     // Turnuvanın ve odanın ekranları, benzedikleri ekranın düzenini kullanır.
     const like: Partial<Record<Screen, string>> = { entrant: 'you', ladder: 'rival', trophy: 'you', learned: 'result',
-      online: 'result', room: 'result', quit: 'result', parted: 'result', place: 'arena', lobby: this.friend?.lobby?.seat === 1 ? 'rival' : 'you',
+      online: 'result', room: 'result', quit: 'result', parted: 'result', place: 'arena', moves: 'settings', lobby: this.friend?.lobby?.seat === 1 ? 'rival' : 'you',
     };
     root.className = `menu ${screen} ${like[screen] ?? ''}`;
     root.hidden = screen === 'fight';
@@ -134,6 +138,7 @@ export class Menu {
       trophy: this.drawTrophy,
       learned: this.drawLearned,
       settings: this.drawSettings,
+      moves: this.drawMoves,
       pause: this.drawPause,
       result: this.drawResult,
       online: drawOnline,
@@ -181,7 +186,7 @@ export class Menu {
       this.progress.tournament = createTournament(this.settings.pair[0]);
       this.events.onEnter();
       this.show('ladder');
-    });
+    }, () => this.settings.pair[0]);
   }
 
   private drawLadder(_: Menu, panel: HTMLElement): void {
@@ -229,7 +234,7 @@ export class Menu {
   private drawYou(_: Menu, panel: HTMLElement): void {
     add(panel, 'h2', '', this.twoPlayers ? '1. oyuncu dövüşçüsünü seçsin' : 'Dövüşçünü seç');
     this.fighters(panel, this.side(0));
-    this.steps(panel, 'home', 'Devam', () => this.show('rival'));
+    this.steps(panel, 'home', 'Devam', () => this.show('rival'), () => this.settings.pair[0]);
   }
 
   private drawRival(_: Menu, panel: HTMLElement): void {
@@ -382,13 +387,42 @@ export class Menu {
     button(add(panel, 'div', 'menu-steps'), 'main', 'Tamam', () => this.goBack());
   }
 
+  /** Dövüşçünün hareketlerini gösterir; geri tuşu gelinen ekrana döner. */
+  private study(id: CharacterId): void {
+    this.studied = id;
+    this.show('moves');
+  }
+
+  private drawMoves(_: Menu, panel: HTMLElement): void {
+    const { name, color, special, about, powers, combo } = ROSTER[this.studied];
+    add(panel, 'h2', '', `${name}: hareketler`);
+    const list = add(panel, 'ul', 'menu-list menu-moves');
+    list.style.setProperty('--power', color);
+    const row = (keys: string, title: string, text = '', own = true) => {
+      const item = add(list, 'li', own ? 'own' : '');
+      add(item, 'kbd', '', keys);
+      add(item, 'b', '', title);
+      if (text) add(item, 'small', '', text);
+    };
+    row('Özel', special, about);
+    if (powers) {
+      row('Rakibe doğru + Özel', powers.forward.name, powers.forward.about);
+      row('Geriye + Özel', powers.back.name, powers.back.about);
+      row('Aşağı + Özel', powers.down.name, powers.down.about);
+    }
+    if (combo) row(combo.keys, combo.name, combo.about);
+    for (const [keys, title] of COMMON_MOVES) row(keys, title, '', false);
+    button(add(panel, 'div', 'menu-steps'), 'main', 'Tamam', () => this.goBack());
+  }
+
   private drawPause(_: Menu, panel: HTMLElement): void {
     add(panel, 'h2', '', 'Duraklatıldı');
     button(panel, 'main', 'Devam et', () => this.events.onResume());
+    button(panel, '', 'Hareketler', () => this.study(this.playing));
     button(panel, '', 'Baştan başla', () => this.events.onRestart());
     button(panel, '', 'Ayarlar', () => this.show('settings'));
     button(panel, '', 'Ana menü', () => this.show('home'));
-    add(panel, 'p', 'menu-about', 'Kombo: yumruk, yumruk, tekme. Tut fırlatır; tutulunca sen de Tut’a bas, kurtul. Aynı yöne iki kez bas, atıl. İnce çubuk sarı olunca Özel hazır.');
+    add(panel, 'p', 'menu-about', 'İnce çubuk sarı olunca Özel hazır. Rakip tutunca sen de Tut’a bas, kurtul.');
   }
 
   private drawResult(_: Menu, panel: HTMLElement): (() => void) | void {
@@ -432,9 +466,11 @@ export class Menu {
     return row;
   }
 
-  private steps(panel: HTMLElement, back: Screen, next: string, onNext: () => void): void {
+  /** `studied`: seçili dövüşçünün hareketlerini gösteren düğme de olsun. */
+  private steps(panel: HTMLElement, back: Screen, next: string, onNext: () => void, studied?: () => CharacterId): void {
     const row = add(panel, 'div', 'menu-steps');
     button(row, '', 'Geri', () => this.show(back));
+    if (studied) button(row, 'wide', 'Hareketler', () => this.study(studied()));
     button(row, 'main', next, onNext);
   }
 

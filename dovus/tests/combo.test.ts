@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, ATTACKS, BODY, FIGHTER, IMPACT, SPECIAL, type AttackId } from '../src/game/config';
+import { ARENA, ATTACKS, BODY, CHARACTER_IDS, CHARACTERS, FIGHTER, IMPACT, SPECIAL, type AttackId, type CharacterId } from '../src/game/config';
 import { hurtbox } from '../src/game/boxes';
 import { createFight, endFight, stepFight, type Fight, type FightEvent } from '../src/game/fight';
 import type { Button } from '../src/game/input';
@@ -23,6 +23,13 @@ function tap(fight: Fight, order: Button[], every: number, defender: Button[] = 
     }
   }
   return { attacks, hits };
+}
+
+/** Bu dövüşçü solda, rakibi `distance` metre uzağında. */
+function duel(id: CharacterId, distance: number): Fight {
+  const fight = createFight([id, id === 'kor' ? 'derya' : 'kor']);
+  fight.fighters.forEach((f, i) => (f.x = (i - 0.5) * distance));
+  return fight;
 }
 
 const COMBO: Button[] = ['punch', 'punch', 'kick'];
@@ -62,10 +69,25 @@ describe('3 vuruşluk kombo', () => {
     expect(attacks).not.toContain('finisher');
   });
 
-  it('yalnızca yumruğa basınca son vuruş çıkmaz ve sonsuza kadar vurulamaz', () => {
-    const { attacks, hits } = tap(fightAt(1), Array(20).fill('punch'), 8);
+  it.each(CHARACTER_IDS)('%s: yalnızca yumruğa basınca tekme çıkmaz ve sonsuza kadar vurulamaz', (id) => {
+    const { attacks, hits } = tap(duel(id, 1), Array(20).fill('punch'), 8);
     expect(attacks).not.toContain('finisher');
-    expect(Math.max(...hits.map((hit) => hit.combo))).toBe(2);
+    const own = CHARACTERS[id].combo?.hook?.button === 'punch';
+    expect(Math.max(...hits.map((hit) => hit.combo))).toBe(own ? 3 : 2);
+  });
+
+  it.each([6, 8, 10, 12, 14])('Kor: yumruk, yumruk, yumruk %i karede bir basılınca ateşli aparkat çıkar ve yere düşürür', (every) => {
+    const fight = fightAt(1);
+    const { attacks, hits } = tap(fight, ['punch', 'punch', 'punch'], every);
+    expect(attacks).toEqual(['punch', 'hook', 'uppercut']);
+    expect(hits.map((hit) => hit.combo)).toEqual([1, 2, 3]);
+    expect(hits.at(-1)!.blocked).toBe(false);
+    // Döner tekme uzağa savurur ve biraz daha çok acıtır; aparkattan sonra rakip yakında kalır.
+    const kicked = fightAt(1);
+    tap(kicked, COMBO, every);
+    const gap = ({ fighters: [a, b] }: Fight) => b.x - a.x;
+    expect(gap(fight)).toBeLessThan(gap(kicked) - 0.5);
+    expect(fight.fighters[1].health).toBeGreaterThan(kicked.fighters[1].health);
   });
 
   it('bir kez basılan yumruk tek vuruştur', () => {
@@ -83,7 +105,7 @@ describe('3 vuruşluk kombo', () => {
   });
 
   it('bloklanan son vuruştan sonra rakip önce toparlanır', () => {
-    for (const id of ['finisher', 'ember'] as const) {
+    for (const id of ['finisher', 'uppercut', 'ember'] as const) {
       const { active, recovery, blockStun } = ATTACKS[id];
       expect(active + recovery - blockStun).toBeGreaterThan(ATTACKS.punch.startup);
     }
@@ -159,7 +181,7 @@ describe('yere düşme', () => {
     expect(fight.fighters[1].state).toBe('block');
     expect(fight.fighters[1].health).toBeLessThan(FULL);
     const felling = Object.entries(ATTACKS).filter(([, attack]) => attack.fells).map(([id]) => id);
-    expect(felling).toEqual(['finisher']);
+    expect(felling).toEqual(['finisher', 'uppercut', 'pillar']);
   });
 
   it('canı biten kalkmaz; süre yerdeyken biterse canı kalan kalkar', () => {

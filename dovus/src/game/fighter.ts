@@ -1,4 +1,4 @@
-import { ARENA, ATTACKS, BLOCK, BODY, CHARACTERS, DASH, FIGHTER, SPECIAL, THROW, type AttackId, type CharacterId, type ThrowKind } from './config';
+import { ARENA, ATTACKS, BLOCK, BODY, CHARACTERS, DASH, FIGHTER, followUps, SPECIAL, THROW, type AttackId, type CharacterId, type ThrowKind } from './config';
 import { NO_INPUT, type Button, type InputFrame } from './input';
 
 export type FighterState =
@@ -120,15 +120,31 @@ function stay(f: Fighter, state: FighterState): void {
 function startAttack(f: Fighter, id: AttackId): void {
   enter(f, 'attack');
   f.attack = id;
-  if (id === CHARACTERS[f.character].special) f.specialWait = SPECIAL.cooldown;
+  if (spendsSpecial(f.character, id)) f.specialWait = SPECIAL.cooldown;
+}
+
+/** Özel'i harcayan hareket mi? Yönsüz olan ve yönlü güçler aynı dolmayı paylaşır. */
+export function spendsSpecial(character: CharacterId, id: AttackId): boolean {
+  const { special, powers } = CHARACTERS[character];
+  return id === special || Object.values<AttackId>(powers ?? {}).includes(id);
 }
 
 const directionOf = (input: InputFrame): -1 | 0 | 1 => (Number(input.right) - Number(input.left)) as -1 | 0 | 1;
 const pressed = (f: Fighter, input: InputFrame, button: Button) => input[button] && !f.previousInput[button];
 
+/** Özel'e basınca çıkan hareket; basılı yöne göre değişir. */
+function chosenSpecial(f: Fighter, input: InputFrame): AttackId {
+  const { special, powers } = CHARACTERS[f.character];
+  if (!powers) return special;
+  if (input.down) return powers.down;
+  const direction = directionOf(input);
+  if (direction === 0) return special;
+  return direction === f.facing ? powers.forward : powers.back;
+}
+
 /** Ayaktayken yeni basılan vuruş tuşunun saldırısı. */
 function chosenAttack(f: Fighter, input: InputFrame): AttackId | null {
-  if (pressed(f, input, 'special') && f.specialWait === 0) return CHARACTERS[f.character].special;
+  if (pressed(f, input, 'special') && f.specialWait === 0) return chosenSpecial(f, input);
   if (pressed(f, input, 'grab')) return 'grab';
   if (pressed(f, input, 'punch')) return 'punch';
   return pressed(f, input, 'kick') ? 'kick' : null;
@@ -148,8 +164,8 @@ function noticeTap(f: Fighter, input: InputFrame): void {
 function queueNext(f: Fighter, input: InputFrame): void {
   if (f.state !== 'attack') return;
   const last = f.queued.at(-1) ?? f.attack;
-  const next = last && ATTACKS[last].next;
-  if (next && pressed(f, input, next.button)) f.queued.push(next.attack);
+  const next = last && followUps(f.character, last).find(({ button }) => pressed(f, input, button));
+  if (next) f.queued.push(next.attack);
 }
 
 /** Basılan tuşları, dövüşçü o an bir şey yapamasa da not eder. */
@@ -180,7 +196,10 @@ function decide(f: Fighter, { input, opponent, hasWon }: StepContext): void {
   const direction = directionOf(input);
 
   if (input.block) return stay(f, 'block');
-  if (input.down) return pressed(f, input, 'kick') ? startAttack(f, 'lowKick') : stay(f, 'crouch');
+  if (input.down) {
+    if (CHARACTERS[f.character].powers && pressed(f, input, 'special') && f.specialWait === 0) return startAttack(f, chosenSpecial(f, input));
+    return pressed(f, input, 'kick') ? startAttack(f, 'lowKick') : stay(f, 'crouch');
+  }
   const attack = chosenAttack(f, input);
   if (attack) return startAttack(f, attack);
   if (input.up) {

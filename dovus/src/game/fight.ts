@@ -30,10 +30,14 @@ export type FightEvent =
   | { type: 'seize' | 'throw'; fighter: 0 | 1 }
   /** Tutulan kurtuldu; `x` ellerinin ayrıldığı yer. */
   | { type: 'part'; fighter: 0 | 1; x: number }
+  /** Rakibin attığı şey ateş duvarında söndü; `fighter` duvarın sahibi. */
+  | { type: 'stopped'; fighter: 0 | 1; attack: AttackId; x: number; y: number }
+  /** Yerde beliren sütun patladı. */
+  | { type: 'erupt'; fighter: 0 | 1; attack: AttackId; x: number }
   /** Bitirişin bir anı. */
   | { type: 'finale'; fighter: 0 | 1; moment: FinaleMoment };
 
-/** Fırlatılmış, ileri giden saldırı. */
+/** Dövüşçüden ayrılmış saldırı: ileri gider veya çıktığı yerde durur. */
 export interface Projectile {
   owner: 0 | 1;
   attack: AttackId;
@@ -119,7 +123,26 @@ function launch(fight: Fight, owner: 0 | 1): void {
   const { projectile, startup, box } = ATTACKS[f.attack];
   if (!projectile || f.stateFrame !== startup) return;
   const { attack, facing: direction } = f;
-  fight.projectiles.push({ owner, attack, x: f.x + direction * box.to, direction, frame: 0 });
+  const away = Math.abs(fight.fighters[1 - owner].x - f.x);
+  const ahead = projectile.seek === undefined ? box.to : Math.min(away, projectile.seek);
+  fight.projectiles.push({ owner, attack, x: f.x + direction * ahead, direction, frame: 0 });
+}
+
+/** Isınan yer henüz yakmaz. */
+export const isLive = ({ attack, frame }: Projectile): boolean => frame >= (ATTACKS[attack].projectile!.delay ?? 0);
+
+/** Duvara çarpan atışlar söner; duvar yanmayı sürdürür. */
+function douse(fight: Fight): void {
+  const { projectiles } = fight;
+  for (const wall of projectiles) {
+    if (!ATTACKS[wall.attack].projectile!.stops) continue;
+    fight.projectiles = fight.projectiles.filter((p) => {
+      const box = projectileBox(p);
+      if (p.owner === wall.owner || ATTACKS[p.attack].projectile!.speed === 0 || !overlaps(box, projectileBox(wall))) return true;
+      fight.events.push({ type: 'stopped', fighter: wall.owner, attack: p.attack, ...contact(box, projectileBox(wall)) });
+      return false;
+    });
+  }
 }
 
 function fly(p: Projectile): boolean {
@@ -158,8 +181,11 @@ function findStrikes(fight: Fight): Strike[] {
     }
     fight.projectiles = fight.projectiles.filter((p) => {
       const box = projectileBox(p);
-      if (p.owner === target || !overlaps(box, body)) return true;
-      strikes.push({ target, attack: p.attack, direction: p.direction, point: touch(box, body) });
+      if (p.owner === target || !isLive(p) || !overlaps(box, body)) return true;
+      // Yerinde duran ateş, içine gireni geldiği yana iter.
+      const still = ATTACKS[p.attack].projectile!.speed === 0;
+      const side = Math.sign(fight.fighters[target].x - p.x) as 1 | -1 | 0;
+      strikes.push({ target, attack: p.attack, direction: (still && side) || p.direction, point: touch(box, body) });
       return false;
     });
   }
@@ -203,6 +229,10 @@ export function stepFight(fight: Fight, inputs: readonly [InputFrame, InputFrame
   }
   separate(fighters[0], fighters[1]);
   fight.projectiles = fight.projectiles.filter(fly);
+  douse(fight);
+  for (const { owner, attack, x, frame } of fight.projectiles) {
+    if (frame === ATTACKS[attack].projectile!.delay) events.push({ type: 'erupt', fighter: owner, attack, x });
+  }
   stepThrow(fight);
   stepFinale(fight);
   if (fight.over) return;
