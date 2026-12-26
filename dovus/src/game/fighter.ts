@@ -62,6 +62,10 @@ export interface Fighter {
   hitsTaken: number;
   /** Vurulma veya blok yüzünden hareketsiz kalınan kareler. */
   stun: number;
+  /** Girdap ayağını bu kadar kare daha tutar. */
+  rooted: number;
+  /** Taş zırhı bu kadar kare daha durur. */
+  armour: number;
   /** Son basılan yön, üstünden geçen kare ve arka arkaya ikinci kez mi basıldığı. */
   tap: { direction: -1 | 0 | 1; age: number; twice: boolean };
   /** Hangi atışla fırlatılıyor? Yalnızca tutulmuşken doludur. */
@@ -89,6 +93,8 @@ export function createFighter(character: CharacterId, x: number, facing: 1 | -1)
     specialWait: SPECIAL.cooldown,
     hitsTaken: 0,
     stun: 0,
+    rooted: 0,
+    armour: 0,
     tap: { direction: 0, age: 0, twice: false },
     thrown: null,
     escapes: false,
@@ -112,6 +118,8 @@ export function enter(f: Fighter, state: FighterState): void {
   f.queued = [];
   f.thrown = null;
   f.escapes = false;
+  // Yerden kesilen girdaptan kurtulur, taşı da dökülür.
+  if (state === 'held' || state === 'aloft' || state === 'knockdown') f.rooted = f.armour = 0;
 }
 
 /** Aynı durumda kalınıyorsa kare sayacını sıfırlamaz. */
@@ -204,6 +212,7 @@ function decide(f: Fighter, { input, opponent, hasWon }: StepContext): void {
   }
   const attack = chosenAttack(f, input);
   if (attack) return startAttack(f, attack);
+  if (f.rooted > 0) return stay(f, 'idle');
   if (input.up) {
     enter(f, 'jump');
     f.vx = direction * FIGHTER.jumpDrift;
@@ -264,7 +273,8 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
   },
   attack(f, context) {
     if (f.attack === null || attackPhase(f.attack, f.stateFrame) === 'done') return decide(f, context);
-    const { startup, active, lunge, air } = ATTACKS[f.attack];
+    const { startup, active, lunge, air, armours } = ATTACKS[f.attack];
+    if (armours && f.stateFrame === startup) f.armour = armours;
     const struck = f.stateFrame >= startup + active;
     // Havadaki tekme zıplamanın yolunu değiştirmez; toparlanma yere değince başlar.
     if (air) {
@@ -279,7 +289,7 @@ const STATES: Record<FighterState, (f: Fighter, context: StepContext) => void> =
       return;
     }
     const start = Math.floor(startup / 2);
-    const lunging = f.stateFrame >= start && !struck && !f.attackHasHit;
+    const lunging = f.stateFrame >= start && !struck && !f.attackHasHit && f.rooted === 0;
     f.vx = lunging ? (f.facing * lunge) / (startup + active - start) : 0;
   },
   jump(f, context) {
@@ -347,6 +357,8 @@ export function stepFighter(f: Fighter, context: StepContext): void {
   f.stateFrame++;
   if (f.stun > 0) f.stun--;
   if (f.specialWait > 0) f.specialWait--;
+  if (f.rooted > 0) f.rooted--;
+  if (f.armour > 0) f.armour--;
   hear(f, context.input);
   STATES[f.state](f, context);
   move(f);
@@ -368,7 +380,8 @@ export function takeHit(f: Fighter, id: AttackId, direction: 1 | -1): boolean {
   f.vx = 0;
   f.vy = Math.min(f.vy, 0);
 
-  if (f.health === 0 || (attack.fells && !blocked)) {
+  // Havaya kaldırılan yalnızca bir kez daha vurulur; bitmeyen kombo olmasın.
+  if (f.health === 0 || (!blocked && (attack.fells || f.state === 'aloft'))) {
     f.stun = 0;
     enter(f, 'knockdown');
   } else if (blocked) {
@@ -377,6 +390,7 @@ export function takeHit(f: Fighter, id: AttackId, direction: 1 | -1): boolean {
     f.stun = attack.hitStun;
     enter(f, attack.lifts ? 'aloft' : 'hit');
     f.vy = attack.lifts ?? f.vy;
+    f.rooted = attack.roots ?? f.rooted;
   }
   return blocked;
 }

@@ -20,6 +20,11 @@ export function contact(a: Box, b: Box): { x: number; y: number } {
   };
 }
 
+/** Geri yollayan gücün önünde kapladığı yer. */
+export function guardbox(f: Fighter): Box | null {
+  return f.attack !== null && ATTACKS[f.attack].reflects ? hitbox(f) : null;
+}
+
 /** Vuruşların içinden geçtiği bir güç mü yapıyor? */
 function evades(f: Fighter): boolean {
   const [from, to] = (f.attack && ATTACKS[f.attack].evades) || [0, 0];
@@ -49,7 +54,7 @@ export function bodybox(f: Fighter): Box | null {
 /** Saldırının vurduğu kutu. Yalnızca active karelerde vardır. */
 export function hitbox(f: Fighter): Box | null {
   if (f.attack === null || attackPhase(f.attack, f.stateFrame) !== 'active') return null;
-  if (ATTACKS[f.attack].projectile) return null;
+  if (ATTACKS[f.attack].projectile || ATTACKS[f.attack].armours) return null;
   const { from, to, bottom, top } = ATTACKS[f.attack].box;
   const near = f.x + from * f.facing;
   const far = f.x + to * f.facing;

@@ -6,9 +6,9 @@
 
 export type SpecialId = 'ember' | 'gale' | 'tide' | 'quake' | 'bolt' | 'frost';
 /** Bir yöne basarken Özel'e basınca çıkan güçler. */
-export type PowerId = 'knee' | 'firewall' | 'pillar' | 'pull' | 'drift' | 'twister';
+export type PowerId = 'knee' | 'firewall' | 'pillar' | 'pull' | 'drift' | 'twister' | 'whip' | 'backwash' | 'whirlpool' | 'charge' | 'stoneskin' | 'rampart';
 /** Kendi kombolarının vuruşları. */
-export type ComboId = 'uppercut' | 'whirlkick';
+export type ComboId = 'uppercut' | 'whirlkick' | 'swell' | 'anvil';
 export type AttackId = 'punch' | 'kick' | 'lowKick' | 'airKick' | 'hook' | 'finisher' | 'grab' | SpecialId | PowerId | ComboId;
 export const CHARACTER_IDS = ['kor', 'poyraz', 'derya', 'toprak', 'simsek', 'ayaz'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
@@ -57,6 +57,8 @@ export interface AttackConfig {
     seek?: number;
     /** Rakibin attığı şeyler buna çarpınca söner. */
     stops?: boolean;
+    /** Rakip içinden geçemez; vurursa kırar. Yalnızca çıkarken, bu kadar kare can yakar. */
+    solid?: number;
   };
   /** Eğilerek yapılır; vuranın kutusu da alçak kalır. */
   low?: boolean;
@@ -64,10 +66,16 @@ export interface AttackConfig {
   air?: boolean;
   /** Bloklanmazsa rakibi yere düşürür; `hitStun` yerine düşme ve kalkma süresi geçer. */
   fells?: boolean;
-  /** Bloklanmazsa rakibi bu hızla havaya kaldırır; vurulmadan inen sırtüstü düşer. */
+  /** Bloklanmazsa rakibi bu hızla havaya kaldırır; inince sırtüstü düşer, havadayken bir kez daha vurulabilir. */
   lifts?: number;
   /** Bu kareler arasında vurulamaz ve tutulamaz. */
   evades?: readonly [from: number, to: number];
+  /** Vuruş süresince, önüne gelen atışı atana geri yollar. */
+  reflects?: boolean;
+  /** Bloklanmazsa rakip bu kadar kare yürüyemez, atılamaz ve zıplayamaz. */
+  roots?: number;
+  /** Vurmaz; yapanı bu kadar kare taş kaplar. Taş, yediği ilk vuruşu yutup dökülür. Tutmayı durdurmaz. */
+  armours?: number;
   /** Vurmaz, tutar: blok durdurmaz. Hasarı fırlatılan rakip yere çarpınca verir (`THROW`). */
   grabs?: boolean;
 }
@@ -341,6 +349,66 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     shake: 0.7,
     projectile: { speed: 0.08, frames: 72, halfWidth: 0.42 },
   },
+  // Su Kamçısı (ileri + Özel): uzun ve hızlıdır, az iter. Yalnızca üstünden zıplanır.
+  whip: {
+    startup: 14,
+    active: 5,
+    recovery: 18,
+    damage: 9,
+    pushback: 0.6,
+    hitStun: 22,
+    blockStun: 12,
+    box: { from: 0.3, to: 2.3, bottom: 0.8, top: 1.4 },
+    lunge: 0,
+    freeze: 7,
+    shake: 0.5,
+  },
+  // Su Aynası (geri + Özel): önünde dönen su, atılanı atana geri yollar; dibine geleni de iter.
+  backwash: {
+    startup: 4,
+    active: 26,
+    recovery: 12,
+    damage: 6,
+    pushback: 1.3,
+    hitStun: 20,
+    blockStun: 10,
+    box: { from: 0.2, to: 0.85, bottom: 0.3, top: 1.7 },
+    lunge: 0,
+    freeze: 5,
+    shake: 0.35,
+    reflects: true,
+  },
+  // Girdap (aşağı + Özel): rakibin ayağının dibinde döner, yakalarsa bir süre yerinden ayrılamaz. Üstünden zıplanır.
+  whirlpool: {
+    startup: 15,
+    active: 6,
+    recovery: 15,
+    damage: 7,
+    pushback: 0,
+    hitStun: 16,
+    blockStun: 12,
+    box: { from: 0.2, to: 0.8, bottom: 0, top: 0.5 },
+    lunge: 0,
+    freeze: 6,
+    shake: 0.4,
+    roots: 90,
+    projectile: { speed: 0, frames: 48, halfWidth: 0.34, delay: 24, seek: 3.4 },
+  },
+  // Derya'nın kendi kombosu: yumruğu değince alttan kabaran tekmeyle rakibi hafifçe havaya kaldırır.
+  swell: {
+    startup: 9,
+    active: 4,
+    recovery: 18,
+    damage: 9,
+    pushback: 0.5,
+    hitStun: 24,
+    blockStun: 9,
+    box: { from: 0.2, to: 1.15, bottom: 0.7, top: 1.6 },
+    lunge: 0.5,
+    freeze: 8,
+    shake: 0.6,
+    lifts: 0.12,
+  },
   // Toprak'ın özel hareketi: yere vurur, kayalar kısa bir yol boyunca fırlar. Ağır ama en serti.
   quake: {
     startup: 22,
@@ -355,6 +423,66 @@ export const ATTACKS: Record<AttackId, AttackConfig> = {
     freeze: 13,
     shake: 1,
     projectile: { speed: 0.17, frames: 17, halfWidth: 0.34 },
+  },
+  // Boğa Koşusu (ileri + Özel): koşar, yetiştiğini tutup fırlatır. Blok durdurmaz; vurulursa veya üstünden zıplanırsa boşa gider.
+  charge: {
+    startup: 18,
+    active: 20,
+    recovery: 26,
+    damage: 12,
+    pushback: 0,
+    hitStun: 0,
+    blockStun: 0,
+    box: { from: 0.2, to: 0.85, bottom: 0.7, top: 1.4 },
+    lunge: 2.4,
+    freeze: 9,
+    shake: 0.9,
+    grabs: true,
+  },
+  // Taş Zırh (geri + Özel): yediği ilk vuruş canını azaltmaz ve onu durdurmaz.
+  stoneskin: {
+    startup: 10,
+    active: 5,
+    recovery: 17,
+    damage: 0,
+    pushback: 0,
+    hitStun: 0,
+    blockStun: 0,
+    box: { from: 0, to: 0, bottom: 0, top: 0 },
+    lunge: 0,
+    freeze: 0,
+    shake: 0,
+    armours: 180,
+  },
+  // Taş Duvar (aşağı + Özel): önünden taş duvar çıkar; atılanı ve yürüyeni durdurur, vurulunca kırılır.
+  rampart: {
+    startup: 18,
+    active: 6,
+    recovery: 18,
+    damage: 8,
+    pushback: 0.9,
+    hitStun: 24,
+    blockStun: 14,
+    box: { from: 0.2, to: 1.05, bottom: 0, top: 1.35 },
+    lunge: 0,
+    freeze: 8,
+    shake: 0.6,
+    projectile: { speed: 0, frames: 150, halfWidth: 0.22, stops: true, solid: 8 },
+  },
+  // Toprak'ın kendi kombosu: tekmesi değince kenetlediği yumruklarını tepeden indirip rakibi yere serer.
+  anvil: {
+    startup: 11,
+    active: 4,
+    recovery: 20,
+    damage: 9,
+    pushback: 0.4,
+    hitStun: 30,
+    blockStun: 9,
+    box: { from: 0.15, to: 1.1, bottom: 0.6, top: 1.8 },
+    lunge: 0.7,
+    freeze: 11,
+    shake: 0.9,
+    fells: true,
   },
   // Şimşek'in özel hareketi: bir anda ileri atılıp çarpar. En hızlısı, hasarı az.
   bolt: {
@@ -408,8 +536,16 @@ export const CHARACTERS: Record<CharacterId, CharacterConfig> = {
     powers: { forward: 'pull', back: 'drift', down: 'twister' },
     combo: { kick: { button: 'kick', attack: 'whirlkick' } },
   },
-  derya: { special: 'tide' },
-  toprak: { special: 'quake' },
+  derya: {
+    special: 'tide',
+    powers: { forward: 'whip', back: 'backwash', down: 'whirlpool' },
+    combo: { punch: { button: 'kick', attack: 'swell' } },
+  },
+  toprak: {
+    special: 'quake',
+    powers: { forward: 'charge', back: 'stoneskin', down: 'rampart' },
+    combo: { kick: { button: 'punch', attack: 'anvil' } },
+  },
   simsek: { special: 'bolt' },
   ayaz: { special: 'frost' },
 };

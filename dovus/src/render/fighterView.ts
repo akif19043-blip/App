@@ -43,6 +43,8 @@ export class FighterView {
   soot = 0;
   /** Ayaz'ın buzu değince titreyip mavileşir; kendine gelince geçer. */
   private chill = 0;
+  /** Gövdesini kaplayan taş, 0 ile 1 arası. */
+  private crust = 0;
   private readonly hand: THREE.Object3D;
   private readonly toe: THREE.Object3D;
   private readonly shin: THREE.Object3D;
@@ -168,6 +170,8 @@ export class FighterView {
       return this.player.hold();
     }
     this.shiver = 0;
+    // Yavaşça taş kesilir, bir anda dökülür.
+    this.crust = f.armour > 0 ? Math.min(1, this.crust + 0.09) : Math.max(0, this.crust - 0.25);
     if (f.state !== 'hit') this.chill = Math.max(0, this.chill - 0.08);
 
     const goal = f.facing === 1 ? 0 : 1;
@@ -241,6 +245,7 @@ export class FighterView {
 
     this.shadow.draw();
     this.model.dye.soot.value = this.soot;
+    this.model.dye.crust.value = this.crust;
 
     for (const { emissive } of this.materials) {
       emissive.copy(this.flashColor).multiplyScalar(this.flash * 0.12);

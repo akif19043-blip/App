@@ -61,6 +61,10 @@ export class Dye {
   readonly on = { value: 0 };
   /** Kumaştaki is, 0 ile 1 arası. */
   readonly soot = { value: 0 };
+  /** Üstünü kaplayan taşın veya kırağının payı, 0 ile 1 arası; koyu ve açık rengi. */
+  readonly crust = { value: 0 };
+  readonly crustDark = { value: new THREE.Color(0x3d352c) };
+  readonly crustLight = { value: new THREE.Color(0x9b8b76) };
 
   constructor(private readonly id: CharacterId) {}
 
@@ -75,11 +79,12 @@ export class Dye {
   /** Pürüz dokusunun kırmızısı ana rengin, mavisi ikinci rengin payıdır. */
   apply(material: THREE.MeshStandardMaterial): void {
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { dyeMain: this.main, dyeAccent: this.accent, dyeOn: this.on, soot: this.soot });
+      Object.assign(shader.uniforms, { dyeMain: this.main, dyeAccent: this.accent, dyeOn: this.on, soot: this.soot, crust: this.crust, crustDark: this.crustDark, crustLight: this.crustLight });
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform vec3 dyeMain, dyeAccent;
-          uniform float dyeOn, soot;
+          uniform vec3 crustDark, crustLight;
+          uniform float dyeOn, soot, crust;
           float speck(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
           float smudge(vec2 p) {
             vec2 cell = floor(p), at = smoothstep(0.0, 1.0, fract(p));
@@ -95,6 +100,13 @@ export class Dye {
             float grime = 0.65 * smudge(vMapUv * 23.0) + 0.35 * smudge(vMapUv * 71.0);
             float dark = soot * mix(0.5 * smoothstep(0.55, 0.8, grime), 0.52 + 0.44 * smoothstep(0.28, 0.58, grime), cover);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.028, 0.025, 0.023), dark);
+          }
+          if (crust > 0.0) {
+            // Parça parça yayılır; parçaların arasında çatlaklar kalır.
+            float lump = 0.6 * smudge(vMapUv * 26.0) + 0.4 * smudge(vMapUv * 67.0);
+            float crack = smoothstep(0.0, 0.10, abs(smudge(vMapUv * 19.0 + 5.0) - 0.5));
+            vec3 shell = mix(crustDark, crustLight, lump) * (0.3 + 0.7 * crack);
+            diffuseColor.rgb = mix(diffuseColor.rgb, shell, 0.94 * smoothstep(lump - 0.12, lump + 0.12, crust * 1.24 - 0.12));
           }`);
     };
   }

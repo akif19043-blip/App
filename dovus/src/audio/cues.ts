@@ -64,7 +64,15 @@ const ATTACK: Record<AttackId, [SoundName, number]> = {
   twister: ['wind', 0.7],
   whirlkick: ['swingHeavy', 0.6],
   tide: ['tide', 0.8],
+  whip: ['tide', 0.55],
+  backwash: ['tide', 0.45],
+  whirlpool: ['tide', 0.5],
+  swell: ['swingHeavy', 0.6],
   quake: ['quake', 0.9],
+  charge: ['swingHeavy', 0.6],
+  stoneskin: ['erupt', 0.4],
+  rampart: ['quake', 0.75],
+  anvil: ['swingHeavy', 0.7],
   bolt: ['bolt', 0.7],
   frost: ['frost', 0.75],
 };
@@ -88,7 +96,15 @@ const HIT: Record<AttackId, [SoundName, number]> = {
   twister: ['heavy', 0.7],
   whirlkick: ['heavy', 0.95],
   tide: ['splash', 0.9],
+  whip: ['splash', 0.8],
+  backwash: ['splash', 0.6],
+  whirlpool: ['splash', 0.8],
+  swell: ['splash', 0.9],
   quake: ['blast', 1],
+  charge: ['heavy', 1],
+  stoneskin: ['heavy', 0.8],
+  rampart: ['blast', 0.7],
+  anvil: ['blast', 0.8],
   bolt: ['zap', 0.9],
   frost: ['shatter', 0.9],
 };
@@ -122,7 +138,7 @@ function humming({ frame, config }: Finale): [SoundName, number] | null {
   return null;
 }
 
-const MOVE: Record<'jump' | 'land' | 'fall' | 'dash' | 'seize' | 'throw' | 'part' | 'stopped', [SoundName, number]> = {
+const MOVE: Record<'jump' | 'land' | 'fall' | 'dash' | 'seize' | 'throw' | 'part' | 'stopped' | 'reflected' | 'absorbed' | 'crumbled', [SoundName, number]> = {
   jump: ['jump', 0.3],
   land: ['land', 0.5],
   fall: ['fall', 0.8],
@@ -131,11 +147,15 @@ const MOVE: Record<'jump' | 'land' | 'fall' | 'dash' | 'seize' | 'throw' | 'part
   throw: ['swingHeavy', 0.6],
   part: ['block', 0.8],
   stopped: ['clap', 0.6],
+  reflected: ['splash', 0.9],
+  absorbed: ['clap', 0.9],
+  crumbled: ['erupt', 0.7],
 };
 /** Yerden fışkıranın sesi. */
 const ERUPT: Partial<Record<AttackId, [SoundName, number]>> = {
   pillar: ['erupt', 0.9],
   twister: ['gale', 0.9],
+  whirlpool: ['tide', 0.7],
 };
 
 function eventSounds(event: FightEvent): [SoundName, number][] {

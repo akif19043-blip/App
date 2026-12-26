@@ -56,7 +56,9 @@ export function sources({ fighters, projectiles, finale }: Pick<Fight, 'fighters
     const special = elementOf(attack);
     if (!special) continue;
     const { box, projectile } = ATTACKS[attack];
-    const { delay = 0, speed } = projectile!;
+    const { delay = 0, speed, solid } = projectile!;
+    // Taş parlamaz.
+    if (solid) continue;
     const warming = frame < delay;
     const strength = warming ? WARMING * (frame / delay) : speed === 0 ? BURNING : FLYING;
     found.push({ x, y: warming ? 0.1 : (box.bottom + box.top) / 2, strength, special });

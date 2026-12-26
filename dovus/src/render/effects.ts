@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ATTACKS, type AttackId, type SpecialId } from '../game/config';
+import { ATTACKS, CHARACTERS, type AttackId, type SpecialId } from '../game/config';
 import type { Fight, FightEvent, Projectile } from '../game/fight';
 import type { Fighter } from '../game/fighter';
 import { BOLT, FIRE, ICE, ROCK, STONE, WATER, WIND } from './acts/act';
@@ -26,6 +26,8 @@ const colorsOf = (attack: AttackId): readonly number[] => {
 };
 /** Kendi vuruşlarında elinin veya ayağının ardında kalan iz; Kor'unki alevdir. */
 const STREAKS: Partial<Record<AttackId, Omit<Burst, 'x' | 'y' | 'count'>>> = {
+  anvil: { colors: ROCK, speed: 0.5, life: 0.4, size: 0.07, drag: 2, alpha: 0.4, solid: 1, scatter: 0.14 },
+  swell: { colors: WATER, speed: 1.4, life: 0.5, size: 0.034, gravity: 7, alpha: 0.9, solid: 0.75, scatter: 0.14 },
   whirlkick: { colors: WIND, speed: 1.2, life: 0.32, size: 0.035, stretch: 0.05, alpha: 0.75, scatter: 0.16 },
 };
 
@@ -76,9 +78,14 @@ export class Effects {
         if (event.attack === 'pillar') this.erupt(event.x);
       }
       if (event.type === 'stopped') {
-        this.flash(event.x, event.y, FIRE, 0.7);
+        this.flash(event.x, event.y, ELEMENT[CHARACTERS[fight.fighters[event.fighter].character].special], 0.7);
         this.particles.emit({ x: event.x, y: event.y, colors: colorsOf(event.attack), count: 16, speed: 2.4, life: 0.5, size: 0.1, gravity: -2, drag: 3, alpha: 0.35, solid: 0.7, scatter: 0.4 });
       }
+      if (event.type === 'reflected') {
+        this.flash(event.x, event.y, WATER, 0.8);
+        this.splash(event.x, event.y, 26);
+      }
+      if (event.type === 'absorbed') this.flash(event.x, event.y, ROCK, 0.7);
       if (event.type === 'fall') {
         const { x, facing } = fight.fighters[event.fighter];
         // Sırtüstü düşer: gövdesinin ortası ayaklarının gerisindedir.
@@ -126,7 +133,7 @@ export class Effects {
 
   private hit({ x, y, attack, blocked, ko, direction }: Hit): void {
     // Fırlatılan yere çarpar; oradan kıvılcım değil toz kalkar.
-    if (attack === 'grab') return;
+    if (ATTACKS[attack].grabs) return;
     const power = ko ? 1 : ATTACKS[attack].shake;
     const angle = direction === 1 ? 0.25 : Math.PI - 0.25;
     if (blocked) {
@@ -155,12 +162,15 @@ export class Effects {
         });
         return;
       case 'tide':
-        this.particles.emit({
-          x, y: 0.7, angle: Math.PI / 2, colors: WATER, count: 46 * much, speed: 5, spread: 1.1, life: 0.7, size: 0.035, stretch: 0.02,
-          gravity: 10, alpha: 0.9, solid: 0.7, scatter: 0.5,
-        });
-        return;
+      case 'whirlpool':
+        return this.splash(x, 0.7, 46 * much);
+      case 'whip':
+      case 'backwash':
+      case 'swell':
+        return this.splash(x, y, 30 * much);
       case 'quake':
+      case 'rampart':
+      case 'anvil':
         this.rocks.throw({ x, y: 0.2, count: 9 * much, up: 4.4, forward: direction * 1.6, size: 0.09, life: 1.1 });
         this.dust(x, 24 * much, 1.8);
         return;
@@ -183,6 +193,12 @@ export class Effects {
     const glow = { x, y, colors: colors.slice(0, 2), speed: 0.01, solid: 0.15 };
     this.particles.emit({ ...glow, count: 1, life: 0.12, size: size * 0.5, alpha: 0.6 });
     this.particles.emit({ ...glow, count: 9, speed: size * 9, life: 0.13, size: size * 0.05, stretch: 0.035, drag: 12 });
+  }
+
+  private splash(x: number, y: number, count: number): void {
+    this.particles.emit({
+      x, y, angle: Math.PI / 2, colors: WATER, count, speed: 5, spread: 1.1, life: 0.7, size: 0.035, stretch: 0.02, gravity: 10, alpha: 0.9, solid: 0.7, scatter: 0.5,
+    });
   }
 
   private dust(x: number, count: number, speed: number): void {

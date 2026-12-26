@@ -181,7 +181,7 @@ describe('yere düşme', () => {
     expect(fight.fighters[1].state).toBe('block');
     expect(fight.fighters[1].health).toBeLessThan(FULL);
     const felling = Object.entries(ATTACKS).filter(([, attack]) => attack.fells).map(([id]) => id);
-    expect(felling).toEqual(['finisher', 'uppercut', 'pillar']);
+    expect(felling).toEqual(['finisher', 'uppercut', 'pillar', 'anvil']);
   });
 
   it('canı biten kalkmaz; süre yerdeyken biterse canı kalan kalkar', () => {

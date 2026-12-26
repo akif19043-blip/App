@@ -69,6 +69,12 @@ const USES: Record<PowerId, Use> = {
   pull: { from: 1.7 },
   drift: { to: 0, close: true },
   twister: { from: 1.5 },
+  whip: { from: 1.2 },
+  backwash: { wards: true, close: true },
+  whirlpool: { from: 1.5 },
+  charge: { from: 1.4 },
+  stoneskin: { from: 1.6, to: 4.5 },
+  rampart: { wards: true },
 };
 const DIRECTIONS: readonly PowerDirection[] = ['back', 'forward', 'down'];
 
@@ -365,7 +371,12 @@ export class AiInput implements InputSource {
     });
     if (!fire || !this.chance(this.config.guard)) return false;
     this.lunging = false;
-    const { delay } = ATTACKS[fire.attack].projectile!;
+    const { delay, solid } = ATTACKS[fire.attack].projectile!;
+    // Taş duvarı vurup kırar.
+    if (solid) {
+      this.hold(['kick'], 2);
+      return true;
+    }
     this.hold(delay === undefined ? [] : ['block'], this.between(6, 14));
     return true;
   }
@@ -447,7 +458,7 @@ export class AiInput implements InputSource {
     // Komboya basan araya tekme de katar; onun boyu daha uzundur.
     const range = Math.max(reach(move), this.combos > 0 ? reach('kick') : 0);
     if (gap > range + (this.combos > 0 ? RETURN : LUNGE)) return false;
-    if (move === 'grab') {
+    if (ATTACKS[move].grabs) {
       // Tutmayı blok durdurmaz; elleri uzanmadan vurur.
       if (gap > reach('kick') + COMES_BACK) return false;
       this.combo = this.chance(READY_COMBO);
@@ -502,12 +513,29 @@ export class AiInput implements InputSource {
   private brace(seen: View, gap: number): boolean {
     if (seen.state !== 'attack' || !seen.attack || gap < reach('kick') || gap > reach(seen.attack)) return false;
     if (!this.chance(this.config.guard)) return false;
-    const { startup, active, projectile } = ATTACKS[seen.attack];
+    const { startup, active, projectile, grabs } = ATTACKS[seen.attack];
+    if (grabs) return this.meet(seen, gap);
     // Duvar gelmez; yürüyüp içine giren yanar.
     if (projectile?.stops) return false;
     const travel = projectile?.delay ?? (projectile ? gap / projectile.speed : active);
     const arrival = startup + travel - seen.stateFrame - this.config.reaction;
     this.hold(['block'], Math.max(12, Math.ceil(arrival) + 6));
+    return true;
+  }
+
+  /** Koşup tutana blok yetmez: tekmesi tam o yaklaşırken değsin diye bekler, geç kaldıysa üstünden zıplar. */
+  private meet({ attack, stateFrame }: View, gap: number): boolean {
+    const { startup, active, lunge } = ATTACKS[attack!];
+    const start = Math.floor(startup / 2);
+    const speed = lunge / (startup + active - start);
+    const ran = (frame: number) => Math.max(0, frame - start) * speed;
+    const now = gap - ran(stateFrame + this.config.reaction) + ran(stateFrame);
+    const wait = Math.floor((now - reach('kick')) / speed) - ATTACKS.kick.startup;
+    if (wait < 0) this.hold(['up'], 2);
+    else {
+      this.hold([], Math.max(1, wait));
+      this.plan = [[['kick'], 2]];
+    }
     return true;
   }
 
