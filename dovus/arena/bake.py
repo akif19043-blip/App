@@ -1,6 +1,6 @@
 """Gerçek 3D dövüş yerlerini kurar, ışıklarını dokulara işler ve oyunun dosyalarını yazar.
 
-    python arena/bake.py <yüzey taramaları> <çalışma klasörü> <gol|orman|sahil> <bölüm> [ölçek] [örnek]
+    python arena/bake.py <yüzey taramaları> <çalışma klasörü> <gol|orman|sahil|avlu> <bölüm> [ölçek] [örnek]
 
 Bölümler ayrı ayrı çalışır; uzun sürenler yan yana koşabilir:
   gok     gök ve uzak dağlar (resim)
@@ -28,6 +28,7 @@ import build
 import render
 import solid
 
+# Gök resminin açıları; yüksekteki bir yer `UP` ve `DOWN` ile aşağıyı daha çok gösterebilir (toplamları hep 54).
 SIDE, UP, DOWN = 72, 48, 6
 SKY = (2880, 1080)
 STONES, GROUND = (3072, 2048), (2048, 2048)
@@ -132,13 +133,14 @@ def picture(place, root, work, scale, samples):
         wide.set(Base_Color=place.PLAIN, Roughness=0.8)
         bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, -0.02))
         bpy.context.object.data.materials.append(wide.material)
-    camera(wide=(SIDE, UP, DOWN))
+    up, down = getattr(place, "UP", UP), getattr(place, "DOWN", DOWN)
+    camera(wide=(SIDE, up, down))
     size = tuple(round(v * scale) for v in SKY)
     path = os.path.join(work, "gok.exr")
     render.shoot(path, size, samples)
     rgb = render.pixels(path)[..., :3]
     away = render.distances(os.path.join(work, "uzak.exr"), size, False)
-    tilt = np.radians(UP - (np.arange(size[1]) + 0.5) * (UP + DOWN) / size[1])[:, None]
+    tilt = np.radians(up - (np.arange(size[1]) + 0.5) * (up + down) / size[1])[:, None]
     # Göğün kendi pusu vardır; yalnızca dağlar ve ova puslanır.
     turn = ((np.arange(size[0]) + 0.5) / size[0] * 2 - 1) * SIDE
     land = place.haze(rgb, away, solid.EYE[2] + away * np.sin(tilt), turn)
@@ -277,7 +279,7 @@ def finish(place, name, root, work, scale):
             given["leaves"] = json.load(f)
     small = np.roll(small * given.pop("gain"), -build.ENV[0] // 4, axis=1)[::-1]
     with open(os.path.join(out, f"{name}.json"), "w") as f:
-        json.dump({"side": SIDE, "up": UP, "down": DOWN, "solid": True, **given, "envSize": build.ENV, "env": build.rgbe(small)}, f, indent=2)
+        json.dump({"side": SIDE, "up": getattr(place, "UP", UP), "down": getattr(place, "DOWN", DOWN), "solid": True, **given, "envSize": build.ENV, "env": build.rgbe(small)}, f, indent=2)
         f.write("\n")
     print("üçgen", {k: len(m[3]) for k, m in meshes.items()}, "ışık", round(float(small.mean()), 3))
     for file in sorted(os.listdir(out)):

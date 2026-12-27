@@ -9,6 +9,8 @@ interface Kind {
   /** Saniyede düşme ve yana savrulma (metre). */
   fall: number;
   drift: number;
+  /** Rüzgârın hep aynı yana sürüklemesi (saniyede metre). */
+  wind?: number;
   /** Döne döne mi düşer? */
   tumble: boolean;
 }
@@ -18,6 +20,8 @@ const KINDS: Partial<Record<ArenaId, Kind>> = {
   orman: { count: 26, colors: [0xc98a1e, 0xb5561a, 0xd9b030, 0x8f3f14], size: 0.075, fall: 0.55, drift: 0.35, tumble: true },
   // Havada asılı kalan deniz serpintisi.
   sahil: { count: 34, colors: [0xffe6c8, 0xffc79a], size: 0.012, fall: -0.05, drift: 0.45, tumble: false },
+  // Rüzgârın önünde yan yatarak geçen kuru otlar ve yapraklar.
+  avlu: { count: 24, colors: [0xb99a55, 0x8f7a3c, 0x7c8a3e, 0xd8c48a], size: 0.055, fall: 0.18, drift: 0.22, tumble: true, wind: 2.1 },
   gol: { count: 90, colors: [0xffffff, 0xcfe6fa], size: 0.022, fall: 0.5, drift: 0.25, tumble: false },
   // Eksi hızla düşen, yükselir.
   gece: { count: 22, colors: [0xff8a3a, 0xffb45e], size: 0.014, fall: -0.45, drift: 0.3, tumble: false },
@@ -79,6 +83,10 @@ export class Weather {
     this.time += Math.min(seconds, 0.1);
     this.flakes.forEach((flake, i) => {
       flake.y -= kind.fall * flake.pace * Math.min(seconds, 0.1);
+      if (kind.wind) {
+        flake.x += kind.wind * flake.pace * Math.min(seconds, 0.1);
+        if (flake.x > cameraX + WIDE / 2) flake.x -= WIDE;
+      }
       if (flake.y < 0 || flake.y > TALL) {
         flake.y += flake.y < 0 ? TALL : -TALL;
         flake.x = cameraX + (Math.random() - 0.5) * WIDE;
