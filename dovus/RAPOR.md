@@ -17,7 +17,7 @@ Bu rapor hiçbir şey değiştirilmeden önce, 26 Aralık 2026'da yazıldı. Kod
 | Malzeme | Renk, kabartı ve pürüz dokusu. Metal, pürüz dokusunun içinde saklı; kıyafet rengini oyun boyar | `src/render/outfits.ts` |
 | Hareket | Her dövüşçüde 45-46 hareket, 25-31 kemik; yüz ve el biçimleri ayrı | `src/render/clips.ts`, `skeletonPose.ts` |
 | Kumaş | Kuşak, saç, kol ucu ve etek yayla sallanır | `src/render/sway.ts` |
-| Dövüş yeri | Bir büyük resim zemine ve arkadaki duvara yansıtılır. Yanardağ Eteği'nde önde duran ayrı yapılar var. Donmuş Göl, Sonbahar Ormanı ve Gün Batımı Sahili'nin zemini ve yapıları gerçek 3D | `src/render/arena.ts` |
+| Dövüş yeri | Bir büyük resim zemine ve arkadaki duvara yansıtılır. Yanardağ Eteği'nde önde duran ayrı yapılar var. Donmuş Göl, Sonbahar Ormanı, Gün Batımı Sahili ve Terk Edilmiş Avlu'nun zemini ve yapıları gerçek 3D | `src/render/arena.ts` |
 | Ana menü | Düz düğme listesi; arkada iki dövüşçü ve seçili yer | `src/ui/menu.ts`, `menu.css` |
 | Dövüşçü seçimi | Solda 3D dövüşçü, sağda altı küçük resim. Hepsinin ışığı ve arkası aynı | aynı dosyalar |
 | Hız ayarı | FPS düşünce görüntü dört kademede sadeleşir | `src/render/quality.ts` |
@@ -141,6 +141,20 @@ arası açılır ama kendi kalınlıkları yoktur. Uzak orman resimdir. Ekran ka
 
 Deniz düz bir yüzeydir; dalga, köpük ve parıltı üçgenle değil renk hesabıyla çizilir. Kuru taşta bu hesap atlanır. Ekran kartı olmayan
 bilgisayardaki ölçümde bir kare Donmuş Göl'den yaklaşık yüzde 16 uzun sürüyor (202'ye karşı 174 ms); telefondaki FPS'i ancak kullanıcı görebilir. Yansıma, yavaş telefonda kendiliğinden kapanır.
+
+### 3. adımın sonucu: Terk Edilmiş Avlu
+
+| Ölçü | Önce (fotoğraf) | Sonra (gerçek 3D) |
+|---|---|---|
+| Yerin üçgeni | 9 bin | 12 bin (söz verilen sınır 30 bin) |
+| Bir karede üçgen (Poyraz ile Kor duruyor, gölgeyle) | 118 bin | 122 bin |
+| Bir karede çizim sayısı | 16 | 24 |
+| Dosyalar | 0,9 MB | 2,3 MB |
+| Ekran kartındaki görüntü | 44 MB | 85 MB |
+
+Zemin yansıtmaz, bu yüzden yapılar bir kez çizilir. Kumaşların dalgası, çarkın dönüşü ve bulutların kayması ekran kartında hesaplanır, işlemciye iş
+çıkmaz. Ekran kartı olmayan bilgisayarda aynı anda ölçülünce bir kare Donmuş Göl'den ve Gün Batımı Sahili'nden kısa sürüyor (220'ye karşı 240 ve 270 ms); telefondaki
+FPS'i ancak kullanıcı görebilir. Çark, ağacın yaprakları, sarmaşık ve otlar saydam levhadır, kalınlıkları yoktur. Uzak doruklar ve bulut denizi resimdir.
 
 ## İstenenlerden dikkat gerekenler
 
