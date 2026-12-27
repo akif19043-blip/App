@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Glow } from './glow';
+import { FALL_LOOK, falls, ripples, SEA_HEAD, SEA_LOOK, type Fall } from './sea';
 
 export const ARENA_IDS = ['orman', 'sahil', 'gol', 'avlu', 'gece', 'yanardag'] as const;
 export type ArenaId = (typeof ARENA_IDS)[number];
@@ -27,8 +28,12 @@ interface ArenaInfo {
   lava?: boolean;
   /** Yer resim değil gerçek 3D'dir (`arena/bake.py`): zemin ve yapılar `ad.glb` içinde, gök resimdedir. */
   solid?: boolean;
-  /** 3D yerin türü. Yazılmazsa buz: zemin yansıtır, gökte kuzey ışığı vardır. Ormanda zemin mattır, yapraklar kımıldar. */
-  nature?: 'forest';
+  /** 3D yerin türü. Yazılmazsa buz: zemin yansıtır, gökte kuzey ışığı vardır. Ormanda zemin mattır, yapraklar kımıldar. Denizde su yürür. */
+  nature?: 'forest' | 'sea';
+  /** Denizin yüksekliği (metre), resimdeki güneşin yönü (yana ve yukarı, derece) ve dökülen sular. */
+  level?: number;
+  low?: [number, number];
+  falls?: Fall[];
   /** Bitkiler: `ad-yaprak.webp` içinden kesilen saydam levhalar. `hung` 1 ise üstten sarkar, 0 ise yerden çıkar. */
   leaves?: (Card & { hung: number })[];
   /** Süzülen ışık demetleri: üst ve alt ucun x ve yüksekliği, z, iki uçtaki en, güç (metre). */
@@ -348,11 +353,17 @@ async function loadSolid(base: string, info: ArenaInfo, ground: Glow['ground']):
   stones.flipY = floor.flipY = false;
   const part = (name: string) => (model.scene.getObjectByName(name) as THREE.Mesh).geometry;
   const time = { value: 0 };
+  const [forest, sea] = [info.nature === 'forest', info.nature === 'sea'];
+  const uniforms: Record<string, THREE.IUniform> = { time, level: { value: info.level ?? 0 } };
+  if (sea) {
+    const [turn, up] = info.low!.map(radians);
+    const lowSun = new THREE.Vector3(Math.sin(turn) * Math.cos(up), Math.sin(up), -Math.cos(turn) * Math.cos(up));
+    Object.assign(uniforms, { skyMap: { value: sky }, ripples: { value: ripples() }, lowSun: { value: lowSun }, frame: { value: new THREE.Vector3(radians(info.side), info.up, info.down) } });
+  }
   const paint = (map: THREE.Texture | null, kind: Surface, more: THREE.MeshBasicMaterialParameters = {}) =>
-    solidLit(new THREE.MeshBasicMaterial({ map, toneMapped: false, side: THREE.DoubleSide, ...more }), kind, ground, time);
+    solidLit(new THREE.MeshBasicMaterial({ map, toneMapped: false, side: THREE.DoubleSide, ...more }), kind, ground, uniforms);
 
-  const forest = info.nature === 'forest';
-  const above = new THREE.Mesh(dome(info), paint(sky, forest ? 'woods' : 'sky', { depthWrite: false, depthTest: false }));
+  const above = new THREE.Mesh(dome(info), paint(sky, forest ? 'woods' : sea ? 'air' : 'sky', { depthWrite: false, depthTest: false }));
   const slide = ({ position }: THREE.PerspectiveCamera) => {
     above.position.set(position.x * 0.92, EYE.y + (position.y - EYE.y) * 0.9, position.z);
   };
@@ -366,22 +377,25 @@ async function loadSolid(base: string, info: ArenaInfo, ground: Glow['ground']):
     });
     return seen;
   };
+  // Yaprak kenarı saydamlıkla değil kenar yumuşatmayla incelir; böylece sıraya dizmek gerekmez.
+  const plants = leaves ? [new THREE.Mesh(foliage(info.leaves!), paint(leaves, 'leaf', { alphaTest: 0.35, alphaToCoverage: true }))] : [];
+  /** Resimsiz, saydam parçalar: ışık demetleri ve dökülen su. */
+  const veil = (shape: THREE.BufferGeometry, kind: Surface, blending: THREE.Blending): Seen => {
+    const material = paint(null, kind, { transparent: true, depthWrite: false, blending });
+    material.defines = { USE_UV: '' };
+    return new THREE.Mesh(shape, material);
+  };
   if (forest) {
     const earth = paint(floor, 'earth');
-    const seen: Seen[] = [above, new THREE.Mesh(part('zemin'), earth), new THREE.Mesh(behind(part('zemin')), earth), new THREE.Mesh(part('yapi'), paint(stones, 'carved'))];
-    // Yaprak kenarı saydamlıkla değil kenar yumuşatmayla incelir; böylece sıraya dizmek gerekmez.
-    if (leaves) seen.push(new THREE.Mesh(foliage(info.leaves!), paint(leaves, 'leaf', { alphaTest: 0.35, alphaToCoverage: true })));
-    if (info.beams) {
-      const light = paint(null, 'beam', { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-      light.defines = { USE_UV: '' };
-      seen.push(new THREE.Mesh(shafts(info.beams), light));
-    }
+    const seen: Seen[] = [above, new THREE.Mesh(part('zemin'), earth), new THREE.Mesh(behind(part('zemin')), earth), new THREE.Mesh(part('yapi'), paint(stones, 'carved')), ...plants];
+    if (info.beams) seen.push(veil(shafts(info.beams), 'beam', THREE.AdditiveBlending));
     return { seen: inOrder(seen), draw, slide };
   }
   const mirrored = new THREE.Mesh(part('yapi'), paint(stones, 'mirror'));
   // Saydam ama hemen aynanın üstüne çizilir: dövüşçülerden ve efektlerden önce.
-  const ice = paint(floor, 'floor', { blending: THREE.CustomBlending });
-  const seen: Seen[] = [above, mirrored, new THREE.Mesh(part('zemin'), ice), new THREE.Mesh(behind(part('zemin')), ice), new THREE.Mesh(part('yapi'), paint(stones, 'stone'))];
+  const ice = paint(floor, sea ? 'sea' : 'floor', { blending: THREE.CustomBlending });
+  const seen: Seen[] = [above, mirrored, new THREE.Mesh(part('zemin'), ice), new THREE.Mesh(behind(part('zemin')), ice), new THREE.Mesh(part('yapi'), paint(stones, 'stone')), ...plants];
+  if (info.falls) seen.push(veil(falls(info.falls), 'fall', THREE.NormalBlending));
   return {
     seen: inOrder(seen),
     draw,
@@ -393,13 +407,13 @@ async function loadSolid(base: string, info: ArenaInfo, ground: Glow['ground']):
   };
 }
 
-type Surface = 'sky' | 'mirror' | 'floor' | 'stone' | 'woods' | 'earth' | 'carved' | 'leaf' | 'beam';
+type Surface = 'sky' | 'mirror' | 'floor' | 'stone' | 'woods' | 'earth' | 'carved' | 'leaf' | 'beam' | 'air' | 'sea' | 'fall';
 
 /** Yapraklar rüzgârda sallanır: yakın levhalar aynı esintiyle, sırayla kımıldar. */
 const BREEZE = 'transformed.x += _live * (sin(time * 1.1 + position.z * 0.7 + position.x * 0.3) + 0.4 * sin(time * 2.7 + position.x));';
 
-/** Özel hareketin ışığını, oymaların nabzını, kuzey ışığının akışını ve ormanın esintisini işlenmiş dokuya ekler. */
-function solidLit(material: THREE.MeshBasicMaterial, kind: Surface, ground: Glow['ground'], time: { value: number }): THREE.MeshBasicMaterial {
+/** Özel hareketin ışığını, oymaların nabzını, kuzey ışığının akışını, ormanın esintisini ve denizi işlenmiş dokuya ekler. */
+function solidLit(material: THREE.MeshBasicMaterial, kind: Surface, ground: Glow['ground'], uniforms: Record<string, THREE.IUniform>): THREE.MeshBasicMaterial {
   const pulse = '(0.5 + 0.5 * sin(time * 1.15 + vPlace.x * 0.35))';
   const look = {
     // Perdeler yukarıda yana dalgalanır; dağlar kımıldamaz.
@@ -445,8 +459,12 @@ function solidLit(material: THREE.MeshBasicMaterial, kind: Surface, ground: Glow
       float dust = 0.72 + 0.28 * sin(vUv.x * 11.0 + time * 0.16 + vPlace.z) * sin(vUv.x * 27.0 - time * 0.11);
       float power = across * across * smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.75, vUv.y) * dust * (0.82 + 0.18 * sin(time * 0.5 + vPlace.z * 2.0));
       vec3 seen = vec3(1.0, 0.74, 0.38) * vLive * power;`,
+    air: `
+      vec3 seen = texture2D(map, vMapUv).rgb;`,
+    sea: SEA_LOOK,
+    fall: FALL_LOOK,
   }[kind];
-  const flat = kind === 'floor' || kind === 'earth';
+  const flat = kind === 'floor' || kind === 'earth' || kind === 'sea';
   const glows = flat || kind === 'stone' || kind === 'carved' || kind === 'leaf' ? `
       vec3 away = glowAt - vPlace;
       float near = dot(away, away);
@@ -454,14 +472,15 @@ function solidLit(material: THREE.MeshBasicMaterial, kind: Surface, ground: Glow
       seen += surface * glowColor * max(${flat ? 'away.y' : 'length(away) * 0.6'}, 0.0) / (near * sqrt(near));` : '';
   material.customProgramCacheKey = () => `yer-${kind}`;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { glowAt: ground.at, glowColor: ground.color, time });
-    const far = kind === 'sky' || kind === 'woods';
+    Object.assign(shader.uniforms, { glowAt: ground.at, glowColor: ground.color, ...uniforms });
+    const far = kind === 'sky' || kind === 'woods' || kind === 'air';
+    const head = kind === 'sea' || kind === 'fall' ? SEA_HEAD : '';
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${far ? '' : 'attribute float _live;'}\nuniform float time;\nvarying vec3 vPlace;\nvarying float vLive;`)
-      // Ayna, zeminin üstünde kalan yarının tersidir; yere gömülü dipler yukarı çıkmaz.
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPlace = position;\nvLive = ${far ? '0.0' : '_live'};${kind === 'leaf' ? `\n${BREEZE}` : ''}${kind === 'mirror' ? '\ntransformed.y = -max(position.y, 0.0) - 0.01;' : ''}`);
+      .replace('#include <common>', `#include <common>\n${far ? '' : 'attribute float _live;'}\nuniform float time, level;\nvarying vec3 vPlace;\nvarying float vLive;`)
+      // Ayna, buzun ya da suyun üstünde kalan yarının tersidir; gömülü dipler yukarı çıkmaz.
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPlace = position;\nvLive = ${far ? '0.0' : '_live'};${kind === 'leaf' ? `\n${BREEZE}` : ''}${kind === 'mirror' ? '\ntransformed.y = 2.0 * level - max(position.y, level) - 0.01;' : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 glowAt, glowColor;\nuniform float time;\nvarying vec3 vPlace;\nvarying float vLive;')
+      .replace('#include <common>', `#include <common>\nuniform vec3 glowAt, glowColor;\nuniform float time;\nvarying vec3 vPlace;\nvarying float vLive;${head}`)
       .replace('#include <map_fragment>', `${look}${glows}\ndiffuseColor.rgb = seen * diffuseColor.rgb;`);
   };
   return material;

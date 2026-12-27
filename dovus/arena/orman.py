@@ -465,14 +465,14 @@ def standing(place, rock, x, y, wide, tall, lean, seed, kind):
                 kenar=np.clip(temple.wear(-relief, 0.02), -1, 1), ton=0.95 + 0.4 * noise(s * 1.5, z * 1.2, 0, seed), yosun=0.45 * smooth(0.45, 0.0, high) + 0.3 * smooth(0.8, 1.0, high) + 0.2 * chip, isik=light)
 
 
-def boulder(place, rock, x, y, size, seed, flat=0.7, sink=0.3):
-    """Yarısı toprağa gömülü, yosunlu kaya."""
-    base = float(height(x, y))
+def boulder(place, rock, x, y, size, seed, flat=0.7, sink=0.3, base=None, **shades):
+    """Yarısı toprağa gömülü, yosunlu kaya. `base`: yerin yüksekliği, verilmezse ormanınki."""
+    base = float(height(x, y)) if base is None else base
     def shape(a, t):
         c, d, h = np.cos(a) * np.sin(t * math.pi * 0.62), np.sin(a) * np.sin(t * math.pi * 0.62), np.cos(t * math.pi * 0.62)
         return 0.74 + 0.50 * ridged(c * 1.1 + seed, d * 1.1, h * 1.1, 2.0, 5) + 0.12 * fractal(c * 4, d * 4, h * 4 + seed, 5.0)
     place.lathe("kaya", (x, y, base - sink * size), lambda t: size * np.sin((1 - t) * math.pi * 0.62), lambda t: size * flat * (np.cos((1 - t) * math.pi * 0.62) + 0.35), rock, 8, 13, dense=(90, 170),
-                shape=lambda a, t: shape(a, 1 - t), ton=lambda a, t: 0.7 + 0.4 * noise(np.cos(a) * 2, np.sin(a) * 2, t * 3, seed), kenar=lambda a, t: np.clip((shape(a, 1 - t) - 1.05) * 2.5, -0.8, 0.7), yosun=0.15, isik=0.0)
+                shape=lambda a, t: shape(a, 1 - t), ton=lambda a, t: 0.7 + 0.4 * noise(np.cos(a) * 2, np.sin(a) * 2, t * 3, seed), kenar=lambda a, t: np.clip((shape(a, 1 - t) - 1.05) * 2.5, -0.8, 0.7), isik=0.0, **{"yosun": 0.15, **shades})
 
 
 def fallen_tree(place, skin):

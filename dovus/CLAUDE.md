@@ -70,14 +70,16 @@ Kullanıcı istemedikçe `dovus/` dışındaki dosyaları değiştirme.
   `public/` içindekileri elle değiştirme; betiği değiştirip yeniden üret (`blender/README.md`).
 - Yeni dövüşçü: `config.ts` (`CHARACTERS`, özel hareketi, bitirişi), `src/ui/roster.ts`, `src/render/outfits.ts`, `blender/<ad>.py` ve `blender/roster.py` içindeki liste.
   Turnuva altı dövüşçüye göredir; yedincisi gelirse `TOURNAMENT` da uzar, `HOMES` içine yeri yazılır.
-  Yeni yer: `src/render/arena.ts` (`ARENA_IDS`), `src/ui/roster.ts`, `src/render/litter.ts` (`GROUNDS`), `arena/<ad>.py` (kurulum örneği `arena/gol.py`, bitkili olanı `arena/orman.py`). Testler eksik dosyayı söyler.
+  Yeni yer: `src/render/arena.ts` (`ARENA_IDS`), `src/ui/roster.ts`, `src/render/litter.ts` (`GROUNDS`), `arena/<ad>.py` (kurulum örneği `arena/gol.py`, bitkili olanı `arena/orman.py`, denizli olanı `arena/sahil.py`). Testler eksik dosyayı söyler.
 - Bir yerin önde duran yapıları ayrı, saydam bir resimdir (`ad-on.webp`); kamera kayınca arkadakinin önünden geçer. Ateş
   (`src/render/braziers.ts`) ve bayrak (`src/render/banners.ts`) resimdeki çanak ve demirlerin üstünde durur: yerleri `arena/temple.py` ile aynı olmalı.
-- Gerçek 3D yer (`json` içinde `solid`; şimdilik Donmuş Göl ve Sonbahar Ormanı) `arena/bake.py` ile üretilir: gök resimdir, zemin ve yapılar `ad.glb` içindedir, ışık
+- Gerçek 3D yer (`json` içinde `solid`; şimdilik Donmuş Göl, Sonbahar Ormanı ve Gün Batımı Sahili) `arena/bake.py` ile üretilir: gök resimdir, zemin ve yapılar `ad.glb` içindedir, ışık
   dokuya işlenmiştir (`ad-zemin.webp`, `ad-yapi.webp`). Yer başına en çok 30 bin üçgen; dövüş alanı düz ve boş kalır (testler denetler).
   Zemin dokusunun saydamlığı yansımadır: yapılar buzun altında ters çizilir; yavaş telefonda `quality.ts` (`mirror`) kapatır.
   Ormanda (`nature: 'forest'`) zemin yansıtmaz; aynı saydamlık orada ışıyan oymaların payıdır. Bitkiler `arena/plants.py` ile kurulur, oyuna
   uzaklıklarına dikilmiş saydam levhalar olarak girer (`ad-yaprak.webp`); süzülen ışık demetlerinin yeri `arena/orman.py` (`BEAMS`) içindedir.
+  Sahilde (`nature: 'sea'`) aynı saydamlık suyun derinliğidir: deniz düz bir yüzeydir, dalgayı, köpüğü ve parıltıyı `src/render/sea.ts` çizer.
+  Denizin yüksekliği, güneşin yönü ve dökülen sular `arena/sahil.py` içinden `json` dosyasına yazılır.
 - Menü (`src/ui/menu.ts`) dövüşü bilmez, yalnızca olay bildirir; ekranlar arası akış `src/main.ts` içindedir.
 - İnternetten maç `src/net/` içindedir. İki telefon yalnızca tuşları yollar ve aynı maçı kendisi işletir (`rollback.ts`): karşının
   tuşu gecikirse tahmin edilir, tutmazsa maç geri sarılıp düzeltilir. Bu yüzden `src/game/` aynı tuşlarla hep aynı sonucu vermeli:

@@ -1,6 +1,6 @@
 """Gerçek 3D dövüş yerlerini kurar, ışıklarını dokulara işler ve oyunun dosyalarını yazar.
 
-    python arena/bake.py <yüzey taramaları> <çalışma klasörü> <gol|orman> <bölüm> [ölçek] [örnek]
+    python arena/bake.py <yüzey taramaları> <çalışma klasörü> <gol|orman|sahil> <bölüm> [ölçek] [örnek]
 
 Bölümler ayrı ayrı çalışır; uzun sürenler yan yana koşabilir:
   gok     gök ve uzak dağlar (resim)
@@ -127,10 +127,11 @@ def cleaned(rgb):
 
 def picture(place, root, work, scale, samples):
     place.far(root)
-    wide = solid.Paint("ova")
-    wide.set(Base_Color=place.PLAIN, Roughness=0.8)
-    bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, -0.02))
-    bpy.context.object.data.materials.append(wide.material)
+    if place.PLAIN:
+        wide = solid.Paint("ova")
+        wide.set(Base_Color=place.PLAIN, Roughness=0.8)
+        bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, -0.02))
+        bpy.context.object.data.materials.append(wide.material)
     camera(wide=(SIDE, UP, DOWN))
     size = tuple(round(v * scale) for v in SKY)
     path = os.path.join(work, "gok.exr")

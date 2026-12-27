@@ -16,6 +16,8 @@ interface Kind {
 /** Yaprak veya kar düşen, kıvılcım yükselen yerler. Fotoğraf kımıldamaz; bunlar yeri canlı gösterir. */
 const KINDS: Partial<Record<ArenaId, Kind>> = {
   orman: { count: 26, colors: [0xc98a1e, 0xb5561a, 0xd9b030, 0x8f3f14], size: 0.075, fall: 0.55, drift: 0.35, tumble: true },
+  // Havada asılı kalan deniz serpintisi.
+  sahil: { count: 34, colors: [0xffe6c8, 0xffc79a], size: 0.012, fall: -0.05, drift: 0.45, tumble: false },
   gol: { count: 90, colors: [0xffffff, 0xcfe6fa], size: 0.022, fall: 0.5, drift: 0.25, tumble: false },
   // Eksi hızla düşen, yükselir.
   gece: { count: 22, colors: [0xff8a3a, 0xffb45e], size: 0.014, fall: -0.45, drift: 0.3, tumble: false },
