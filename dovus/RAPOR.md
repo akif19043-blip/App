@@ -17,7 +17,7 @@ Bu rapor hiçbir şey değiştirilmeden önce, 26 Aralık 2026'da yazıldı. Kod
 | Malzeme | Renk, kabartı ve pürüz dokusu. Metal, pürüz dokusunun içinde saklı; kıyafet rengini oyun boyar | `src/render/outfits.ts` |
 | Hareket | Her dövüşçüde 45-46 hareket, 25-31 kemik; yüz ve el biçimleri ayrı | `src/render/clips.ts`, `skeletonPose.ts` |
 | Kumaş | Kuşak, saç, kol ucu ve etek yayla sallanır | `src/render/sway.ts` |
-| Dövüş yeri | Bir büyük resim zemine ve arkadaki duvara yansıtılır. Yanardağ Eteği'nde önde duran ayrı yapılar var. Donmuş Göl, Sonbahar Ormanı, Gün Batımı Sahili ve Terk Edilmiş Avlu'nun zemini ve yapıları gerçek 3D | `src/render/arena.ts` |
+| Dövüş yeri | Bir büyük resim zemine ve arkadaki duvara yansıtılır. Yanardağ Eteği'nde önde duran ayrı yapılar var. Öbür beş yerin zemini ve yapıları gerçek 3D | `src/render/arena.ts` |
 | Ana menü | Düz düğme listesi; arkada iki dövüşçü ve seçili yer | `src/ui/menu.ts`, `menu.css` |
 | Dövüşçü seçimi | Solda 3D dövüşçü, sağda altı küçük resim. Hepsinin ışığı ve arkası aynı | aynı dosyalar |
 | Hız ayarı | FPS düşünce görüntü dört kademede sadeleşir | `src/render/quality.ts` |

@@ -83,13 +83,13 @@ export function sparks(list: Spark[], storms: Storm[], away: number): THREE.Buff
     let side = (random(i, 3) - 0.5) * spread * 0.4;
     for (let k = 0; k <= 14; k++) {
       trunk.push([side, up * 0.75 + (0.7 - up * 0.75) * (k / 14)]);
-      side += (random(k, i + 11) - 0.5) * 1.5;
+      side += (random(k, i + 11) - 0.5) * 0.95;
     }
-    ribbon(trunk.map(([s, r]) => place(s, r)), 0, i, (t) => 0.17 - 0.09 * t, -1 - i);
+    ribbon(trunk.map(([s, r]) => place(s, r)), 0, i, (t) => 0.13 - 0.07 * t, -1 - i);
     for (const from of [4, 8]) {
       const way = random(from, i + 5) > 0.5 ? 1 : -1;
       const [s, r] = trunk[from];
-      ribbon(Array.from({ length: 6 }, (_, k) => place(s + way * k * (0.45 + 0.35 * random(k, from + i)), r - k * 0.42 * (0.6 + 0.8 * random(k + 9, from + i)))), 0, i, (t) => 0.09 * (1 - 0.8 * t), -1 - i);
+      ribbon(Array.from({ length: 6 }, (_, k) => place(s + way * k * (0.30 + 0.25 * random(k, from + i)), r - k * 0.42 * (0.6 + 0.8 * random(k + 9, from + i)))), 0, i, (t) => 0.07 * (1 - 0.8 * t), -1 - i);
     }
   });
 
