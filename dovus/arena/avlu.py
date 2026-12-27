@@ -76,7 +76,7 @@ def haze(rgb, away, height, turn=0.0):
     """Aşağıdan yükselen bulut pusu: alçakta yoğun, yukarıda ince."""
     low = np.exp(-np.maximum(np.asarray(height, float) + 2, 0) / 9.0)
     thick = 1 - np.exp(-np.maximum(away - 14, 0) * (0.0010 + 0.0030 * low))
-    thick = np.minimum(thick, 0.55)[..., None]
+    thick = np.minimum(thick, 0.46)[..., None]
     warm = np.clip((0.0 - np.asarray(turn, float)) / 60, 0, 1)[..., None]
     return rgb * (1 - thick) + (np.array([0.72, 0.94, 1.28]) * (1 - warm) + np.array([1.36, 1.18, 1.02]) * warm) * thick
 
@@ -103,8 +103,8 @@ def far(root):
     rock = Paint("doruk")
     steep = rock.split(rock.normal)[2]
     rough = rock.add(rock.noise(0.035, 8), -0.5)
-    snow = rock.mul(rock.ramp(rock.add(steep, rock.mul(rough, 0.7)), 0.46, 0.62), rock.ramp(rock.add(rock.split(rock.place)[2], rock.mul(rough, 60)), 4, 34))
-    rock.set(Base_Color=rock.mix(snow, rock.mix(rock.noise(0.05, 7), (0.085, 0.075, 0.070), (0.30, 0.25, 0.21)), (0.86, 0.88, 0.92)), Roughness=0.9)
+    snow = rock.mul(rock.ramp(rock.add(steep, rock.mul(rough, 0.8)), 0.50, 0.64), rock.ramp(rock.add(rock.split(rock.place)[2], rock.mul(rough, 120)), 10, 70))
+    rock.set(Base_Color=rock.mix(snow, rock.mix(rock.noise(0.05, 7), (0.060, 0.052, 0.052), (0.24, 0.190, 0.160)), (0.86, 0.88, 0.92)), Roughness=0.9)
     lump = lambda middle, wide, near, deep: np.exp(-np.abs((side - middle) / wide) ** 2.4) * np.exp(-((away - near) / deep) ** 4)
     high = 225 * lump(-36, 13, 560, 150) + 120 * lump(-56, 10, 300, 90) + 215 * lump(32, 12, 520, 140) + 230 * lump(52, 13, 640, 170) + 100 * lump(-13, 6, 620, 110) + 118 * lump(13, 5, 760, 130) + 52 * lump(23, 4, 330, 60)
     crag = 0.10 + 0.95 * ridged(x / 150, y / 150, 0, 4.0, 8) ** 1.25 + 0.16 * (ridged(x / 26, y / 26, 0, 9.0, 5) - 0.5)
@@ -184,15 +184,15 @@ def floor(root, masks):
     dull = p.nodes.new("ShaderNodeHueSaturation")
     p.links.new(p.photo(scan("diff"), 1.7, plain=True), dull.inputs["Color"])
     dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = 0.55, 1.45
-    rock = p.mix(1.0, p.mix(0.50, dull.outputs["Color"], (0.46, 0.335, 0.205)), p.mix(lift, (0.62, 0.56, 0.50), (1.0, 0.96, 0.88)), "MULTIPLY")
+    rock = p.mix(1.0, p.mix(0.50, dull.outputs["Color"], (0.46, 0.335, 0.205)), p.mix(lift, (0.36, 0.31, 0.27), (0.90, 0.83, 0.74)), "MULTIPLY")
     veins = p.ramp(p.noise(1.5, 9, 1.4), 0.50, 0.56)
-    green = p.mix(p.noise(2.2, 7, 0.8), (0.022, 0.072, 0.045), (0.085, 0.185, 0.110))
+    green = p.mix(p.noise(2.2, 7, 0.8), (0.012, 0.044, 0.028), (0.055, 0.125, 0.074))
     green = p.mix(p.mul(veins, 0.35), green, (0.22, 0.25, 0.17))
     rock = p.mix(p.mul(shard, 0.94), rock, green)
-    rock = p.mix(p.mul(ray, 0.92), rock, p.mix(p.noise(1.8, 5), (0.200, 0.066, 0.040), (0.38, 0.150, 0.088)))
+    rock = p.mix(p.mul(ray, 0.92), rock, p.mix(p.noise(1.8, 5), (0.150, 0.046, 0.028), (0.29, 0.105, 0.060)))
     rock = p.mix(p.math("MAXIMUM", groove, crack), rock, (0.040, 0.030, 0.022))
     grit = p.add(p.mul(p.noise(120, 2, 0, 0.8), 0.6), p.mul(p.noise(38, 3), 0.4))
-    sand = p.mix(1.0, p.mix(p.noise(1.0, 6), (0.33, 0.235, 0.145), (0.50, 0.38, 0.25)), p.mix(p.ramp(grit, 0.40, 0.66), (0.62, 0.58, 0.54), (1, 1, 1)), "MULTIPLY")
+    sand = p.mix(1.0, p.mix(p.noise(1.0, 6), (0.28, 0.195, 0.115), (0.44, 0.325, 0.205)), p.mix(p.ramp(grit, 0.40, 0.66), (0.62, 0.58, 0.54), (1, 1, 1)), "MULTIPLY")
     ground = p.mix(dust, rock, sand)
     ground = p.mix(moss, ground, p.mix(p.noise(9, 4), (0.030, 0.050, 0.010), (0.130, 0.165, 0.035)))
     metal = p.mul(inlay, p.math("SUBTRACT", 1.0, p.math("MAXIMUM", dust, moss)))
@@ -478,7 +478,7 @@ def parapet(place, rock, start, end, seed, tall=0.46, ruin=0.35, thick=0.40):
     block = np.floor(np.clip(s / size, 0, long / size - 1e-6))
     luck = _hash(block, 1.0, 0, seed)
     left = np.where(luck < ruin * 0.45, 0.10, np.where(luck < ruin, 0.62, 1.0))
-    z = np.where(up > 0, np.minimum(up, left) * tall, up)
+    z = np.where(up > 0, up * left * tall, up)
     seam = smooth(0.026, 0.008, np.abs(s / size - np.round(s / size)) * size)
     chip = smooth(0.58, 0.76, fractal(s * 1.6, up * 0.8, fore, seed + 3))
     # Eksik taşın kapağı da yoktur; dışarı taşan yüz sıfıra iner.
@@ -614,8 +614,8 @@ def foliage():
         layers.append((f"sarmasik-{i}", y, b, 1))
     # Sağdaki yıkık kuleden sarkanlar.
     b = plants.Bunch()
-    for k in range(11):
-        plants.vine(b, (10.05 + 0.13 * k, 14.55 - 0.03 * k, 3.75 + 0.5 * math.sin(k * 1.3)), 1.9 * (0.55 + 0.45 * math.sin(k * 1.9 + 1)), 170 + k, 0.10, (0.84, 1.0))
+    for k in range(18):
+        plants.vine(b, (10.05 + 0.08 * k, 14.55 - 0.03 * k, 3.75 + 0.5 * math.sin(k * 1.3)), 1.9 * (0.55 + 0.45 * math.sin(k * 1.9 + 1)), 170 + k, 0.13, (0.88, 1.0))
     layers.append(("sarmasik-kule", 14.6, b, 1))
     for name, away, spots in (("ot-sol", 10.0, ((-4.6, 10.0, 0.34), (-2.6, 10.05, 0.26), (-6.4, 9.9, 0.42), (-8.3, 9.9, 0.5))), ("ot-sag", 10.05, ((2.9, 10.05, 0.30), (4.9, 10.0, 0.40), (6.8, 9.95, 0.46), (8.9, 10.0, 0.5)))):
         b = plants.Bunch()
