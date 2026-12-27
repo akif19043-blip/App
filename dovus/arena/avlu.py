@@ -30,9 +30,9 @@ GATE_AT, GATE_HALF, GATE_SPRING, GATE_TOP = 25.0, 2.15, 2.65, 6.55
 WHEEL, WHEEL_SIZE = (0.0, 23.7, 3.35), 1.92
 # Soldaki kemerlerin başı ve yönü.
 ROW_AT, ROW_WAY = (-12.2, 12.0), (0.55, 0.835)
-SUN = (-0.78, -0.24, 0.56)
+SUN = (-0.74, -0.34, 0.56)
 # Bayrak direkleri: x, y, boy.
-POLES = ((-5.75, 11.3, 4.15), (6.35, 12.6, 4.45))
+POLES = ((-5.95, 14.4, 5.0), (6.35, 12.6, 4.45))
 UP, DOWN = 42, 12
 
 
@@ -42,7 +42,7 @@ def sky(x, y, z):
     """Yüksek dağ göğü: tepede koyu mavi, ufukta solgun altın; rüzgârın taradığı ince bulutlar."""
     up = np.degrees(np.arcsin(np.clip(z, -1, 1)))
     t = np.clip(up / 60, 0, 1)[..., None]
-    low, middle, high = (np.array(c) for c in ((1.55, 1.28, 0.98), (0.36, 0.68, 1.22), (0.055, 0.17, 0.52)))
+    low, middle, high = (np.array(c) for c in ((1.35, 1.14, 0.90), (0.24, 0.50, 1.00), (0.045, 0.14, 0.46)))
     a, b = smooth(0.0, 0.17, t), smooth(0.10, 0.80, t)
     out = (low * (1 - a) + middle * a) * (1 - b) + high * b
     flat = 1 / np.maximum(z + 0.12, 0.12)
@@ -66,7 +66,7 @@ world = functools.partial(gol.world, look=sky)
 def lights():
     """Sabahın güneşi soldan ve biraz önden vurur; gölgeleri mavi gök doldurur."""
     lamp = bpy.data.lights.new("isik", "SUN")
-    lamp.energy, lamp.color, lamp.angle = 6.4, (1.0, 0.84, 0.64), 0.014
+    lamp.energy, lamp.color, lamp.angle = 6.6, (1.0, 0.80, 0.56), 0.014
     made = bpy.data.objects.new("isik", lamp)
     made.rotation_euler = Vector(SUN).to_track_quat("Z", "Y").to_euler()
     bpy.context.scene.collection.objects.link(made)
@@ -82,6 +82,7 @@ def haze(rgb, away, height, turn=0.0):
 
 
 PLAIN = None  # Altta ova değil bulut var.
+DETAIL = {"cark": 1.7}  # Çark yerin yüzüdür; levhası öbürlerinden nettir.
 GRAIN = 0.6
 
 
@@ -126,7 +127,7 @@ def stone(root, name="avlu-tasi"):
     dull = p.nodes.new("ShaderNodeHueSaturation")
     p.links.new(p.photo(scan("diff"), 2.1, plain=True), dull.inputs["Color"])
     dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = 0.55, 1.7
-    pale = p.mix(0.50, dull.outputs["Color"], p.mix(p.noise(0.6, 6), (0.26, 0.180, 0.105), (0.50, 0.385, 0.255)))
+    pale = p.mix(0.50, dull.outputs["Color"], p.mix(p.noise(0.6, 6), (0.30, 0.190, 0.095), (0.56, 0.400, 0.230)))
     red = p.mix(p.noise(1.3, 5), (0.190, 0.065, 0.040), (0.33, 0.120, 0.068))
     rock = p.mix(p.mul(p.value("serit"), 0.88), pale, red)
     rock = _shade(p, rock, p.mul(p.value("ton"), p.math("MAXIMUM", 0.16, p.math("MULTIPLY_ADD", p.value("kenar"), 0.8, 1.0))))
@@ -182,13 +183,13 @@ def floor(root, masks):
     scan = lambda kind: os.path.join(root, f"asset/rock_05_2k_jpg/rock_05_{kind}_2k.jpg")
     dull = p.nodes.new("ShaderNodeHueSaturation")
     p.links.new(p.photo(scan("diff"), 1.7, plain=True), dull.inputs["Color"])
-    dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = 0.55, 1.45
-    rock = p.mix(1.0, p.mix(0.45, dull.outputs["Color"], (0.40, 0.31, 0.21)), p.mix(lift, (0.46, 0.40, 0.34), (0.98, 0.90, 0.78)), "MULTIPLY")
+    dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = 0.55, 1.75
+    rock = p.mix(1.0, p.mix(0.50, dull.outputs["Color"], (0.56, 0.42, 0.265)), p.mix(lift, (0.62, 0.56, 0.50), (1.0, 0.96, 0.88)), "MULTIPLY")
     veins = p.ramp(p.noise(1.5, 9, 1.4), 0.50, 0.56)
-    green = p.mix(p.noise(2.2, 7, 0.8), (0.014, 0.042, 0.028), (0.060, 0.125, 0.078))
+    green = p.mix(p.noise(2.2, 7, 0.8), (0.022, 0.072, 0.045), (0.085, 0.185, 0.110))
     green = p.mix(p.mul(veins, 0.35), green, (0.22, 0.25, 0.17))
     rock = p.mix(p.mul(shard, 0.94), rock, green)
-    rock = p.mix(p.mul(ray, 0.92), rock, p.mix(p.noise(1.8, 5), (0.150, 0.052, 0.034), (0.29, 0.115, 0.070)))
+    rock = p.mix(p.mul(ray, 0.92), rock, p.mix(p.noise(1.8, 5), (0.200, 0.066, 0.040), (0.38, 0.150, 0.088)))
     rock = p.mix(p.math("MAXIMUM", groove, crack), rock, (0.040, 0.030, 0.022))
     grit = p.add(p.mul(p.noise(120, 2, 0, 0.8), 0.6), p.mul(p.noise(38, 3), 0.4))
     sand = p.mix(1.0, p.mix(p.noise(1.0, 6), (0.33, 0.235, 0.145), (0.50, 0.38, 0.25)), p.mix(p.ramp(grit, 0.40, 0.66), (0.62, 0.58, 0.54), (1, 1, 1)), "MULTIPLY")
@@ -197,7 +198,7 @@ def floor(root, masks):
     metal = p.mul(inlay, p.math("SUBTRACT", 1.0, p.math("MAXIMUM", dust, moss)))
     worn = p.ramp(p.noise(5.0, 5), 0.36, 0.60)
     ground = p.mix(metal, ground, p.mix(worn, (0.20, 0.125, 0.045), (0.80, 0.53, 0.18)))
-    p.set(Base_Color=ground, Metallic=p.mul(metal, 0.45), Roughness=p.ramp(metal, 0, 1, 0.84, 0.42), Emission_Color=(0.42, 0.95, 0.45), Emission_Strength=p.mul(metal, 0.10))
+    p.set(Base_Color=ground, Metallic=p.mul(metal, 0.45), Roughness=p.ramp(metal, 0, 1, 0.84, 0.42), Emission_Color=(1.0, 0.72, 0.28), Emission_Strength=p.mul(metal, 0.08))
     bare = p.math("SUBTRACT", 1.0, p.mul(dust, 0.75))
     fine = p.bump(p.add(p.mul(p.photo(scan("disp"), 1.7), bare), p.mul(grit, 0.35)), 0.016, 0.8)
     depth = p.add(p.mul(bare, p.math("MULTIPLY_ADD", p.math("MAXIMUM", groove, crack), -0.9, 1.0)), p.add(p.mul(moss, p.mul(p.noise(48, 3), 0.9)), p.mul(inlay, -0.12)))
@@ -272,7 +273,7 @@ def ground_masks(wide, tall):
     dust = np.maximum(dust * 0.85, 0.5 * joint * smooth(0.40, 0.55, sweep))
     patch = fractal(x * 0.55, y * 0.55, 6.0, 31.0, 5)
     moss = np.clip(joint + 0.5 * crack, 0, 1) * smooth(0.46, 0.60, patch + 0.10 * smooth(3.0, 7.0, away))
-    moss = np.maximum(moss, smooth(0.64, 0.80, patch + 0.22 * smooth(-1.2, -0.1, edge) + 0.34 * (fractal(x * 6, y * 6, 0, 2.0, 4) - 0.5)) * smooth(3.4, 4.4, away))
+    moss = np.maximum(moss, smooth(0.68, 0.86, patch + 0.22 * smooth(-1.2, -0.1, edge) + 0.34 * (fractal(x * 6, y * 6, 0, 2.0, 4) - 0.5)) * smooth(3.4, 4.4, away))
     glow = inlay * (1 - np.maximum(dust, moss)) * 0.9
     parts = [shard * 1.0, inlay, joint * (1 - 0.7 * dust), glow, lift, dust * (1 - 0.6 * moss), moss, one, ray, crack, np.zeros_like(x), one]
     return np.stack(parts, -1).astype(np.float32)
@@ -319,7 +320,9 @@ def arcade(place, rock, start, way, seed, bays, half=1.0, pier=0.36, spring=2.2,
         rag = ruin * (0.25 + fractal((u + i * step) * 0.55, 2.0, 0.0, seed, 4)) * 1.8
         crest = spring + big * math.sin(peak)
         # Yıkık üst kenar basamak basamaktır: sıra sıra düşmüş taşlar.
-        limit = np.maximum(top - np.floor(rag / 0.42) * 0.42, np.where(np.abs(u) < half * 0.7, crest + 0.10, spring + 0.5))
+        # Kemerin iç kenarından hep yukarıda kalır; yoksa taş kendi üstüne katlanır.
+        bow_at = spring + np.sqrt(np.maximum(big ** 2 - (np.minimum(np.abs(u), half) + shift) ** 2, 0))
+        limit = np.maximum(top - np.floor(rag / 0.42) * 0.42, np.maximum(bow_at + 0.30, spring + 0.5))
         z = np.where(z > spring + 0.4, np.minimum(z, limit), z)
         ring = np.hypot(np.abs(u) + shift, z - spring) - big
         wedge = (z > spring) & (ring < wedge_wide)
@@ -426,7 +429,7 @@ def dais(place, rock):
     def cell(a, u):
         f = (a * 16 / math.pi + 0.5 * (pick(r, u) < 4.97)) % 1
         return smooth(0.03, 0.01, np.minimum(f, 1 - f)) * (pick(h, u) > 0.2), _hash(np.floor(a * 16 / math.pi + 0.5 * (pick(r, u) < 4.97)), np.round(pick(h, u) * 5), 0, 4.0)
-    place.lathe("sahanlik", (x, y, 0), lambda u: pick(r, u), lambda u: pick(h, u), rock, [i * n for i in range(len(profile))], 41, dense=(len(t), 721), fine=1.1,
+    place.lathe("sahanlik", (x, y, 0), lambda u: pick(r, u), lambda u: pick(h, u), rock, [i * n for i in range(len(profile))], 41, dense=(len(t), 721), fine=0.55,
                 shape=lambda a, u: 1 - 0.010 * cell(a, u)[0] - crag(u) * (0.30 - 0.42 * ridged(np.cos(a) * 1.3, np.sin(a) * 1.3, pick(h, u) * 0.25, 2.0, 6)),
                 ton=lambda a, u: 0.72 + 0.35 * cell(a, u)[1] - 0.15 * crag(u), kenar=lambda a, u: -0.6 * cell(a, u)[0], serit=0.0, cini=0.0, oyuk=0.0)
 
@@ -452,7 +455,7 @@ def bridge(place, rock):
     z = z + rise - 0.020 * joint - 0.05 * smooth(0.58, 0.75, fractal(x * 1.4, y * 1.4, 0, 6.0))
     rows = np.unique(np.concatenate([np.linspace(0, 639, 12), *[[v - 2, v + 2] for v in np.searchsorted(y[:, 0], np.arange(12, 25) * 0.86)]]).round().clip(0, 639)).astype(int)
     columns = [int(np.argmin(np.abs(at - v))) for v in lengths]
-    place.sheet("kopru", x, y, z, rock, rows, columns, kenar=np.clip(-0.7 * joint, -1, 1), ton=0.74 + 0.36 * own, serit=0.0, cini=0.0, oyuk=0.0)
+    place.sheet("kopru", x, y, z, rock, rows, columns, None, 0.0, 0.5, False, kenar=np.clip(-0.7 * joint, -1, 1), ton=0.74 + 0.36 * own, serit=0.0, cini=0.0, oyuk=0.0)
 
 
 def parapet(place, rock, start, end, seed, tall=0.46, ruin=0.35, thick=0.40):
@@ -589,7 +592,7 @@ class Wheel:
 
 def foliage():
     """Saydam levhalar: çark, ağacın tepesi, kemerlerden sarkan sarmaşık, duvar dibindeki otlar. (ad, uzaklık, öbek, asıldığı yan; 2 döner)"""
-    leaf, twig = plants.leaf_material(through=0.35), plants.stem_material(color=(0.075, 0.055, 0.035))
+    leaf, twig = plants.leaf_material(bright=0.80, through=0.35), plants.stem_material(color=(0.075, 0.055, 0.035))
     layers = []
     b = plants.Bunch()
     for i, (x, z, wide, tall, count) in enumerate(((-6.0, 3.35, 1.15, 0.30, 2300), (-7.2, 3.05, 1.0, 0.26, 1800), (-5.7, 4.0, 1.0, 0.26, 1900), (-7.2, 3.95, 0.95, 0.26, 1700), (-8.1, 3.35, 0.7, 0.22, 1000), (-4.9, 3.15, 0.75, 0.18, 1000))):
@@ -614,7 +617,7 @@ def foliage():
 
 # --- Oyunun çizdikleri (oyunun yönleriyle: x, yukarı, z = 5 - y) ---
 
-GREEN, OCHRE, CREAM = (0.16, 0.42, 0.17), (0.80, 0.50, 0.12), (0.86, 0.76, 0.58)
+GREEN, OCHRE = (0.050, 0.230, 0.085), (0.620, 0.290, 0.040)
 # Bayraklar: tutunduğu yer (x, yukarı, z), uzunluk, yükseklik, ucunun payı, renk.
 FLAGS = [
     [POLES[0][0] + 0.06, POLES[0][2] - 0.52, FIGHT_Y - POLES[0][1], 2.5, 0.72, 0.30, *GREEN], [POLES[0][0] + 0.05, POLES[0][2] - 1.32, FIGHT_Y - POLES[0][1], 1.5, 0.34, 0.15, *OCHRE],
@@ -626,6 +629,6 @@ STRINGS = [
     [3.2, 6.1, round(FIGHT_Y - GATE_AT + 0.1, 2), 10.4, 4.7, round(FIGHT_Y - 15.0, 2), 1.0, 19],
 ]
 # Kayan bulut perdeleri: ortası (x, yukarı, z), en, boy, hız, güç.
-MISTS = [[0, -1.6, -9.5, 34, 2.8, 0.030, 0.60], [0, -1.4, -23.0, 80, 5.0, 0.016, 0.80], [0, -0.6, -36.0, 130, 8.0, 0.009, 0.75]]
+MISTS = [[0, -1.6, -9.5, 34, 2.8, 0.030, 0.55], [0, -1.4, -23.0, 80, 5.0, 0.016, 0.60], [0, -1.6, -36.0, 130, 8.0, 0.009, 0.55]]
 _length = math.sqrt(sum(v * v for v in SUN))
 GAME = {"nature": "high", "flags": [[round(v, 3) for v in f] for f in FLAGS], "strings": STRINGS, "mists": MISTS, "wall": 62, "sun": [round(SUN[0] / _length, 3), round(SUN[2] / _length, 3), round(-SUN[1] / _length, 3)], "sunColor": [1.0, 0.90, 0.76], "sunPower": 4.6, "shadow": 0.55, "gain": 1.15}

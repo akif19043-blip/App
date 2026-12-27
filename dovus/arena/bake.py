@@ -150,10 +150,9 @@ def picture(place, root, work, scale, samples):
 def cards(place, layers, work, scale, samples):
     """Her bitki katmanını kameranın yerinden saydam çeker, dolu yerlerini tek resme dizer.
 
-    Levha, bakış yönüne dik durur; kamera yerindeyken görüntü gerçek bitkinin aynısıdır.
+    Levha, bakış yönüne dik durur; kamera yerindeyken görüntü gerçek bitkinin aynısıdır. Yerin `DETAIL` sözlüğü bir katmanı daha net çektirir.
     """
-    per, side, up, down = LEAF_PIXELS * scale, 1.25, 0.78, -0.24
-    size = (round(2 * side * per), round((up - down) * per))
+    side, up, down = 1.25, 0.78, -0.24
     data = camera()
     data.type, data.sensor_fit, data.angle_x, data.shift_y = "PERSP", "HORIZONTAL", 2 * math.atan(side), (up + down) / 2 / (2 * side)
     for thing in bpy.data.objects:
@@ -161,6 +160,8 @@ def cards(place, layers, work, scale, samples):
     scene, pieces = bpy.context.scene, []
     scene.render.use_border = scene.render.use_crop_to_border = True
     for name, away, bunch, hung in layers:
+        per = LEAF_PIXELS * scale * getattr(place, "DETAIL", {}).get(name, 1)
+        size = (round(2 * side * per), round((up - down) * per))
         across, high = (bunch.points[:, 0] / bunch.points[:, 1], (bunch.points[:, 2] - solid.EYE[2]) / bunch.points[:, 1])
         left, right = max(0, math.floor((across.min() + side) * per) - 4), min(size[0], math.ceil((across.max() + side) * per) + 4)
         low, top = max(0, math.floor((high.min() - down) * per) - 4), min(size[1], math.ceil((high.max() - down) * per) + 4)

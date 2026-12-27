@@ -12,7 +12,7 @@ export type Line = [number, number, number, number, number, number, number, numb
 /** Bulut perdesi: ortası (x, yukarı, z), en, boy, hız, güç. */
 export type Mist = [number, number, number, number, number, number, number];
 
-const DYES = [[0.16, 0.42, 0.17], [0.80, 0.50, 0.12], [0.86, 0.76, 0.58], [0.50, 0.15, 0.09]];
+const DYES = [[0.05, 0.23, 0.085], [0.62, 0.29, 0.04], [0.62, 0.50, 0.34], [0.38, 0.085, 0.045]];
 const ROPE = [0.10, 0.075, 0.05];
 /** Uzaktaki kumaşa basan pus: başladığı ve bitirdiği uzaklık (metre), rengi. */
 const HAZE = { from: 10, to: 60, color: [0.62, 0.68, 0.78] };
@@ -131,8 +131,10 @@ export const CLOTH_LOOK = `
   float hem = max(smoothstep(0.36, 0.40, abs(vUv.y - 0.5)), 1.0 - smoothstep(0.05, 0.08, vUv.x));
   float ring = length(vec2(vUv.x - 0.58, (vUv.y - 0.5) * 0.66));
   hem = max(hem, smoothstep(0.035, 0.022, abs(ring - 0.145)) + smoothstep(0.055, 0.040, ring));
-  vec3 seen = mix(vDye, vec3(0.86, 0.72, 0.46), clamp(hem, 0.0, 1.0) * step(vUv.x, 8.0) * 0.85);
-  seen *= (0.80 + 0.30 * vFold) * (0.94 + 0.06 * sin(vUv.x * 90.0));`;
+  vec3 seen = mix(vDye, vec3(0.66, 0.50, 0.27), clamp(hem, 0.0, 1.0) * step(vUv.x, 8.0) * 0.85);
+  // Kıvrımın güneşe bakan yanı açılır, sırtı koyulaşır; direğe yakın yer eskidir.
+  seen *= 0.92 + 0.42 * vFold;
+  seen += vec3(0.05, 0.045, 0.03) * max(vFold, 0.0);`;
 
 export const MIST_HEAD = '\nuniform sampler2D ripples;';
 export const MIST_LOOK = `
