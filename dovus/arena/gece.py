@@ -462,6 +462,40 @@ def butte(place, rock, x, y, base, wide, tall, seed, neck=1.0, dense=(210, 300),
                 ton=lambda a, t: 0.80 + 0.35 * noise(np.cos(a) * 2, np.sin(a) * 2, t * 5, seed), kenar=lambda a, t: np.clip((shape(a, t) - 0.98) * 1.9, -0.75, 0.5))
 
 
+def bluff(place, rock, x, y, base, wide, tall, seed, layers=6, name="kaya"):
+    """Yakındaki masa kaya: her katmanı dik bir duvar, üstü düz bir basamak. Oyuna giren köşeler basamakların kenarındadır."""
+    dice = np.random.default_rng(int(seed * 10))
+    thick = np.cumsum(dice.uniform(0.6, 1.5, layers))
+    tops = thick / thick[-1]
+    points, floor_ = [], 0.0
+    for k, top in enumerate(tops):
+        reach = 1 + 0.46 * (1 - (k + 0.5) / layers) ** 1.5 + dice.uniform(-0.03, 0.03)
+        points += [(reach, floor_, k), (reach * 0.985, (floor_ + top) / 2, k), (reach * 0.97, top - 0.014, k), (reach * 0.935, top, k)]
+        floor_ = top
+    points += [(0.45, 1.012, layers - 1), (0.0, 1.02, layers - 1)]
+    points = np.array(points)
+    n = 8
+    at = np.linspace(0, len(points) - 1, n * (len(points) - 1) + 1)
+    r, h = (np.interp(at, range(len(points)), points[:, i]) for i in (0, 1))
+    pick = lambda v, t: np.interp(t * (len(at) - 1), range(len(at)), v)
+    own = lambda t: points[np.clip(np.floor(t * (len(points) - 1) + 1e-6).astype(int), 0, len(points) - 1), 2]
+
+    def shape(a, t):
+        c, s_, high, k = np.cos(a), np.sin(a), pick(h, t), own(t)
+        lobes = 0.62 + 0.62 * ridged(c * 0.8 + seed, s_ * 0.8, high * 0.20, 2.0, 5) ** 0.8
+        flute = 0.10 * (fractal(c * 4.2 + seed, s_ * 4.2, high * 0.5, 5.0, 4) - 0.5) * 2
+        split = 0.12 * smooth(0.80, 0.97, ridged(c * 2.6 + 0.06 * np.sin(high * 9 + seed), s_ * 2.6, high * 0.25 + seed, 9.0, 3))
+        block = 0.12 * np.floor(3 * fractal(c * 2.4, s_ * 2.4, k * 1.7 + seed, 6.0, 2)) / 3
+        rag = 0.035 * (fractal(c * 11, s_ * 11, high * 14 + seed, 3.0, 5) - 0.5) * 2
+        return lobes + flute + block + rag - split
+
+    def edge(a, t):
+        f = (t * (len(points) - 1)) % 4 / 4  # Katmanın içinde aşağıdan yukarı.
+        return np.clip((shape(a, t) - 1.0) * 1.6 + 0.35 * smooth(0.45, 0.70, f) - 0.55 * smooth(0.10, 0.0, f), -0.75, 0.6)
+    place.lathe(name, (x, y, base), lambda t: wide * pick(r, t), lambda t: tall * pick(h, t), rock, np.arange(0, len(at), n), 21, dense=(len(at), 300), shape=shape,
+                ton=lambda a, t: 0.80 + 0.30 * noise(np.cos(a) * 2, np.sin(a) * 2, own(t) * 2.3, seed), kenar=edge)
+
+
 def strokes(kind, seed):
     """Dikili taşların önündeki oyma: 0 dallanan yıldırım, 1 yıldızlar, 2 ayın evreleri. Çizgiler ve halkalar (yana, yukarı; taşın boyunun payı)."""
     dice = np.random.default_rng(int(seed))
@@ -726,7 +760,10 @@ def build(place, root):
         bowl(place, rock, metal, bx, by)
     # Kayalar: solda duvar gibi masa kayalar, sağda mantar kaya ve doğal kemer.
     for i, (bx, by, wide, tall, neck, cap) in enumerate(((-15.5, 25.0, 4.4, 8.8, 1.0, 1), (-21.0, 30.0, 5.2, 11.5, 1.0, 1), (-10.6, 21.6, 1.55, 5.2, 0.46, 0.9), (-17.0, 17.4, 2.5, 5.0, 1.0, 1), (14.2, 25.5, 1.9, 6.4, 0.46, 1.0), (24.5, 27.0, 5.0, 10.0, 1.0, 1), (18.6, 18.6, 2.0, 4.6, 0.56, 0.8))):
-        butte(place, layered, bx, by, float(height(bx, by)) - 0.6, wide, tall + 0.6, 5.0 + i * 4.3, neck, cap=cap, rows=27, columns=21)
+        if neck == 1:
+            bluff(place, layered, bx, by, float(height(bx, by)) - 0.6, wide, tall + 0.6, 5.0 + i * 4.3)
+        else:
+            butte(place, layered, bx, by, float(height(bx, by)) - 0.6, wide, tall + 0.6, 5.0 + i * 4.3, neck, cap=cap, rows=27, columns=21)
     foot = lambda px, py: (px, py, float(height(px, py)) - 1.0)
     lumps = lambda a, s: 0.72 + 0.42 * ridged(np.cos(a) * 0.9 + s * 0.16, np.sin(a) * 0.9, s * 0.30, 8.0, 5) + 0.10 * (fractal(np.cos(a) * 4, np.sin(a) * 4, s * 0.9, 4.0, 4) - 0.5) * 2
     place.tube("kemer", [foot(12.6, 33.0), (13.0, 33.0, 3.4), (14.6, 33.2, 6.6), (17.6, 33.4, 8.0), (20.6, 33.4, 6.9), (22.4, 33.2, 3.8), foot(23.0, 33.0)], [2.3, 1.55, 1.25, 1.05, 1.25, 1.75, 2.6], layered, 27, 13, seam=(0.0, 1.0, 0.12), dense=(420, 140), shape=lumps,
