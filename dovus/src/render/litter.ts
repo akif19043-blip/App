@@ -25,7 +25,7 @@ export const GROUNDS: Record<ArenaId, Ground> = {
   sahil: { dust: [0xa88e86, 0x8a7478], thick: 0.3, grains: [0xc9a48c, 0xa88878, 0xe0bfa2] },
   gol: { dust: [0xe6eef8, 0xc6d4e6], thick: 0.34, grains: [0xffffff, 0xdbe8f6] },
   avlu: {
-    dust: [0xb3a48e, 0x948672], thick: 0.42, grains: [0x6d6152, 0x4f463b],
+    dust: [0xcdb896, 0xa8946f], thick: 0.38, grains: [0x9a8464, 0x6f5c44],
     leaves: { count: 9, size: 0.06, colors: [0xb59a5e, 0x8f7a4a] },
   },
   gece: { dust: [0xb8632f, 0x8a4520], thick: 0.4, grains: [0xd9793a, 0x9c4c20] },

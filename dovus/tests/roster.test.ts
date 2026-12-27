@@ -115,20 +115,20 @@ describe('dövüş yerleri', () => {
   });
 
   const solid = ARENA_IDS.filter((id) => JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString()).solid);
-  it('Sonbahar Ormanı, Gün Batımı Sahili ve Donmuş Göl gerçek 3D', () => expect(solid).toEqual(['orman', 'sahil', 'gol']));
+  it('Sonbahar Ormanı, Gün Batımı Sahili, Donmuş Göl ve Terk Edilmiş Avlu gerçek 3D', () => expect(solid).toEqual(['orman', 'sahil', 'gol', 'avlu']));
 
   it.each(solid)('%s: 3D modeli hafif, dövüş alanı düz ve boş', (id) => {
     for (const part of ['yapi', 'zemin']) expect(statSync(asset(`arenas/${id}-${part}.webp`)).size).toBeLessThan(2_500_000);
     const { corners, triangles } = arenaModel(id);
     const { nature } = JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString());
     // Yapılar buzdaki ve sudaki aynaları için iki kez çizilir. Yer başına söz verilen sınır 30 bin üçgendir.
-    expect(triangles('zemin') + (nature === 'forest' ? 1 : 2) * triangles('yapi')).toBeLessThan(27_000);
+    expect(triangles('zemin') + (['forest', 'high'].includes(nature) ? 1 : 2) * triangles('yapi')).toBeLessThan(27_000);
     for (const [x, y, z] of corners('zemin')) if (Math.abs(x) < 6 && Math.abs(z) < 3.5) expect(Math.abs(y)).toBeLessThan(0.005);
     // Dövüşçüler ve kamera yapıların önünde kalır.
     for (const [, , z] of corners('yapi')) expect(z).toBeLessThan(-2.5);
   });
 
-  it.each([['orman', 10], ['sahil', 4]] as const)('%s: yaprak levhaları ve ışık demetleri dövüşçülerin arkasında', (id, fewest) => {
+  it.each([['orman', 10], ['sahil', 4], ['avlu', 6]] as const)('%s: yaprak levhaları ve ışık demetleri dövüşçülerin arkasında', (id, fewest) => {
     const { leaves, beams = [] } = JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString());
     expect(statSync(asset(`arenas/${id}-yaprak.webp`)).size).toBeLessThan(1_500_000);
     expect(leaves.length).toBeGreaterThan(fewest);
@@ -138,7 +138,7 @@ describe('dövüş yerleri', () => {
       expect(top).toBeGreaterThan(bottom);
       expect(Math.min(...uv)).toBeGreaterThanOrEqual(0);
       expect(Math.max(...uv)).toBeLessThanOrEqual(1);
-      expect([0, 1]).toContain(hung);
+      expect(id === 'avlu' ? [0, 1, 2] : [0, 1]).toContain(hung);
     }
     for (const [, , , , z] of beams) expect(z).toBeLessThan(-2.5);
   });
@@ -157,6 +157,41 @@ describe('dövüş yerleri', () => {
       expect(to).toBeGreaterThan(from);
       expect([top, bottom]).toEqual([rim, level]);
       expect(power).toBeGreaterThan(0);
+    }
+  });
+
+  it('Terk Edilmiş Avlu: bayraklar direklerde, çark kapının önünde, bulutlar avludan alçakta', () => {
+    const { leaves, flags, strings, mists } = JSON.parse(readFileSync(asset('arenas/avlu.json')).toString());
+    const yard = readFileSync(new URL('../arena/avlu.py', import.meta.url), 'utf8');
+    const numbers = (name: string) => yard.match(new RegExp(`^${name} = (.*)$`, 'm'))![1].match(/-?[\d.]+/g)!.map(Number);
+    const poles = numbers('POLES');
+    for (const [x, y, z, long, tall, tip] of flags) {
+      const pole = [0, 3].find((i) => Math.abs(poles[i] - x) < 0.1 && Math.abs(5 - poles[i + 1] - z) < 0.01)!;
+      expect(pole).toBeDefined();
+      expect(y).toBeLessThan(poles[pole + 2]);
+      expect(y - tall).toBeGreaterThan(1.9); // Dövüşçülerin başından yukarıda.
+      expect(z).toBeLessThan(-2.5);
+      expect(long).toBeGreaterThan(tall);
+      expect(tip).toBeLessThan(tall);
+    }
+    for (const [, y0, z0, , y1, z1, sag] of strings) {
+      expect(Math.max(z0, z1)).toBeLessThan(-2.5);
+      expect(Math.min(y0, y1) - sag).toBeGreaterThan(2.5);
+    }
+    const wheels = leaves.filter(({ hung }: { hung: number }) => hung === 2);
+    expect(wheels).toHaveLength(1);
+    const [cx, cy, cz, size] = numbers('WHEEL, WHEEL_SIZE');
+    const [{ far, left, right, top, bottom }] = wheels;
+    expect(far).toBeCloseTo(cy, 1);
+    // Döndüğü yer resminin ortasıdır; göbeği orada değilse yalpalar.
+    expect(((left + right) / 2) * far).toBeCloseTo(cx, 1);
+    expect(1.6 + ((top + bottom) / 2) * far).toBeCloseTo(cz, 1);
+    expect(((right - left) * far) / 2).toBeCloseTo(size, 0);
+    for (const [, y, z, , , speed, power] of mists) {
+      expect(y).toBeLessThan(0);
+      expect(z).toBeLessThan(-5.3); // Uçurumun kenarından ötede.
+      expect(speed).toBeGreaterThan(0);
+      expect(power).toBeLessThan(1);
     }
   });
 

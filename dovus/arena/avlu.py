@@ -20,13 +20,17 @@ from gol import prism
 from solid import EYE, FIGHT_Y, Paint, Place, _hash, _turned, cracks, fractal, noise, polygon, ridged, smooth
 
 # Zeminin başı ve sonu; uçurumun kenarı (ortada) ve yanlardaki setlerin iç kenarı (metre).
-NEAR, FAR = gol.NEAR, 21.0
+NEAR, FAR = gol.NEAR, 24.5
 BRINK, INNER, OUTER = 10.3, 5.5, 14.5
+# Soldaki ve sağdaki setin bittiği yer.
+BACK = (22.7, 19.2)
 # Kapının kayası: x, y, basamakların üstü. Kapı: y, açıklığın yarısı, kemerin başladığı yer, tepesi.
-ROCK_AT = (0.0, 22.8, 0.80)
-GATE_AT, GATE_HALF, GATE_SPRING, GATE_TOP = 21.4, 1.95, 2.35, 5.95
-WHEEL, WHEEL_SIZE = (0.0, 20.2, 3.05), 1.72
-SUN = (-0.70, -0.42, 0.58)
+ROCK_AT = (0.0, 26.0, 0.80)
+GATE_AT, GATE_HALF, GATE_SPRING, GATE_TOP = 25.0, 2.15, 2.65, 6.55
+WHEEL, WHEEL_SIZE = (0.0, 23.7, 3.35), 1.92
+# Soldaki kemerlerin başı ve yönü.
+ROW_AT, ROW_WAY = (-12.2, 12.0), (0.55, 0.835)
+SUN = (-0.78, -0.24, 0.56)
 # Bayrak direkleri: x, y, boy.
 POLES = ((-5.75, 11.3, 4.15), (6.35, 12.6, 4.45))
 UP, DOWN = 42, 12
@@ -38,8 +42,8 @@ def sky(x, y, z):
     """Yüksek dağ göğü: tepede koyu mavi, ufukta solgun altın; rüzgârın taradığı ince bulutlar."""
     up = np.degrees(np.arcsin(np.clip(z, -1, 1)))
     t = np.clip(up / 60, 0, 1)[..., None]
-    low, middle, high = (np.array(c) for c in ((0.92, 0.80, 0.66), (0.33, 0.52, 0.80), (0.055, 0.15, 0.42)))
-    a, b = smooth(0.0, 0.24, t), smooth(0.14, 0.90, t)
+    low, middle, high = (np.array(c) for c in ((1.55, 1.28, 0.98), (0.36, 0.68, 1.22), (0.055, 0.17, 0.52)))
+    a, b = smooth(0.0, 0.17, t), smooth(0.10, 0.80, t)
     out = (low * (1 - a) + middle * a) * (1 - b) + high * b
     flat = 1 / np.maximum(z + 0.12, 0.12)
     u, v = x * flat, y * flat
@@ -48,7 +52,7 @@ def sky(x, y, z):
     comb = fractal(u * 0.42 + bend * 1.6, v * 2.6 + bend * 3.4, 2.0, 14.0, 6)
     fine = fractal(u * 1.4 + bend * 5, v * 9.0 + bend * 8, 1.0, 3.0, 5)
     cover = smooth(0.50, 0.74, comb + 0.16 * (fine - 0.5)) * smooth(3, 12, up) * 0.80
-    lit = np.array([1.05, 0.98, 0.90]) * (1 - t) + np.array([0.86, 0.92, 1.0]) * t
+    lit = np.array([1.9, 1.72, 1.5]) * (1 - t) + np.array([1.2, 1.32, 1.5]) * t
     out = out * (1 - cover[..., None]) + lit * cover[..., None]
     sun = np.asarray(SUN) / np.linalg.norm(SUN)
     near = np.degrees(np.arccos(np.clip(x * sun[0] + y * sun[1] + z * sun[2], -1, 1)))
@@ -62,7 +66,7 @@ world = functools.partial(gol.world, look=sky)
 def lights():
     """Sabahın güneşi soldan ve biraz önden vurur; gölgeleri mavi gök doldurur."""
     lamp = bpy.data.lights.new("isik", "SUN")
-    lamp.energy, lamp.color, lamp.angle = 4.6, (1.0, 0.84, 0.64), 0.014
+    lamp.energy, lamp.color, lamp.angle = 6.4, (1.0, 0.84, 0.64), 0.014
     made = bpy.data.objects.new("isik", lamp)
     made.rotation_euler = Vector(SUN).to_track_quat("Z", "Y").to_euler()
     bpy.context.scene.collection.objects.link(made)
@@ -71,10 +75,10 @@ def lights():
 def haze(rgb, away, height, turn=0.0):
     """Aşağıdan yükselen bulut pusu: alçakta yoğun, yukarıda ince."""
     low = np.exp(-np.maximum(np.asarray(height, float) + 2, 0) / 9.0)
-    thick = 1 - np.exp(-np.maximum(away - 12, 0) * (0.0016 + 0.0075 * low))
-    thick = np.minimum(thick, 0.80)[..., None]
+    thick = 1 - np.exp(-np.maximum(away - 14, 0) * (0.0010 + 0.0030 * low))
+    thick = np.minimum(thick, 0.55)[..., None]
     warm = np.clip((0.0 - np.asarray(turn, float)) / 60, 0, 1)[..., None]
-    return rgb * (1 - thick) + (np.array([0.50, 0.60, 0.76]) * (1 - warm) + np.array([0.80, 0.74, 0.68]) * warm) * thick
+    return rgb * (1 - thick) + (np.array([0.72, 0.94, 1.28]) * (1 - warm) + np.array([1.36, 1.18, 1.02]) * warm) * thick
 
 
 PLAIN = None  # Altta ova değil bulut var.
@@ -88,20 +92,20 @@ def far(root):
     x, y = away * np.sin(turn), away * np.cos(turn)
     side = np.degrees(turn)
     cloud = Paint("bulut")
-    cloud.set(Base_Color=(0.92, 0.92, 0.94), Roughness=1.0, Specular_IOR_Level=0.0, Emission_Color=(0.55, 0.66, 0.90), Emission_Strength=0.10)
+    cloud.set(Base_Color=(0.92, 0.92, 0.94), Roughness=1.0, Specular_IOR_Level=0.0, Emission_Color=(0.40, 0.62, 1.0), Emission_Strength=0.12)
     puff = lambda s, seed: 1 - ridged(x / s, y / s, 0, seed, 5)
     size = np.clip(away / 420, 0.12, 1)
     bank = fractal(x / 190, y / 120, 0, 8.0, 4) - 0.5
-    top = -11 + 26 * size * bank + 15 * size * (puff(74, 3.0) - 0.4) + 5.0 * np.minimum(size * 2, 1) * (puff(21, 5.0) - 0.4) + 1.6 * (puff(6.5, 9.0) - 0.4)
+    top = -12 + 34 * size * bank + 30 * size * (puff(88, 3.0) - 0.45) + 11.0 * np.minimum(size * 2, 1) * (puff(25, 5.0) - 0.45) + 2.6 * (puff(7.5, 9.0) - 0.4)
     place = Place()
-    place.sheet("bulut", x, y, np.minimum(top, -5.5 + 0.004 * away), cloud.material, 2, 2)
+    place.sheet("bulut", x, y, np.minimum(top, -4.5 + 0.012 * away), cloud.material, 2, 2)
     rock = Paint("doruk")
     steep = rock.split(rock.normal)[2]
     rough = rock.add(rock.noise(0.035, 8), -0.5)
     snow = rock.mul(rock.ramp(rock.add(steep, rock.mul(rough, 0.7)), 0.46, 0.62), rock.ramp(rock.add(rock.split(rock.place)[2], rock.mul(rough, 60)), 4, 34))
     rock.set(Base_Color=rock.mix(snow, rock.mix(rock.noise(0.05, 7), (0.085, 0.075, 0.070), (0.30, 0.25, 0.21)), (0.86, 0.88, 0.92)), Roughness=0.9)
     lump = lambda middle, wide, near, deep: np.exp(-np.abs((side - middle) / wide) ** 2.4) * np.exp(-((away - near) / deep) ** 4)
-    high = 190 * lump(-37, 13, 560, 150) + 92 * lump(-56, 10, 300, 90) + 165 * lump(33, 11, 520, 140) + 210 * lump(52, 13, 640, 170) + 74 * lump(-13, 6, 620, 110) + 96 * lump(15, 6, 760, 130) + 40 * lump(23, 4, 330, 60)
+    high = 225 * lump(-36, 13, 560, 150) + 120 * lump(-56, 10, 300, 90) + 215 * lump(32, 12, 520, 140) + 230 * lump(52, 13, 640, 170) + 100 * lump(-13, 6, 620, 110) + 118 * lump(13, 5, 760, 130) + 52 * lump(23, 4, 330, 60)
     crag = 0.10 + 0.95 * ridged(x / 150, y / 150, 0, 4.0, 8) ** 1.25 + 0.16 * (ridged(x / 26, y / 26, 0, 9.0, 5) - 0.5)
     place.sheet("doruk", x, y, high * crag - 26, rock.material, 2, 2)
     old = stone(root, "uzak-tas")
@@ -121,9 +125,9 @@ def stone(root, name="avlu-tasi"):
     scan = lambda kind: os.path.join(root, f"asset/rock_05_2k_jpg/rock_05_{kind}_2k.jpg")
     dull = p.nodes.new("ShaderNodeHueSaturation")
     p.links.new(p.photo(scan("diff"), 2.1, plain=True), dull.inputs["Color"])
-    dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = 0.45, 2.1
-    pale = p.mix(0.50, dull.outputs["Color"], p.mix(p.noise(0.6, 6), (0.36, 0.265, 0.165), (0.62, 0.50, 0.35)))
-    red = p.mix(p.noise(1.3, 5), (0.190, 0.065, 0.040), (0.36, 0.145, 0.085))
+    dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = 0.55, 1.7
+    pale = p.mix(0.50, dull.outputs["Color"], p.mix(p.noise(0.6, 6), (0.26, 0.180, 0.105), (0.50, 0.385, 0.255)))
+    red = p.mix(p.noise(1.3, 5), (0.190, 0.065, 0.040), (0.33, 0.120, 0.068))
     rock = p.mix(p.mul(p.value("serit"), 0.88), pale, red)
     rock = _shade(p, rock, p.mul(p.value("ton"), p.math("MAXIMUM", 0.16, p.math("MULTIPLY_ADD", p.value("kenar"), 0.8, 1.0))))
     runs = p.ramp(p.noise(1.2, 6, 0.4, stretch=(2.6, 2.6, 0.26)), 0.50, 0.76)
@@ -178,9 +182,11 @@ def floor(root, masks):
     scan = lambda kind: os.path.join(root, f"asset/rock_05_2k_jpg/rock_05_{kind}_2k.jpg")
     dull = p.nodes.new("ShaderNodeHueSaturation")
     p.links.new(p.photo(scan("diff"), 1.7, plain=True), dull.inputs["Color"])
-    dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = 0.45, 1.75
-    rock = p.mix(1.0, p.mix(0.45, dull.outputs["Color"], (0.40, 0.31, 0.21)), p.mix(lift, (0.52, 0.47, 0.42), (1.0, 0.95, 0.86)), "MULTIPLY")
-    green = p.mix(p.noise(2.2, 6, 0.8), (0.018, 0.058, 0.036), (0.065, 0.165, 0.095))
+    dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = 0.55, 1.45
+    rock = p.mix(1.0, p.mix(0.45, dull.outputs["Color"], (0.40, 0.31, 0.21)), p.mix(lift, (0.46, 0.40, 0.34), (0.98, 0.90, 0.78)), "MULTIPLY")
+    veins = p.ramp(p.noise(1.5, 9, 1.4), 0.50, 0.56)
+    green = p.mix(p.noise(2.2, 7, 0.8), (0.014, 0.042, 0.028), (0.060, 0.125, 0.078))
+    green = p.mix(p.mul(veins, 0.35), green, (0.22, 0.25, 0.17))
     rock = p.mix(p.mul(shard, 0.94), rock, green)
     rock = p.mix(p.mul(ray, 0.92), rock, p.mix(p.noise(1.8, 5), (0.150, 0.052, 0.034), (0.29, 0.115, 0.070)))
     rock = p.mix(p.math("MAXIMUM", groove, crack), rock, (0.040, 0.030, 0.022))
@@ -215,7 +221,7 @@ def beyond(x, y):
     """Uçurumun kenarından dışarı uzaklık (metre; eksi: avluda)."""
     side = np.abs(x)
     middle = np.minimum(y - BRINK, INNER - side)
-    return np.maximum.reduce([middle, side - OUTER, y - 20.0])
+    return np.maximum.reduce([middle, side - OUTER, y - np.where(x < 0, *BACK)])
 
 
 def height(x, y):
@@ -227,7 +233,7 @@ def height(x, y):
 def ground(place, material, wide=700, tall=560):
     x, y = ground_grid(wide, tall)
     flat = np.searchsorted(y[:, 0], (NEAR, -1.0, 1.5, 4.0, 6.5, 8.6, BRINK - 0.35, BRINK + 0.05, BRINK + 0.45))
-    rows = np.concatenate([flat, np.linspace(np.searchsorted(y[:, 0], 11.4), tall - 1, 14).astype(int)])
+    rows = np.concatenate([flat, np.linspace(np.searchsorted(y[:, 0], 11.4), tall - 1, 15).astype(int)])
     return place.sheet("zemin", x, y, height(x, y), material, rows, 57, live=1.0)
 
 
@@ -266,7 +272,7 @@ def ground_masks(wide, tall):
     dust = np.maximum(dust * 0.85, 0.5 * joint * smooth(0.40, 0.55, sweep))
     patch = fractal(x * 0.55, y * 0.55, 6.0, 31.0, 5)
     moss = np.clip(joint + 0.5 * crack, 0, 1) * smooth(0.46, 0.60, patch + 0.10 * smooth(3.0, 7.0, away))
-    moss = np.maximum(moss, smooth(0.62, 0.72, patch + 0.22 * smooth(-1.2, -0.1, edge) + 0.10 * (fractal(x * 5, y * 5, 0, 2.0, 3) - 0.5)) * smooth(3.4, 4.4, away))
+    moss = np.maximum(moss, smooth(0.64, 0.80, patch + 0.22 * smooth(-1.2, -0.1, edge) + 0.34 * (fractal(x * 6, y * 6, 0, 2.0, 4) - 0.5)) * smooth(3.4, 4.4, away))
     glow = inlay * (1 - np.maximum(dust, moss)) * 0.9
     parts = [shard * 1.0, inlay, joint * (1 - 0.7 * dust), glow, lift, dust * (1 - 0.6 * moss), moss, one, ray, crack, np.zeros_like(x), one]
     return np.stack(parts, -1).astype(np.float32)
@@ -410,7 +416,7 @@ def spire(place, rock, x, y, top, size, seed, deep=7.0, rows=9):
 def dais(place, rock):
     """Kapının kayası ve üstündeki iki basamaklı yuvarlak sahanlık."""
     x, y, top = ROCK_AT
-    profile = np.array([(6.6, -7), (6.2, -3.5), (6.7, -0.9), (6.75, 0.24), (6.85, 0.26), (6.85, 0.36), (5.95, 0.36), (5.95, 0.58), (5.45, 0.58), (5.45, top), (0, top)])
+    profile = np.array([(4.9, -9), (4.5, -4.5), (5.1, -1.0), (5.2, 0.24), (5.3, 0.26), (5.3, 0.36), (4.95, 0.36), (4.95, 0.58), (4.6, 0.58), (4.6, top), (0, top)])
     n = 14
     t = np.linspace(0, len(profile) - 1, n * (len(profile) - 1) + 1)
     r, h = np.interp(t, range(len(profile)), profile[:, 0]), np.interp(t, range(len(profile)), profile[:, 1])
@@ -418,8 +424,8 @@ def dais(place, rock):
     crag = lambda u: smooth(0.1, -1.0, pick(h, u))
 
     def cell(a, u):
-        f = (a * 18 / math.pi + 0.5 * (pick(r, u) < 6)) % 1
-        return smooth(0.03, 0.01, np.minimum(f, 1 - f)) * (pick(h, u) > 0.2), _hash(np.floor(a * 18 / math.pi + 0.5 * (pick(r, u) < 6)), np.round(pick(h, u) * 5), 0, 4.0)
+        f = (a * 16 / math.pi + 0.5 * (pick(r, u) < 4.97)) % 1
+        return smooth(0.03, 0.01, np.minimum(f, 1 - f)) * (pick(h, u) > 0.2), _hash(np.floor(a * 16 / math.pi + 0.5 * (pick(r, u) < 4.97)), np.round(pick(h, u) * 5), 0, 4.0)
     place.lathe("sahanlik", (x, y, 0), lambda u: pick(r, u), lambda u: pick(h, u), rock, [i * n for i in range(len(profile))], 41, dense=(len(t), 721), fine=1.1,
                 shape=lambda a, u: 1 - 0.010 * cell(a, u)[0] - crag(u) * (0.30 - 0.42 * ridged(np.cos(a) * 1.3, np.sin(a) * 1.3, pick(h, u) * 0.25, 2.0, 6)),
                 ton=lambda a, u: 0.72 + 0.35 * cell(a, u)[1] - 0.15 * crag(u), kenar=lambda a, u: -0.6 * cell(a, u)[0], serit=0.0, cini=0.0, oyuk=0.0)
@@ -431,9 +437,9 @@ def bridge(place, rock):
     lengths = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(profile, axis=0), axis=1))])
     at = np.linspace(0, lengths[-1], 330)
     u, h = np.interp(at, lengths, profile[:, 0]), np.interp(at, lengths, profile[:, 1])
-    y = np.linspace(BRINK - 0.25, 16.6, 420)[:, None] * np.ones(330)
-    part = (y - BRINK) / (16.2 - BRINK)
-    rise = 0.34 * smooth(0, 1, part) + 0.22 * np.sin(np.clip(part, 0, 1) * math.pi)
+    y = np.linspace(BRINK - 0.25, 21.4, 640)[:, None] * np.ones(330)
+    part = (y - BRINK) / (20.7 - BRINK)
+    rise = 0.34 * smooth(0, 1, part) + 0.30 * np.sin(np.clip(part, 0, 1) * math.pi)
     x = np.broadcast_to(u, y.shape)
     block = np.floor(y / 0.86)
     gone = _hash(block, np.sign(x), 0, 12.0) < 0.30
@@ -444,7 +450,7 @@ def bridge(place, rock):
     inside = np.abs(x) < 1.05
     joint, own = np.where(inside, joint, seam), np.where(inside, own, _hash(block, np.sign(x), 1, 3.0))
     z = z + rise - 0.020 * joint - 0.05 * smooth(0.58, 0.75, fractal(x * 1.4, y * 1.4, 0, 6.0))
-    rows = np.unique(np.concatenate([np.linspace(0, 419, 9), *[[v - 2, v + 2] for v in np.searchsorted(y[:, 0], np.arange(12, 20) * 0.86 + 0.0)]]).round().clip(0, 419)).astype(int)
+    rows = np.unique(np.concatenate([np.linspace(0, 639, 12), *[[v - 2, v + 2] for v in np.searchsorted(y[:, 0], np.arange(12, 25) * 0.86)]]).round().clip(0, 639)).astype(int)
     columns = [int(np.argmin(np.abs(at - v))) for v in lengths]
     place.sheet("kopru", x, y, z, rock, rows, columns, kenar=np.clip(-0.7 * joint, -1, 1), ton=0.74 + 0.36 * own, serit=0.0, cini=0.0, oyuk=0.0)
 
@@ -508,22 +514,22 @@ LIMBS = (([(-8.0, 11.35, 1.8), (-7.6, 11.3, 2.7), (-6.7, 11.3, 3.4), (-5.9, 11.3
 def build(place, root):
     """Bütün yapıları yere koyar."""
     rock, wood, metal = stone(root), timber(), brass()
-    arcade(place, rock, (-13.4, 12.6), (0.74, 0.67), 21.0, (0.0, 0.0, 0.12, 0.9), half=1.12, pier=0.36, spring=2.15, top=4.55, deep=0.75)
+    arcade(place, rock, ROW_AT, ROW_WAY, 21.0, (0.0, 0.0, 0.12, 0.9), half=1.12, pier=0.36, spring=2.15, top=4.55, deep=0.75)
     arcade(place, rock, (-GATE_HALF - 1.0, GATE_AT), (1, 0), 31.0, (0.0,), half=GATE_HALF, pier=1.0, spring=GATE_SPRING, top=GATE_TOP, deep=1.25, foot=ROCK_AT[2] - 0.2, gate=True)
     for i, side in enumerate((-1, 1)):
-        tower(place, rock, side * 3.75, GATE_AT + 0.75, ROCK_AT[2] - 0.2, 0.78, 6.7 if side < 0 else 6.1, 41.0 + i, False, -0.12 * side, 1.2)
+        tower(place, rock, side * 3.92, GATE_AT + 0.75, ROCK_AT[2] - 0.2, 0.76, 6.95 if side < 0 else 6.3, 41.0 + i, False, -0.12 * side, 1.2)
     for i in range(5):
-        tower(place, rock, (i - 2) * 1.16, GATE_AT + 0.35, GATE_TOP - 0.04, 0.24, 0.5, 45.0 + i, True, 0.0)
+        tower(place, rock, (i - 2) * 1.24, GATE_AT + 0.35, GATE_TOP - 0.04, 0.24, 0.5, 45.0 + i, True, 0.0)
     dais(place, rock)
     bridge(place, rock)
     # Çarkın taş ayağı.
-    prism(place, "ayak", (0, WHEEL[1] + 0.42, ROCK_AT[2] - 0.1), 0.40, [(0, 1.3), (0.25, 1.25), (0.32, 0.86), (1.75, 0.66), (2.05, 0.85), (2.42, 0.80), (2.44, 0.0)], 4, (0, 0, 0.78), rock, 51, (14, 16), 0.012, closed=True, ton=0.95, serit=0.0, cini=0.0, oyuk=0.0)
-    tower(place, rock, 10.3, 16.4, -0.1, 1.45, 6.1, 61.0, True, -0.35, 1.1)
-    arcade(place, rock, (6.1, 18.6), (0.80, -0.60), 23.0, (0.95,), half=1.05, pier=0.42, spring=2.15, top=4.2, deep=0.7)
-    for i, (x, y, base, half, tall, broken, spin) in enumerate(((-7.6, 29.5, 0.4, 1.15, 7.4, False, 0.35), (9.4, 34.0, 0.2, 1.3, 8.6, False, -0.3), (-14.5, 33.0, 0.0, 1.4, 9.0, False, 0.2), (17.5, 29.0, -0.4, 1.3, 7.0, True, -0.2))):
+    prism(place, "ayak", (0, WHEEL[1] + 0.42, ROCK_AT[2] - 0.1), 0.40, [(0, 1.3), (0.25, 1.25), (0.32, 0.86), (2.05, 0.66), (2.35, 0.85), (2.72, 0.80), (2.74, 0.0)], 4, (0, 0, 0.78), rock, 51, (14, 16), 0.012, closed=True, ton=0.95, serit=0.0, cini=0.0, oyuk=0.0)
+    tower(place, rock, 11.4, 16.2, -0.1, 1.45, 5.7, 61.0, True, -0.35, 1.1)
+    arcade(place, rock, (6.5, 18.5), (0.90, -0.44), 23.0, (0.95,), half=1.05, pier=0.42, spring=2.15, top=4.2, deep=0.7)
+    for i, (x, y, base, half, tall, broken, spin) in enumerate(((-12.0, 38.0, 0.6, 1.3, 7.8, False, 0.35), (10.8, 43.0, -0.6, 1.4, 9.6, False, -0.3), (-24.0, 40.0, -0.6, 1.5, 9.4, True, 0.2), (17.4, 47.0, 0.6, 1.3, 7.2, True, -0.2))):
         spire(place, rock, x, y, base, half * 2.0, 5.0 + i * 2.7)
         tower(place, rock, x, y, base - 0.4, half, tall, 71.0 + i, broken, spin)
-    for start, end, seed, tall, ruin in (((-INNER, BRINK + 0.1), (-1.5, BRINK + 0.1), 3.0, 0.46, 0.45), ((1.5, BRINK + 0.1), (INNER, BRINK + 0.1), 5.0, 0.46, 0.40), ((-INNER, BRINK + 0.2), (-INNER - 0.05, 19.6), 7.0, 0.52, 0.30), ((INNER, BRINK + 0.2), (INNER + 0.05, 19.6), 8.0, 0.52, 0.35)):
+    for start, end, seed, tall, ruin in (((-INNER, BRINK + 0.1), (-1.5, BRINK + 0.1), 3.0, 0.40, 0.60), ((1.5, BRINK + 0.1), (INNER, BRINK + 0.1), 5.0, 0.40, 0.55), ((-INNER, BRINK + 0.2), (-INNER - 0.05, BACK[0] - 0.4), 7.0, 0.46, 0.35), ((INNER, BRINK + 0.2), (INNER + 0.05, BACK[1] - 0.4), 8.0, 0.46, 0.45)):
         parapet(place, rock, start, end, seed, tall, ruin)
     for x in (-1.48, 1.48):
         prism(place, "baba", (x, BRINK + 0.05, -0.2), 0.34, [(0, 1.0), (0.98, 0.95), (1.02, 1.18), (1.14, 1.18), (1.30, 0.5), (1.38, 0.0)], 4, (0, 0, 0.78), rock, 56 + round(x), (12, 16), 0.012, closed=True, ton=1.0, serit=0.0, cini=0.0, oyuk=0.0)
@@ -540,8 +546,8 @@ def build(place, root):
         place.tube("agac", path, thick, skin, 14 if j == 0 else 9, 9 if j == 0 else 7, seam=(0, 1, 0.1), dense=(260, 80), shape=ridges, yosun=0.05, kenar=0.0, ton=1.0, isik=0.0)
     # Kemerlerden dışarı uzanan eski çatı kirişleri.
     for i, s in enumerate((0.9, 2.0, 3.1, 4.3, 5.4, 6.7)):
-        x, y = -13.4 + 0.743 * s, 12.6 + 0.669 * s
-        place.tube("kiris", [(x - 0.4, y + 0.45, 4.30), (x + 0.20, y - 0.22, 4.24), (x + 0.75 + 0.1 * (i % 2), y - 0.83, 4.16)], 0.075, wood, 3, 6, seam=(0, 0.3, 1), dense=(60, 40))
+        x, y = ROW_AT[0] + 0.55 * s, ROW_AT[1] + 0.835 * s
+        place.tube("kiris", [(x - 0.5, y + 0.33, 4.30), (x + 0.25, y - 0.16, 4.24), (x + 0.94 + 0.1 * (i % 2), y - 0.62, 4.16)], 0.075, wood, 3, 6, seam=(0, 0.3, 1), dense=(60, 40))
 
 
 # --- Çark ve bitkiler ---
@@ -591,14 +597,15 @@ def foliage():
     layers.append(("agac", 11.3, b, 0))
     for i, (s, y_top, count, length) in enumerate(((1.35, 4.45, 7, 1.5), (3.9, 4.45, 6, 1.1), (6.4, 4.35, 8, 1.7))):
         b = plants.Bunch()
-        x, y = -13.4 + 0.743 * s, 12.6 + 0.669 * s - 0.16
+        x, y = ROW_AT[0] + 0.55 * s + 0.12, ROW_AT[1] + 0.835 * s - 0.08
         for k in range(count):
             plants.vine(b, (x + 0.13 * (k - count / 2), y, y_top + 0.05), length * (0.55 + 0.45 * math.sin(k * 2.1 + i)), 90 + i * 20 + k, 0.10, (0.84, 1.0))
         layers.append((f"sarmasik-{i}", y, b, 1))
     for name, away, spots in (("ot-sol", 10.0, ((-4.6, 10.0, 0.34), (-2.6, 10.05, 0.26), (-6.4, 9.9, 0.42), (-8.3, 9.9, 0.5))), ("ot-sag", 10.05, ((2.9, 10.05, 0.30), (4.9, 10.0, 0.40), (6.8, 9.95, 0.46), (8.9, 10.0, 0.5)))):
         b = plants.Bunch()
         for i, (x, y, tall) in enumerate(spots):
-            plants.grass(b, (x, y, -0.02), tall, 150, 0.30, 800 + i + (100 if x > 0 else 0), (0.78, 0.95))
+            for k in range(3):
+                plants.grass(b, (x + 0.34 * (k - 1), y, -0.02), tall * (1.0, 0.8, 0.6)[(k + i) % 3], 230, 0.34, 800 + 7 * i + k + (100 if x > 0 else 0), (0.83, 0.96))
         layers.append((name, away, b, 0))
     for name, _, bunch, _ in layers:
         bunch.made(name, (leaf, twig))
@@ -615,10 +622,10 @@ FLAGS = [
 ]
 # İpe dizili küçük flamalar: iki uç (x, yukarı, z), sarkma, kaç tane.
 STRINGS = [
-    [-5.75, 4.05, round(FIGHT_Y - 18.9, 2), -2.75, 5.75, round(FIGHT_Y - GATE_AT + 0.05, 2), 0.55, 11],
-    [2.75, 5.75, round(FIGHT_Y - GATE_AT + 0.05, 2), 9.2, 4.9, round(FIGHT_Y - 15.3, 2), 0.95, 17],
+    [-7.4, 4.45, round(FIGHT_Y - 19.2, 2), -3.2, 6.2, round(FIGHT_Y - GATE_AT + 0.1, 2), 0.70, 13],
+    [3.2, 6.1, round(FIGHT_Y - GATE_AT + 0.1, 2), 10.4, 4.7, round(FIGHT_Y - 15.0, 2), 1.0, 19],
 ]
 # Kayan bulut perdeleri: ortası (x, yukarı, z), en, boy, hız, güç.
-MISTS = [[0, -1.5, -8.6, 34, 2.6, 0.030, 0.55], [0, -0.9, -20.5, 70, 4.6, 0.016, 0.75], [0, 0.2, -31.0, 110, 7.5, 0.009, 0.70]]
+MISTS = [[0, -1.6, -9.5, 34, 2.8, 0.030, 0.60], [0, -1.4, -23.0, 80, 5.0, 0.016, 0.80], [0, -0.6, -36.0, 130, 8.0, 0.009, 0.75]]
 _length = math.sqrt(sum(v * v for v in SUN))
 GAME = {"nature": "high", "flags": [[round(v, 3) for v in f] for f in FLAGS], "strings": STRINGS, "mists": MISTS, "wall": 62, "sun": [round(SUN[0] / _length, 3), round(SUN[2] / _length, 3), round(-SUN[1] / _length, 3)], "sunColor": [1.0, 0.90, 0.76], "sunPower": 4.6, "shadow": 0.55, "gain": 1.15}
