@@ -28,7 +28,7 @@ export const GROUNDS: Record<ArenaId, Ground> = {
     dust: [0xcdb896, 0xa8946f], thick: 0.38, grains: [0x9a8464, 0x6f5c44],
     leaves: { count: 9, size: 0.06, colors: [0xb59a5e, 0x8f7a4a] },
   },
-  gece: { dust: [0xb8632f, 0x8a4520], thick: 0.4, grains: [0xd9793a, 0x9c4c20] },
+  gece: { dust: [0xa88474, 0x7d6266], thick: 0.4, grains: [0xb98f74, 0x8f6b5a] },
   yanardag: { dust: [0x3a2b27, 0x554640], thick: 0.42, grains: [0x2a1f1c, 0x6a5148], embers: [0xff5a1e, 0xff9a3a, 0xffd080] },
 };
 

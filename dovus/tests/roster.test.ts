@@ -115,20 +115,20 @@ describe('dövüş yerleri', () => {
   });
 
   const solid = ARENA_IDS.filter((id) => JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString()).solid);
-  it('Sonbahar Ormanı, Gün Batımı Sahili, Donmuş Göl ve Terk Edilmiş Avlu gerçek 3D', () => expect(solid).toEqual(['orman', 'sahil', 'gol', 'avlu']));
+  it('Yanardağ Eteği dışındaki yerler gerçek 3D', () => expect(solid).toEqual(['orman', 'sahil', 'gol', 'avlu', 'gece']));
 
   it.each(solid)('%s: 3D modeli hafif, dövüş alanı düz ve boş', (id) => {
     for (const part of ['yapi', 'zemin']) expect(statSync(asset(`arenas/${id}-${part}.webp`)).size).toBeLessThan(2_500_000);
     const { corners, triangles } = arenaModel(id);
     const { nature } = JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString());
     // Yapılar buzdaki ve sudaki aynaları için iki kez çizilir. Yer başına söz verilen sınır 30 bin üçgendir.
-    expect(triangles('zemin') + (['forest', 'high'].includes(nature) ? 1 : 2) * triangles('yapi')).toBeLessThan(27_000);
+    expect(triangles('zemin') + (['forest', 'high', 'desert'].includes(nature) ? 1 : 2) * triangles('yapi')).toBeLessThan(27_000);
     for (const [x, y, z] of corners('zemin')) if (Math.abs(x) < 6 && Math.abs(z) < 3.5) expect(Math.abs(y)).toBeLessThan(0.005);
     // Dövüşçüler ve kamera yapıların önünde kalır.
     for (const [, , z] of corners('yapi')) expect(z).toBeLessThan(-2.5);
   });
 
-  it.each([['orman', 10], ['sahil', 4], ['avlu', 6]] as const)('%s: yaprak levhaları ve ışık demetleri dövüşçülerin arkasında', (id, fewest) => {
+  it.each([['orman', 10], ['sahil', 4], ['avlu', 6], ['gece', 6]] as const)('%s: yaprak levhaları ve ışık demetleri dövüşçülerin arkasında', (id, fewest) => {
     const { leaves, beams = [] } = JSON.parse(readFileSync(asset(`arenas/${id}.json`)).toString());
     expect(statSync(asset(`arenas/${id}-yaprak.webp`)).size).toBeLessThan(1_500_000);
     expect(leaves.length).toBeGreaterThan(fewest);
@@ -193,6 +193,43 @@ describe('dövüş yerleri', () => {
       expect(speed).toBeGreaterThan(0);
       expect(power).toBeLessThan(1);
     }
+  });
+
+  it('Yıldızlı Çöl: kıvılcımlar direklerin tepesinde, yıldızlar yukarıda, fırtına uzakta', () => {
+    const { storms, arcs, stars, mists } = JSON.parse(readFileSync(asset('arenas/gece.json')).toString());
+    const desert = readFileSync(new URL('../arena/gece.py', import.meta.url), 'utf8');
+    const numbers = (name: string) => desert.match(new RegExp(`^${name} = (.*)$`, 'm'))![1].match(/-?[\d.]+/g)!.map(Number);
+    expect(storms.flat()).toEqual(numbers('STORMS'));
+    const rods = numbers('RODS');
+    const [rx, ry, rz, size] = numbers('RING_AT, RING_SIZE');
+    for (const [x0, y0, z0, x1, y1, z1, wide, often] of arcs) {
+      const onRod = [...Array(rods.length / 3).keys()].some((i) => Math.hypot(rods[i * 3] - x0, rods[i * 3 + 2] - y0, 5 - rods[i * 3 + 1] - z0) < 0.01);
+      const inRing = Math.hypot(rx - x0, rz - y0) < size && Math.abs(5 - ry - z0) < 1;
+      expect(onRod || inRing).toBe(true);
+      expect(Math.min(z0, z1)).toBeLessThan(-2.5);
+      expect(Math.min(y0, y1)).toBeGreaterThan(1.2);
+      expect(Math.hypot(x1 - x0, y1 - y0)).toBeGreaterThan(wide);
+      expect(often).toBeLessThanOrEqual(0.5); // Dövüşte göz oraya kaymasın diye çoğu zaman sönüktür.
+    }
+    for (const [turn, up, wide] of stars) {
+      expect(Math.abs(turn)).toBeLessThan(72);
+      expect(up).toBeGreaterThan(4);
+      expect(wide).toBeLessThan(0.25);
+    }
+    for (const [, y, z, , tall, , power] of mists) {
+      expect(z).toBeLessThan(-2.5);
+      expect(y + tall / 2).toBeLessThan(2.6);
+      expect(power).toBeLessThan(0.5);
+    }
+  });
+
+  it('Yıldızlı Çöl: alevler çanakların üstünde', () => {
+    const desert = readFileSync(new URL('../arena/gece.py', import.meta.url), 'utf8');
+    const [x0, y0, x1, y1, top] = desert.match(/^BOWLS, BOWL_TOP = (.*)$/m)![1].match(/-?[\d.]+/g)!.map(Number);
+    const { places, height, flame } = FIRES.gece!;
+    expect(places).toEqual([[x0, expect.closeTo(5 - y0)], [x1, expect.closeTo(5 - y1)]]);
+    expect(height + 0.2 - flame.height * 0.05).toBeLessThan(top);
+    expect(height + 0.2 - flame.height * 0.05).toBeGreaterThan(top - 0.3);
   });
 
   it('Donmuş Göl: buz alevleri çanakların üstünde', () => {

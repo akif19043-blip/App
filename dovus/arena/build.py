@@ -29,7 +29,6 @@ THUMB = (320, 180)
 # Çekim klasöründeki `ad_gorunum.png` ve `ad_isik.exr` kullanılır. Dövüşçülere vuran ana ışık (ateş) burada yazar:
 # yönü, rengi ve gücü. `gain` çevreden gelen yumuşak ışığı artırır; karanlıkta dövüşçüler seçilsin.
 RENDERED = {
-    "gece": {"wall": 17, "sun": (-0.5, 0.6, 0.62), "sunColor": (1.0, 0.66, 0.42), "sunPower": 7.5, "shadow": 0.6, "gain": 11.0},
     "yanardag": {"wall": 40, "lava": True, "sun": (-0.4, 0.75, 0.5), "sunColor": (1.0, 0.64, 0.44), "sunPower": 3.6, "shadow": 0.6, "gain": 2.5},
 }
 

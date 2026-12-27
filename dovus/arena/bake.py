@@ -1,6 +1,6 @@
 """Gerçek 3D dövüş yerlerini kurar, ışıklarını dokulara işler ve oyunun dosyalarını yazar.
 
-    python arena/bake.py <yüzey taramaları> <çalışma klasörü> <gol|orman|sahil|avlu> <bölüm> [ölçek] [örnek]
+    python arena/bake.py <yüzey taramaları> <çalışma klasörü> <gol|orman|sahil|avlu|gece> <bölüm> [ölçek] [örnek]
 
 Bölümler ayrı ayrı çalışır; uzun sürenler yan yana koşabilir:
   gok     gök ve uzak dağlar (resim)

@@ -23,20 +23,20 @@ Dövüşçüler ve yüz resimleri (sona ad yazılırsa yalnızca o üretilir, ö
 /tmp/dovus/venv/bin/python blender/portraits.py /tmp/dovus/ara public/portraits
 ```
 
-Dövüş yerleri (çekim iki yer için toplam yarım saat kadar sürer; komutun sonuna `0.25` yazılırsa iki dakikalık küçük bir deneme çıkar):
+Yanardağ Eteği (çekim çeyrek saat kadar sürer; ilk komutun sonuna `0.25` yazılırsa iki dakikalık küçük bir deneme çıkar):
 
 ```sh
-for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/yer $ad; done
+/tmp/dovus/venv/bin/python arena/render.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/yer yanardag
 /tmp/dovus/venv/bin/python arena/build.py /tmp/dovus/yer public/arenas
 ```
 
-Gerçek 3D yerler (şimdilik `gol`, `orman`, `sahil` ve `avlu`; her biri yarım saat kadar sürer). `yapi`, `zemin` ve `isik` 4'er GB bellek ister:
+Gerçek 3D yerler (`gol`, `orman`, `sahil`, `avlu` ve `gece`; her biri yarım saat kadar sürer). `yapi`, `zemin` ve `isik` 4'er GB bellek ister:
 15 GB'lık bilgisayarda `isik` öbürleri bitince koşar. `oyun` en son çalışır.
-Ormanda, sahilde ve avluda bölümler ikişer ikişer koşar (`gok` ile `yaprak`, sonra `zemin` ile `yapi`, sonra `isik`); 24, 26, 16, 16 ve 40 örnek yeter.
+`gol` dışındakilerde bölümler ikişer ikişer koşar (`gok` ile `yaprak`, sonra `zemin` ile `yapi`, sonra `isik`); 24, 26, 16, 16 ve 40 örnek yeter.
 Sona `0.5 8` yazılırsa birkaç dakikalık küçük bir deneme çıkar; o zaman `oyun` bölümüne de `0.5` yazılır.
 
 ```sh
-yer() { /tmp/dovus/venv/bin/python arena/bake.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/gol gol "$@"; }   # öbürleri için: /tmp/dovus/orman orman, /tmp/dovus/sahil sahil, /tmp/dovus/avlu avlu
+yer() { /tmp/dovus/venv/bin/python arena/bake.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/gol gol "$@"; }   # öbürleri için: /tmp/dovus/orman orman, /tmp/dovus/sahil sahil, /tmp/dovus/avlu avlu, /tmp/dovus/gece gece
 yer gok 1 48 & yer zemin 1 32 & yer yapi 1 32 & wait
 yer isik 1 64 && yer oyun 1 && cp /tmp/dovus/gol/oyun/* public/arenas/
 yer bak 1 12 0,5 3,7   # pişirmeden hızlı bakış: oyundaki kameranın x ve z yeri
@@ -61,13 +61,14 @@ yer yapi 1 24 basamak,sutun   # küçük düzeltmeden sonra yalnızca bu yüzeyl
 | `fighters.py`, `geometry.py`, `texture.py`, `rig.py` | Dövüşçü temeli, yüz ifadeleri (`FACES`), sallanan kemikler; ağ, doku ve iskelet araçları |
 | `build.py` | Hepsini birleştirip GLB yazma |
 | `portraits.py` | Seçim ekranındaki yüz resimleri |
-| `../arena/render.py` | Yıldızlı Çöl ve Yanardağ Eteği sahneleri |
+| `../arena/render.py` | Yanardağ Eteği sahnesi |
 | `../arena/temple.py` | Yanardağ Eteği'nin taş yapıları: döşeme, taç kapı, duvar, sütun, zincir, ön taşlar |
-| `../arena/build.py` | Yıldızlı Çöl ve Yanardağ Eteği çekimlerini oyuna hazırlama: kesit, küçük resim, ışık, önde duran yapılar |
+| `../arena/build.py` | Yanardağ Eteği çekimini oyuna hazırlama: kesit, küçük resim, ışık, önde duran yapılar |
 | `../arena/gol.py` | Donmuş Göl: gök, dağlar, buz ve taş malzemeleri, zemin, bütün yapılar, ışıklar, pus |
 | `../arena/orman.py` | Sonbahar Ormanı: gök, uzak orman, kabuk ve taş malzemeleri, zemin ve dökülmüş yapraklar, ulu ağaç, kökler, mühür, dikili taşlar, bitkilerin yeri, ışıklar, pus |
 | `../arena/sahil.py` | Gün Batımı Sahili: gök, adalar, mozaik döşeme, suyun derinliği, batık sütunlar, kemerler, istiridye, palmiyeler, ışıklar, pus |
 | `../arena/avlu.py` | Terk Edilmiş Avlu: gök, bulut denizi, doruklar, döşeme ve uçurum, köprü, kapı ve çark, kemerler, rüzgâr kuleleri, ağaç, bayrakların ve bulutların yeri, ışık, pus |
+| `../arena/gece.py` | Yıldızlı Çöl: gök, Samanyolu, fırtına bulutları, kum tepeleri, döşeme ve takımyıldızlar, taş çember, bakır halkalar ve direkler, kayalar, kokerbum ağaçları, şimşeklerin ve kıvılcımların yeri, ışık, pus |
 | `../arena/plants.py` | Yaprak, dal, eğrelti, ot ve sarmaşık |
 | `../arena/solid.py` | 3D yerlerin araçları: gürültü, ızgara yüzeyler, malzeme yazma, dokuya dizme, oyunun hafif modeli |
 | `../arena/bake.py` | 3D yerin ışığını dokulara işleme ve `public/arenas/` dosyalarını yazma |

@@ -1,6 +1,6 @@
-"""Fotoğrafı olmayan dövüş yerlerini Blender Cycles ile çeker.
+"""Resim olan dövüş yerini Blender Cycles ile çeker. Gerçek 3D olanları `bake.py` pişirir.
 
-    python arena/render.py <fotoğraf klasörü> <çalışma klasörü> <gece|yanardag> [ölçek] [on|zemin]
+    python arena/render.py <fotoğraf klasörü> <çalışma klasörü> <yanardag> [ölçek] [on|zemin]
 
 Yüzeyler gerçek taş taramalarıdır; gökyüzü gerçek fotoğraftır. Çıktılar `build.py` içindir:
   ad_gorunum.png  kameranın gördüğü kesit
@@ -86,7 +86,7 @@ def stone(root, name, scan_name, size, bright=1.0, tint=(1, 1, 1), wall=False):
     bump = nodes.new("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 0.05
     bump.inputs["Strength"].default_value = 0.8
-    links.new(blend("disp" if scan_name != "sandstone_cracks" else "AO"), bump.inputs["Height"])
+    links.new(blend("disp"), bump.inputs["Height"])
     links.new(bump.outputs["Normal"], shader.inputs["Normal"])
     return material
 
@@ -166,36 +166,6 @@ def sky(path, azimuth, power, squeeze=1.0, tint=(1, 1, 1), lift=0.0):
     links.new(photo.outputs["Color"], dye.inputs[6])
     links.new(dye.outputs[2], nodes["Background"].inputs[0])
     nodes["Background"].inputs[1].default_value = power
-
-
-def scatter(material, count, near, far, small, big, seed):
-    """Dövüş alanının dışına serpilmiş taşlar."""
-    dice = random.Random(seed)
-    for i in range(count):
-        for _ in range(50):
-            distance, angle = dice.uniform(near, far), math.radians(dice.uniform(-68, 68))
-            x, y = distance * math.sin(angle), distance * math.cos(angle)
-            if y > 8.6 or abs(x) > 7.5:
-                break
-        size = dice.uniform(small, big) * (0.5 + distance / far)
-        rock(material, (x, y, size * 0.12), (size, size * dice.uniform(0.7, 1.2), size * dice.uniform(0.6, 1)), i + seed, detail=4)
-
-
-def night(root):
-    sky(os.path.join(root, "asset/backstops/dikhololo_night_edit.jpg"), -62, 1.35, squeeze=1.9)
-    sand = stone(root, "zemin", "sandstone_cracks", 3.4, 0.75, (1.0, 0.86, 0.74))
-    cliff = stone(root, "kaya", "rock_05", 2.6, 0.9, (1.0, 0.80, 0.64), wall=True)
-    ground(sand)
-    scatter(cliff, 46, 9, 30, 0.25, 0.9, 3)
-    for i, (x, y, w, h) in enumerate([(-15, 21, 7, 7.5), (-24, 31, 10, 11), (17, 24, 6.5, 6.2), (28, 34, 12, 10), (-7, 46, 9, 5), (9, 52, 11, 5.5)]):
-        rock(cliff, (x, y, 0), (w, w * 0.7, h), 11 + i, detail=6, flat=1)
-    fire = (1.0, 0.42, 0.13)
-    # Bu ikisi oyundaki mangalların ışığıdır; mangalları `src/render/braziers.ts` koyar.
-    for x in (-3.9, 3.9):
-        glow((x, 7.9, 1.55), 0.16, 420, fire)
-    glow((-2.5, -2.6, 1.6), 0.4, 520, fire)
-    glow((10, 19, 1.0), 0.4, 500, fire)
-    glow((-10, 16, 0.8), 0.4, 380, fire)
 
 
 def lava_material(root):
@@ -685,7 +655,7 @@ def main():
     scale = float(sys.argv[4]) if len(sys.argv) > 4 else 1
     os.makedirs(work, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = {"gece": night, "yanardag": volcano}[name](root) or {}
+    scene = {"yanardag": volcano}[name](root) or {}
     samples = 32 if scale == 1 else 24
     part = sys.argv[5] if len(sys.argv) > 5 else ""  # `on`: yalnızca önde duran yapılar. `zemin`: yalnızca kalanı.
     if "far" in scene and part != "zemin":
