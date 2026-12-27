@@ -2,7 +2,7 @@
 
 Three.js ile telefon için 1'e 1 dövüş oyunu. Teknik kurallar `CLAUDE.md` dosyasında.
 
-**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcı görünüş için altı adımlık kendi sırasını verdi (Aşama 16). 1. adım (Kor) onaylandı. 2. adım (öbür beş dövüşçü) de onaylandı. 3. adımda dövüş yerleri gerçek 3D oluyor: Donmuş Göl ve Sonbahar Ormanı onaylandı, Gün Batımı Sahili yapıldı ve kullanıcının bakması bekleniyor. Beğenirse öbür üç yer sırayla yapılır.
+**Şu anki durum:** Aşama 1-13 bitti. Aşama 14 (arkadaşınla internetten maç) sunucu hesabını bekliyor. Aşama 17 ve 18 (altı dövüşçünün güçleri ve komboları) yapıldı. Kullanıcı görünüş için altı adımlık kendi sırasını verdi (Aşama 16). 1. adım (Kor) onaylandı. 2. adım (öbür beş dövüşçü) de onaylandı. 3. adımda dövüş yerleri gerçek 3D oluyor: Donmuş Göl, Sonbahar Ormanı ve Gün Batımı Sahili onaylandı, Terk Edilmiş Avlu yapıldı ve kullanıcının bakması bekleniyor. Beğenirse öbür iki yer sırayla yapılır.
 
 ## Oyun
 
@@ -548,8 +548,8 @@ Bilinen küçük kusur: yere düşen dövüşçünün ön kumaşı bazen kısa b
 |---|---|---|
 | Donmuş Göl (Ayaz) | Gölün ortasında yıkık buz tapınağı: kırık kemer, ışıldayan buz kristali, buzlu sütunlar, donmuş dev dalga, kuzey ışığı | Yapıldı, onaylandı |
 | Sonbahar Ormanı (Toprak) | Köklerinin üstünde duran ulu ağaç, kök kemerinin içinde ışıyan taş mühür, dev gövdeler, yosunlu dikili taşlar, devrilmiş kütük, süzülen ışık | Yapıldı, onaylandı |
-| Gün Batımı Sahili (Derya) | Yarısı suya batmış tapınak, içinde inci yanan dev istiridye, mozaik döşeme, kıyıya gelip çekilen deniz, denize uzanan kemerler, palmiyeler | Yapıldı, bakılması bekleniyor |
-| Terk Edilmiş Avlu (Poyraz) | Dağın tepesinde rüzgârlı eski avlu: kemerler, uçuşan bayraklar, aşağıda bulutlar | Bekliyor |
+| Gün Batımı Sahili (Derya) | Yarısı suya batmış tapınak, içinde inci yanan dev istiridye, mozaik döşeme, kıyıya gelip çekilen deniz, denize uzanan kemerler, palmiyeler | Yapıldı, onaylandı |
+| Terk Edilmiş Avlu (Poyraz) | Bulutların üstünde rüzgârlı eski avlu: uçurumun üstünden ince köprü, ucundaki kapıda dönen rüzgâr çarkı, sivri kemerler, rüzgâr kuleleri, uçuşan bayraklar, rüzgârda eğilmiş ağaç | Yapıldı, bakılması bekleniyor |
 | Yıldızlı Çöl (Şimşek) | Kayaların arasında taş çember, bakır direkler, uzakta çakan şimşek | Bekliyor |
 | Yanardağ Eteği (Kor) | Görünüşü kalır, yapıları gerçek 3D olur | Bekliyor |
 
@@ -562,7 +562,10 @@ Bilinen küçük kusur: yere düşen dövüşçünün ön kumaşı bazen kısa b
 - [x] Kullanıcı ormandan sonra devam edilmesini istedi
 - [x] Gün Batımı Sahili'nin döşemesi, sütunları, kirişleri, kemerleri, istiridyesi, kayaları ve palmiye gövdeleri gerçek 3D; yapraklar ve otlar saydam levha
 - [x] Sahilde canlı olanlar: kıyıya gelip çekilen deniz, yürüyen köpük, suda titreyen yansımalar ve gün batımı parıltısı, istiridyeden dökülen sular, inci, sallanan palmiyeler
-- [ ] Kullanıcı sahile telefonda baktı ve beğendi; FPS 60'ın altına düşmüyor
+- [x] Kullanıcı sahilden sonra devam edilmesini istedi
+- [x] Terk Edilmiş Avlu'nun döşemesi, köprüsü, kapısı, kemerleri, kuleleri, korkulukları, taşları ve ağaç gövdesi gerçek 3D; çark, yapraklar, sarmaşık ve otlar saydam levha
+- [x] Avluda canlı olanlar: dönen rüzgâr çarkı, dalgalanan dört bayrak ve ipe dizili flamalar, uçurumda kayan bulutlar, rüzgârın önünde uçan kuru otlar, sallanan ağaç
+- [ ] Kullanıcı avluya telefonda baktı ve beğendi; FPS 60'ın altına düşmüyor
 
 **4. adıma kalan efekt işleri**
 

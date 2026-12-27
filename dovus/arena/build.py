@@ -1,8 +1,6 @@
-"""Resim olan dövüş yerlerini 360° görüntülerden hazırlar. Gerçek 3D olanları `bake.py` hazırlar.
+"""Resim olan dövüş yerlerini `render.py` çekimlerinden hazırlar. Gerçek 3D olanları `bake.py` hazırlar.
 
-    python arena/build.py <fotoğraf klasörü> <çekim klasörü> <çıktı> [ad...]
-
-`RENDERED` içindekiler fotoğraf değildir; önce `render.py` ile çekilir.
+    python arena/build.py <çekim klasörü> <çıktı> [ad...]
 
 Her yer için üç dosya yazar:
   ad.webp        kameranın gördüğü kesit (gökyüzü, uzak ve zemin birlikte)
@@ -23,17 +21,11 @@ Image.MAX_IMAGE_PIXELS = None
 
 # Görüntünün kesiti: bakış yönünün iki yanı ve yukarısı/aşağısı (derece).
 SIDE, UP, DOWN = 72, 48, 68
-PIXELS_PER_DEGREE = 22.75
 ENV = (128, 64)
 LUMA = np.array([0.2126, 0.7152, 0.0722])
 THUMB = (320, 180)
 
-# azimuth: fotoğrafta kameranın baktığı yön (0 = görüntünün ortası, sağa artı).
 # wall: zeminin bitip arkadaki görüntünün dikildiği uzaklık (metre).
-ARENAS = {
-    "avlu": {"photo": "asset/backstops/abandoned_tank_farm_02.jpg", "light": "asset/hdris/abandoned_tank_farm_02_2k.hdr", "azimuth": -92, "wall": 20},
-}
-
 # Çekim klasöründeki `ad_gorunum.png` ve `ad_isik.exr` kullanılır. Dövüşçülere vuran ana ışık (ateş) burada yazar:
 # yönü, rengi ve gücü. `gain` çevreden gelen yumuşak ışığı artırır; karanlıkta dövüşçüler seçilsin.
 RENDERED = {
@@ -53,21 +45,6 @@ def load_hdr(path):
 
 def linear(srgb):
     return np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
-
-
-def crop(photo, azimuth):
-    w, h = photo.size
-    per = w / 360
-    middle = w / 2 + azimuth * per
-    left, right = round(middle - SIDE * per), round(middle + SIDE * per)
-    top, bottom = round((90 - UP) * per), round((90 + DOWN) * per)
-    wide = Image.new("RGB", (w * 3, bottom - top))
-    band = photo.crop((0, top, w, bottom))
-    for i in range(3):
-        wide.paste(band, (i * w, 0))
-    out = wide.crop((left + w, 0, right + w, bottom - top))
-    scale = min(1, PIXELS_PER_DEGREE / per)
-    return out.resize((round(2 * SIDE * per * scale), round((UP + DOWN) * per * scale)), Image.LANCZOS)
 
 
 def thumbnail(shown):
@@ -97,10 +74,9 @@ def rgbe(rgb):
     return base64.b64encode(data.tobytes()).decode()
 
 
-def light(hdr, shown, azimuth):
+def light(hdr, shown):
     """Güneşi ışık küresinden ayırır: küre yumuşak ışığı, güneş gölgeyi verir."""
     h, w = hdr.shape[:2]
-    hdr = np.roll(hdr, -round(azimuth / 360 * w), axis=1)
     way, area = directions(w, h)
     area = area * (np.pi / h) * (2 * np.pi / w)
     glow = hdr @ LUMA
@@ -112,7 +88,7 @@ def light(hdr, shown, azimuth):
     sun = (way * (above * area)[..., None]).sum((0, 1))
     sun /= np.linalg.norm(sun) + 1e-9
 
-    # Fotoğraf ile ışığı aynı parlaklığa getir: karakter yere ait görünsün.
+    # Resim ile ışığı aynı parlaklığa getir: karakter yere ait görünsün.
     floor_hdr = np.median(glow[round(h * 0.6):round(h * 0.8), w // 3:w * 2 // 3])
     lum = linear(np.asarray(shown, dtype=np.float32) / 255) @ LUMA
     rows = lum.shape[0]
@@ -140,10 +116,10 @@ def light(hdr, shown, azimuth):
     }
 
 
-def write(out, name, shown, hdr, azimuth, fixed, front=None):
+def write(out, name, shown, hdr, fixed, front=None):
     shown.save(os.path.join(out, f"{name}.webp"), quality=76, method=6)
     thumbnail(shown).save(os.path.join(out, f"{name}-kucuk.webp"), quality=74, method=6)
-    env, info = light(hdr, shown, azimuth)
+    env, info = light(hdr, shown)
     fixed = dict(fixed)
     env = env * fixed.pop("gain", 1.0)
     info.update(fixed)
@@ -157,20 +133,15 @@ def write(out, name, shown, hdr, azimuth, fixed, front=None):
 
 
 def main():
-    root, work, out, *names = sys.argv[1:]
-    for name in names or [*ARENAS, *RENDERED]:
-        if name in RENDERED:
-            shown = Image.open(os.path.join(work, f"{name}_gorunum.png")).convert("RGB")
-            fixed, front = RENDERED[name], None
-            if os.path.exists(os.path.join(work, f"{name}_on.json")):
-                with open(os.path.join(work, f"{name}_on.json")) as f:
-                    fixed = {**fixed, **json.load(f)}
-                front = Image.open(os.path.join(work, f"{name}_on.png"))
-            write(out, name, shown, load_hdr(os.path.join(work, f"{name}_isik.exr")), 0, fixed, front)
-            continue
-        spec = ARENAS[name]
-        photo = Image.open(os.path.join(root, spec["photo"])).convert("RGB")
-        write(out, name, crop(photo, spec["azimuth"]), load_hdr(os.path.join(root, spec["light"])), spec["azimuth"], {"wall": spec["wall"]})
+    work, out, *names = sys.argv[1:]
+    for name in names or RENDERED:
+        shown = Image.open(os.path.join(work, f"{name}_gorunum.png")).convert("RGB")
+        fixed, front = RENDERED[name], None
+        if os.path.exists(os.path.join(work, f"{name}_on.json")):
+            with open(os.path.join(work, f"{name}_on.json")) as f:
+                fixed = {**fixed, **json.load(f)}
+            front = Image.open(os.path.join(work, f"{name}_on.png"))
+        write(out, name, shown, load_hdr(os.path.join(work, f"{name}_isik.exr")), fixed, front)
 
 
 if __name__ == "__main__":

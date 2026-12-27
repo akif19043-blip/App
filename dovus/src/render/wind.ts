@@ -47,7 +47,7 @@ export function cloths(flags: Flag[], lines: Line[]): THREE.BufferGeometry {
         const along = t * long * (row === 1 ? 0.86 : 1);
         const k = along / long;
         const sag = 0.10 * long * k * k;
-        add([x + along * 0.97, y - (tall - high) * 0.5 - high * v - sag, z], [along, v], dye, [0, 0.20 * k ** 0.7, 0.075 * k, along], i * 2.3 + v * 0.5);
+        add([x + along * 0.97, y - (tall - high) * 0.5 - high * v - sag, z], [along, v], dye, [0, 0.24 * k ** 0.7, 0.11 * k, along], i * 2.3 + v * 0.5);
         if (column === 0 || row === 0) continue;
         const corner = first + column * (rows + 1) + row;
         const before = corner - rows - 1;

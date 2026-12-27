@@ -27,16 +27,16 @@ Dövüş yerleri (çekim iki yer için toplam yarım saat kadar sürer; komutun 
 
 ```sh
 for ad in gece yanardag; do /tmp/dovus/venv/bin/python arena/render.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/yer $ad; done
-/tmp/dovus/venv/bin/python arena/build.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/yer public/arenas
+/tmp/dovus/venv/bin/python arena/build.py /tmp/dovus/yer public/arenas
 ```
 
-Gerçek 3D yerler (şimdilik `gol`, `orman` ve `sahil`; her biri yarım saat kadar sürer). `yapi`, `zemin` ve `isik` 4'er GB bellek ister:
+Gerçek 3D yerler (şimdilik `gol`, `orman`, `sahil` ve `avlu`; her biri yarım saat kadar sürer). `yapi`, `zemin` ve `isik` 4'er GB bellek ister:
 15 GB'lık bilgisayarda `isik` öbürleri bitince koşar. `oyun` en son çalışır.
-Ormanda ve sahilde bölümler ikişer ikişer koşar (`gok` ile `yaprak`, sonra `zemin` ile `yapi`, sonra `isik`); 24, 26, 16, 16 ve 40 örnek yeter.
+Ormanda, sahilde ve avluda bölümler ikişer ikişer koşar (`gok` ile `yaprak`, sonra `zemin` ile `yapi`, sonra `isik`); 24, 26, 16, 16 ve 40 örnek yeter.
 Sona `0.5 8` yazılırsa birkaç dakikalık küçük bir deneme çıkar; o zaman `oyun` bölümüne de `0.5` yazılır.
 
 ```sh
-yer() { /tmp/dovus/venv/bin/python arena/bake.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/gol gol "$@"; }   # öbürleri için: /tmp/dovus/orman orman, /tmp/dovus/sahil sahil
+yer() { /tmp/dovus/venv/bin/python arena/bake.py /tmp/dovus/aframe-enviropacks/package /tmp/dovus/gol gol "$@"; }   # öbürleri için: /tmp/dovus/orman orman, /tmp/dovus/sahil sahil, /tmp/dovus/avlu avlu
 yer gok 1 48 & yer zemin 1 32 & yer yapi 1 32 & wait
 yer isik 1 64 && yer oyun 1 && cp /tmp/dovus/gol/oyun/* public/arenas/
 yer bak 1 12 0,5 3,7   # pişirmeden hızlı bakış: oyundaki kameranın x ve z yeri
@@ -63,10 +63,11 @@ yer yapi 1 24 basamak,sutun   # küçük düzeltmeden sonra yalnızca bu yüzeyl
 | `portraits.py` | Seçim ekranındaki yüz resimleri |
 | `../arena/render.py` | Yıldızlı Çöl ve Yanardağ Eteği sahneleri |
 | `../arena/temple.py` | Yanardağ Eteği'nin taş yapıları: döşeme, taç kapı, duvar, sütun, zincir, ön taşlar |
-| `../arena/build.py` | Fotoğrafı oyuna hazırlama: kesit, küçük resim, ışık, önde duran yapılar |
+| `../arena/build.py` | Yıldızlı Çöl ve Yanardağ Eteği çekimlerini oyuna hazırlama: kesit, küçük resim, ışık, önde duran yapılar |
 | `../arena/gol.py` | Donmuş Göl: gök, dağlar, buz ve taş malzemeleri, zemin, bütün yapılar, ışıklar, pus |
 | `../arena/orman.py` | Sonbahar Ormanı: gök, uzak orman, kabuk ve taş malzemeleri, zemin ve dökülmüş yapraklar, ulu ağaç, kökler, mühür, dikili taşlar, bitkilerin yeri, ışıklar, pus |
 | `../arena/sahil.py` | Gün Batımı Sahili: gök, adalar, mozaik döşeme, suyun derinliği, batık sütunlar, kemerler, istiridye, palmiyeler, ışıklar, pus |
+| `../arena/avlu.py` | Terk Edilmiş Avlu: gök, bulut denizi, doruklar, döşeme ve uçurum, köprü, kapı ve çark, kemerler, rüzgâr kuleleri, ağaç, bayrakların ve bulutların yeri, ışık, pus |
 | `../arena/plants.py` | Yaprak, dal, eğrelti, ot ve sarmaşık |
 | `../arena/solid.py` | 3D yerlerin araçları: gürültü, ızgara yüzeyler, malzeme yazma, dokuya dizme, oyunun hafif modeli |
 | `../arena/bake.py` | 3D yerin ışığını dokulara işleme ve `public/arenas/` dosyalarını yazma |
