@@ -156,6 +156,21 @@ Zemin yansıtmaz, bu yüzden yapılar bir kez çizilir. Kumaşların dalgası, �
 çıkmaz. Ekran kartı olmayan bilgisayarda aynı anda ölçülünce bir kare Donmuş Göl'den ve Gün Batımı Sahili'nden kısa sürüyor (220'ye karşı 240 ve 270 ms); telefondaki
 FPS'i ancak kullanıcı görebilir. Çark, ağacın yaprakları, sarmaşık ve otlar saydam levhadır, kalınlıkları yoktur. Uzak doruklar ve bulut denizi resimdir.
 
+### 3. adımın sonucu: Yıldızlı Çöl
+
+| Ölçü | Önce (resim) | Sonra (gerçek 3D) |
+|---|---|---|
+| Yerin üçgeni | Düz zemin ve arkada resim | 17 bin (söz verilen sınır 30 bin) |
+| Bir karede üçgen (Şimşek ile Kor duruyor, gölgeyle) | 122 bin | 134 bin |
+| Bir karede çizim sayısı | 22 | 27 |
+| Dosyalar | 0,6 MB | 2,2 MB |
+| Ekran kartındaki görüntü | 46 MB | 89 MB |
+
+Zemin yansıtmaz, yapılar bir kez çizilir. Şimşek, kıvılcım, yıldızların titremesi ve süzülen kum ekran kartında hesaplanır; yeni ışık eklenmedi. Ekran kartı
+olmayan bilgisayarda aynı anda ölçülünce bir kare Donmuş Göl'den ve Gün Batımı Sahili'nden kısa sürüyor (215'e karşı 230 ve 255 ms); telefondaki FPS'i ancak
+kullanıcı görebilir. Gök, fırtına bulutu ve ufuktaki dağlar resimdir; bulut çakınca oyunda aydınlanır. Ağaçların yaprakları, sarısabırlar ve otlar saydam levhadır.
+Şimşek saniyede en çok üç kez parlayabilir, bunu bir test denetler.
+
 ## İstenenlerden dikkat gerekenler
 
 - **KTX2 / Basis:** Ekran kartı belleğini yaklaşık dörtte bire indirir, en değerli hız işidir. Çözücüsü claude.ai sayfasında çalışmayabilir. Önce denenecek, sayfada çalışmazsa orada bugünkü WebP kalacak.
