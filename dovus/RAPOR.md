@@ -121,13 +121,13 @@ Gök ve uzak dağlar resim olarak kaldı. Yapıların gölgesi dövüşçülerin
 | Ölçü | Önce (fotoğraf) | Sonra (gerçek 3D) |
 |---|---|---|
 | Yerin üçgeni | 9 bin | 15 bin (söz verilen sınır 30 bin) |
-| Bir karede üçgen (Toprak ile Kor duruyor, gölgeyle) | @@ESKI@@ | @@KARE@@ |
-| Bir karede çizim sayısı | @@ESKICIZIM@@ | @@CIZIM@@ |
-| Dosyalar | 1,7 MB | @@DOSYA@@ |
-| Ekran kartındaki görüntü | 46 MB | 89 MB |
+| Bir karede üçgen (Toprak ile Kor duruyor, gölgeyle) | 124 bin | 132 bin |
+| Bir karede çizim sayısı | 16 | 22 |
+| Dosyalar | 1,7 MB | 2,8 MB |
+| Ekran kartındaki görüntü | 44 MB | 85 MB |
 
 Zemin yansıtmaz, bu yüzden yapılar bir kez çizilir. Dallar, eğreltiler ve otlar saydam levhadır; kamera kayınca önündeki ve arkasındakiyle
-arası açılır ama kendi kalınlıkları yoktur. Uzak orman resimdir.
+arası açılır ama kendi kalınlıkları yoktur. Uzak orman resimdir. Ekran kartında en çok yer tutan dövüş yeri artık burasıdır (öncekilerin en büyüğü 71 MB).
 
 ## İstenenlerden dikkat gerekenler
 

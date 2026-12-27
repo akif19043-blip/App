@@ -31,7 +31,6 @@ THUMB = (320, 180)
 # azimuth: fotoğrafta kameranın baktığı yön (0 = görüntünün ortası, sağa artı).
 # wall: zeminin bitip arkadaki görüntünün dikildiği uzaklık (metre).
 ARENAS = {
-    "orman": {"photo": "asset/backstops/autumn_hockey.jpg", "light": "asset/hdris/autumn_hockey_2k.hdr", "azimuth": 0, "wall": 13},
     "sahil": {"photo": "asset/backstops/the_sky_is_on_fire.jpg", "light": "asset/hdris/the_sky_is_on_fire_2k.hdr", "azimuth": -104, "wall": 16},
     "avlu": {"photo": "asset/backstops/abandoned_tank_farm_02.jpg", "light": "asset/hdris/abandoned_tank_farm_02_2k.hdr", "azimuth": -92, "wall": 20},
 }

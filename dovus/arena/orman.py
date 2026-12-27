@@ -14,7 +14,7 @@ from mathutils import Vector
 import gol
 import plants
 import temple
-from gol import FAR, NEAR, ground_grid, prism
+from gol import ground_grid, prism
 from render import glow
 from solid import EYE, FIGHT_Y, Paint, Place, _hash, _turned, cracks, fractal, noise, ridged, smooth
 
