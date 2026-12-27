@@ -108,6 +108,7 @@ def haze(rgb, away, height, turn=0.0):
 
 
 PLAIN = None  # Uzakta ova yok, deniz var.
+GRAIN = 0.6
 
 
 def far(root):

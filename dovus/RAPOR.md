@@ -129,6 +129,19 @@ Gök ve uzak dağlar resim olarak kaldı. Yapıların gölgesi dövüşçülerin
 Zemin yansıtmaz, bu yüzden yapılar bir kez çizilir. Dallar, eğreltiler ve otlar saydam levhadır; kamera kayınca önündeki ve arkasındakiyle
 arası açılır ama kendi kalınlıkları yoktur. Uzak orman resimdir. Ekran kartında en çok yer tutan dövüş yeri artık burasıdır (öncekilerin en büyüğü 71 MB).
 
+### 3. adımın sonucu: Gün Batımı Sahili
+
+| Ölçü | Önce (fotoğraf) | Sonra (gerçek 3D) |
+|---|---|---|
+| Yerin üçgeni, sudaki yansımayla | 9 bin | 20 bin (söz verilen sınır 30 bin) |
+| Bir karede üçgen (Derya ile Kor duruyor, gölgeyle) | 120 bin | 134 bin |
+| Bir karede çizim sayısı | 16 | 24 |
+| Dosyalar | 0,3 MB | 2,3 MB |
+| Ekran kartındaki görüntü | 44 MB | 85 MB |
+
+Deniz düz bir yüzeydir; dalga, köpük ve parıltı üçgenle değil renk hesabıyla çizilir. Kuru taşta bu hesap atlanır. Ekran kartı olmayan
+bilgisayardaki ölçümde bir kare Donmuş Göl'den yaklaşık yüzde 16 uzun sürüyor (202'ye karşı 174 ms); telefondaki FPS'i ancak kullanıcı görebilir. Yansıma, yavaş telefonda kendiliğinden kapanır.
+
 ## İstenenlerden dikkat gerekenler
 
 - **KTX2 / Basis:** Ekran kartı belleğini yaklaşık dörtte bire indirir, en değerli hız işidir. Çözücüsü claude.ai sayfasında çalışmayabilir. Önce denenecek, sayfada çalışmazsa orada bugünkü WebP kalacak.

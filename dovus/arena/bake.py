@@ -251,12 +251,17 @@ def finish(place, name, root, work, scale):
         turn = np.degrees(np.arctan2(at[..., 0], at[..., 1]))
         return render.developed(place.haze(rgb, away, np.nan_to_num(at[..., 2]), np.nan_to_num(turn))[::-1])
 
+    def softened(key):
+        """Temizleyici, kum tanesi gibi ince dokuyu da siler; `GRAIN` kadarı geri konur."""
+        rgb, share = load(key), getattr(place, "GRAIN", 0)
+        return cleaned(rgb) * (1 - share) + rgb * share
+
     ground_size, stone_size = (tuple(round(v * scale) for v in size) for size in (GROUND, STONES))
     # Zeminin saydamlığı yansımadır: altından aynalanmış yapılar görünür.
-    base = shown(cleaned(load("zemin")), floor, ground_size)
+    base = shown(softened("zemin"), floor, ground_size)
     clear = np.round(255 * (1 - 0.8 * masks[::-1, :, 3])).astype(np.uint8)
     Image.fromarray(np.dstack([base, clear])).save(os.path.join(out, f"{name}-zemin.webp"), quality=84, alpha_quality=70, method=6)
-    Image.fromarray(shown(cleaned(load("yapi")), built, stone_size)).save(os.path.join(out, f"{name}-yapi.webp"), quality=84, method=6)
+    Image.fromarray(shown(softened("yapi"), built, stone_size)).save(os.path.join(out, f"{name}-yapi.webp"), quality=84, method=6)
     Image.fromarray(render.developed(render.bloom(load("gok"), 0.06))).save(os.path.join(out, f"{name}.webp"), quality=84, method=6)
     Image.fromarray(render.developed(render.bloom(load("kucuk"), 0.10))).resize(build.THUMB, Image.LANCZOS).save(os.path.join(out, f"{name}-kucuk.webp"), quality=78, method=6)
     meshes = {"zemin": solid.game_mesh(floor, *ground_size), "yapi": solid.game_mesh(built, *stone_size)}
