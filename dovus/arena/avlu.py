@@ -21,7 +21,10 @@ from solid import EYE, FIGHT_Y, Paint, Place, _hash, _turned, cracks, fractal, n
 
 # Zeminin başı ve sonu; uçurumun kenarı (ortada) ve yanlardaki setlerin iç kenarı (metre).
 NEAR, FAR = gol.NEAR, 24.5
-BRINK, INNER, OUTER = 10.3, 5.5, 14.5
+BRINK, OUTER = 10.3, 14.5
+# Oyuna giren zeminin yarısında 28 sütun vardır; uçurumun yan kenarı hep 11'incisinin üstündedir, böylece düz kesilir.
+EDGE = 11 / 28
+INNER = EDGE * (4.8 + 0.86 * (BRINK + 0.5))
 # Soldaki ve sağdaki setin bittiği yer.
 BACK = (22.7, 19.2)
 # Kapının kayası: x, y, basamakların üstü. Kapı: y, açıklığın yarısı, kemerin başladığı yer, tepesi.
@@ -215,7 +218,10 @@ def ground_grid(wide, tall):
     way = np.concatenate([[0], np.cumsum((need[1:] + need[:-1]) / 2)])
     y = np.interp(np.linspace(0, way[-1], tall), way, y)
     s, y = np.meshgrid(np.linspace(-1, 1, wide), y)
-    return s * (4.8 + 0.86 * np.maximum(y + 0.5, 0)), y
+    half = 4.8 + 0.86 * np.maximum(y + 0.5, 0)
+    side = np.abs(s)
+    straight = np.where(side < EDGE, side / EDGE * INNER, INNER + (side - EDGE) / (1 - EDGE) * (half - INNER))
+    return np.sign(s) * np.where(y > BRINK, straight, side * half), y
 
 
 def beyond(x, y):
@@ -231,7 +237,7 @@ def height(x, y):
     return -np.minimum(np.maximum(beyond(x, y) - 0.05, 0) * 7, 16)
 
 
-def ground(place, material, wide=700, tall=560):
+def ground(place, material, wide=729, tall=560):
     x, y = ground_grid(wide, tall)
     flat = np.searchsorted(y[:, 0], (NEAR, -1.0, 1.5, 4.0, 6.5, 8.6, BRINK - 0.35, BRINK + 0.05, BRINK + 0.45))
     rows = np.concatenate([flat, np.linspace(np.searchsorted(y[:, 0], 11.4), tall - 1, 15).astype(int)])
@@ -274,6 +280,9 @@ def ground_masks(wide, tall):
     patch = fractal(x * 0.55, y * 0.55, 6.0, 31.0, 5)
     moss = np.clip(joint + 0.5 * crack, 0, 1) * smooth(0.46, 0.60, patch + 0.10 * smooth(3.0, 7.0, away))
     moss = np.maximum(moss, smooth(0.68, 0.86, patch + 0.22 * smooth(-1.2, -0.1, edge) + 0.34 * (fractal(x * 6, y * 6, 0, 2.0, 4) - 0.5)) * smooth(3.4, 4.4, away))
+    # Uçurumun duvarı çıplak taştır.
+    cliff = smooth(0.02, 0.12, edge)
+    moss, dust = moss * (1 - cliff), dust * (1 - cliff)
     glow = inlay * (1 - np.maximum(dust, moss)) * 0.9
     parts = [shard * 1.0, inlay, joint * (1 - 0.7 * dust), glow, lift, dust * (1 - 0.6 * moss), moss, one, ray, crack, np.zeros_like(x), one]
     return np.stack(parts, -1).astype(np.float32)
@@ -442,7 +451,7 @@ def bridge(place, rock):
     lengths = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(profile, axis=0), axis=1))])
     at = np.linspace(0, lengths[-1], 330)
     u, h = np.interp(at, lengths, profile[:, 0]), np.interp(at, lengths, profile[:, 1])
-    y = np.linspace(BRINK - 0.25, 21.4, 640)[:, None] * np.ones(330)
+    y = np.concatenate([np.full(6, BRINK - 0.25), np.linspace(BRINK - 0.25, 21.4, 634)])[:, None] * np.ones(330)
     part = (y - BRINK) / (20.7 - BRINK)
     rise = 0.34 * smooth(0, 1, part) + 0.30 * np.sin(np.clip(part, 0, 1) * math.pi)
     x = np.broadcast_to(u, y.shape)
@@ -455,7 +464,9 @@ def bridge(place, rock):
     inside = np.abs(x) < 1.05
     joint, own = np.where(inside, joint, seam), np.where(inside, own, _hash(block, np.sign(x), 1, 3.0))
     z = z + rise - 0.020 * joint - 0.05 * smooth(0.58, 0.75, fractal(x * 1.4, y * 1.4, 0, 6.0))
-    rows = np.unique(np.concatenate([np.linspace(0, 639, 12), *[[v - 2, v + 2] for v in np.searchsorted(y[:, 0], np.arange(12, 25) * 0.86)]]).round().clip(0, 639)).astype(int)
+    # Avluya dayanan başı kapalıdır.
+    z = -1.6 + (z + 1.6) * np.clip(np.arange(640) / 6, 0, 1)[:, None]
+    rows = np.unique(np.concatenate([[0, 6], np.linspace(0, 639, 12)[1:], *[[v - 2, v + 2] for v in np.searchsorted(y[:, 0], np.arange(12, 25) * 0.86)]]).round().clip(0, 639)).astype(int)
     columns = [int(np.argmin(np.abs(at - v))) for v in lengths]
     place.sheet("kopru", x, y, z, rock, rows, columns, None, 0.0, 0.5, False, kenar=np.clip(-0.7 * joint, -1, 1), ton=0.74 + 0.36 * own, serit=0.0, cini=0.0, oyuk=0.0)
 
