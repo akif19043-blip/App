@@ -139,8 +139,8 @@ export const CLOTH_LOOK = `
 export const MIST_HEAD = '\nuniform sampler2D ripples;';
 export const MIST_LOOK = `
   float speed = floor(vLive) * 0.001, power = fract(vLive);
-  float wide = texture2D(ripples, vec2(vPlace.x * 0.011 - time * speed * 0.30, vPlace.y * 0.035 + vPlace.z * 0.13)).a;
-  float fine = texture2D(ripples, vec2(vPlace.x * 0.034 - time * speed * 0.75, vPlace.y * 0.080 + vPlace.z * 0.31)).a;
+  float wide = texture2D(ripples, vec2(vPlace.x * 0.011 - time * speed * 0.30, vPlace.y * 0.062 + vPlace.z * 0.13)).a;
+  float fine = texture2D(ripples, vec2(vPlace.x * 0.034 - time * speed * 0.75, vPlace.y * 0.170 + vPlace.z * 0.31)).a;
   float lump = wide * 0.62 + fine * 0.38;
   // Üstü lüle lüle biter, altı ve yanları yumuşakça söner.
   float body = smoothstep(0.30, 0.62, lump + 0.32 - vUv.y * 0.62) * smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.80, vUv.y) * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);

@@ -183,8 +183,8 @@ def floor(root, masks):
     scan = lambda kind: os.path.join(root, f"asset/rock_05_2k_jpg/rock_05_{kind}_2k.jpg")
     dull = p.nodes.new("ShaderNodeHueSaturation")
     p.links.new(p.photo(scan("diff"), 1.7, plain=True), dull.inputs["Color"])
-    dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = 0.55, 1.75
-    rock = p.mix(1.0, p.mix(0.50, dull.outputs["Color"], (0.56, 0.42, 0.265)), p.mix(lift, (0.62, 0.56, 0.50), (1.0, 0.96, 0.88)), "MULTIPLY")
+    dull.inputs["Saturation"].default_value, dull.inputs["Value"].default_value = 0.55, 1.45
+    rock = p.mix(1.0, p.mix(0.50, dull.outputs["Color"], (0.46, 0.335, 0.205)), p.mix(lift, (0.62, 0.56, 0.50), (1.0, 0.96, 0.88)), "MULTIPLY")
     veins = p.ramp(p.noise(1.5, 9, 1.4), 0.50, 0.56)
     green = p.mix(p.noise(2.2, 7, 0.8), (0.022, 0.072, 0.045), (0.085, 0.185, 0.110))
     green = p.mix(p.mul(veins, 0.35), green, (0.22, 0.25, 0.17))
@@ -235,7 +235,7 @@ def ground(place, material, wide=700, tall=560):
     x, y = ground_grid(wide, tall)
     flat = np.searchsorted(y[:, 0], (NEAR, -1.0, 1.5, 4.0, 6.5, 8.6, BRINK - 0.35, BRINK + 0.05, BRINK + 0.45))
     rows = np.concatenate([flat, np.linspace(np.searchsorted(y[:, 0], 11.4), tall - 1, 15).astype(int)])
-    return place.sheet("zemin", x, y, height(x, y), material, rows, 57, live=1.0)
+    return place.sheet("zemin", x, y, height(x, y), material, rows, 57, live=1.0, flipped=False)
 
 
 def ground_masks(wide, tall):
@@ -316,14 +316,16 @@ def arcade(place, rock, start, way, seed, bays, half=1.0, pier=0.36, spring=2.2,
     wedge_wide = 0.52 if gate else 0.36
     for i, ruin in enumerate(bays):
         base = np.asarray(start, float) + way * step * (i + 0.5)
-        u, z = iu[:, None] * (1 - e) + ou[:, None] * e, iz[:, None] * (1 - e) + oz[:, None] * e
-        rag = ruin * (0.25 + fractal((u + i * step) * 0.55, 2.0, 0.0, seed, 4)) * 1.8
         crest = spring + big * math.sin(peak)
-        # Yıkık üst kenar basamak basamaktır: sıra sıra düşmüş taşlar.
-        # Kemerin iç kenarından hep yukarıda kalır; yoksa taş kendi üstüne katlanır.
-        bow_at = spring + np.sqrt(np.maximum(big ** 2 - (np.minimum(np.abs(u), half) + shift) ** 2, 0))
-        limit = np.maximum(top - np.floor(rag / 0.42) * 0.42, np.maximum(bow_at + 0.30, spring + 0.5))
-        z = np.where(z > spring + 0.4, np.minimum(z, limit), z)
+        rim_u, rim_z = ou.copy(), oz.copy()
+        # Dış kenar, içtekinden çıkan ışın boyunca kısalır; yüzey kendi üstüne katlanmaz.
+        for _ in range(12 if ruin else 0):
+            rag = ruin * (0.25 + fractal((rim_u + i * step) * 0.55, np.full_like(rim_u, 2.0), np.zeros_like(rim_u), seed, 4)) * 1.8
+            bow_at = spring + np.sqrt(np.maximum(big ** 2 - (np.minimum(np.abs(rim_u), half) + shift) ** 2, 0))
+            limit = np.maximum(top - np.floor(rag / 0.42) * 0.42, np.maximum(bow_at + 0.34, spring + 0.5))
+            part = np.where(on_leg | (oz <= iz + 1e-6), 1.0, np.clip((limit - iz) / np.maximum(oz - iz, 1e-6), 0.12, 1.0))
+            rim_u, rim_z = iu + (ou - iu) * (0.5 * part + 0.5 * (rim_u - iu) / np.where(np.abs(ou - iu) < 1e-6, 1, ou - iu)), iz + (oz - iz) * (0.5 * part + 0.5 * (rim_z - iz) / np.where(np.abs(oz - iz) < 1e-6, 1, oz - iz))
+        u, z = iu[:, None] * (1 - e) + rim_u[:, None] * e, iz[:, None] * (1 - e) + rim_z[:, None] * e
         ring = np.hypot(np.abs(u) + shift, z - spring) - big
         wedge = (z > spring) & (ring < wedge_wide)
         angle = np.arctan2(z - spring, np.abs(u) + shift) / (0.30 / (big + wedge_wide / 2))
@@ -464,7 +466,8 @@ def parapet(place, rock, start, end, seed, tall=0.46, ruin=0.35, thick=0.40):
     long = float(np.linalg.norm(end - start))
     way = (end - start) / long
     front = np.array([way[1], -way[0]])
-    front = front if front @ (EYE[:2] - start) > 0 else -front
+    right = front @ (EYE[:2] - start) > 0
+    front = front if right else -front
     profile = np.array([(0, -0.35), (0, 0.70), (0.05, 0.72), (0.05, 1.0), (-1.0, 1.0), (-1.0, -0.35)])
     lengths = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(profile, axis=0) * [thick, tall], axis=1))])
     at = np.linspace(0, lengths[-1], 90)
@@ -478,11 +481,16 @@ def parapet(place, rock, start, end, seed, tall=0.46, ruin=0.35, thick=0.40):
     z = np.where(up > 0, np.minimum(up, left) * tall, up)
     seam = smooth(0.026, 0.008, np.abs(s / size - np.round(s / size)) * size)
     chip = smooth(0.58, 0.76, fractal(s * 1.6, up * 0.8, fore, seed + 3))
-    f = fore * np.where(fore < 0, thick, 1) - 0.022 * seam - 0.05 * chip
+    # Eksik taşın kapağı da yoktur; dışarı taşan yüz sıfıra iner.
+    f = np.where(left < 1, np.minimum(fore, 0), fore) * np.where(fore < 0, thick, 1) - 0.022 * seam - 0.05 * chip
+    # İki uç kapalıdır.
+    close = np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / 6, 0, 1)[:, None]
+    s = np.where(np.arange(n)[:, None] < n / 2, np.maximum(s, s[6]), np.minimum(s, s[-7]))
+    f, z = -0.5 * thick + (f + 0.5 * thick) * close, -0.35 + (z + 0.35) * close
     x, y = start[0] + way[0] * s + front[0] * f, start[1] + way[1] * s + front[1] * f
     edges = np.searchsorted(s[:, 0], np.arange(1, round(long / size)) * size)
-    rows = np.unique(np.concatenate([[0], edges - 1, edges + 1, [n - 1]]).clip(0, n - 1))
-    place.sheet("korkuluk", x, y, z - 0.03 * chip * (up > 0.5), rock, rows, [int(np.argmin(np.abs(at - v))) for v in lengths], kenar=np.clip(-0.7 * seam - 0.4 * chip + 0.35 * (up > 0.97), -1, 1),
+    rows = np.unique(np.concatenate([[0, 6], edges - 1, edges + 1, [n - 7, n - 1]]).clip(0, n - 1))
+    place.sheet("korkuluk", x, y, z - 0.03 * chip * (up > 0.5), rock, rows, [int(np.argmin(np.abs(at - v))) for v in lengths], flipped=bool(right), kenar=np.clip(-0.7 * seam - 0.4 * chip + 0.35 * (up > 0.97), -1, 1),
                 ton=0.76 + 0.36 * _hash(block, 2.0, 0, seed), serit=0.0, cini=0.0, oyuk=0.0)
 
 
@@ -604,6 +612,11 @@ def foliage():
         for k in range(count):
             plants.vine(b, (x + 0.13 * (k - count / 2), y, y_top + 0.05), length * (0.55 + 0.45 * math.sin(k * 2.1 + i)), 90 + i * 20 + k, 0.10, (0.84, 1.0))
         layers.append((f"sarmasik-{i}", y, b, 1))
+    # Sağdaki yıkık kuleden sarkanlar.
+    b = plants.Bunch()
+    for k in range(11):
+        plants.vine(b, (10.05 + 0.13 * k, 14.55 - 0.03 * k, 3.75 + 0.5 * math.sin(k * 1.3)), 1.9 * (0.55 + 0.45 * math.sin(k * 1.9 + 1)), 170 + k, 0.10, (0.84, 1.0))
+    layers.append(("sarmasik-kule", 14.6, b, 1))
     for name, away, spots in (("ot-sol", 10.0, ((-4.6, 10.0, 0.34), (-2.6, 10.05, 0.26), (-6.4, 9.9, 0.42), (-8.3, 9.9, 0.5))), ("ot-sag", 10.05, ((2.9, 10.05, 0.30), (4.9, 10.0, 0.40), (6.8, 9.95, 0.46), (8.9, 10.0, 0.5)))):
         b = plants.Bunch()
         for i, (x, y, tall) in enumerate(spots):
