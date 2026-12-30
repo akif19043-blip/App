@@ -28,7 +28,8 @@ EXPRESSIONS = ["happy", "surprised", "scared", "proud", "cool", "sad", "blink", 
 def bones():
     b = {"root": ((0, 0, 0), (0, .15, 0), None), "hips": ((0, 0, .42 + Z), (0, 0, .52 + Z), "root"),
          "spine": ((0, 0, .52 + Z), (0, 0, .65 + Z), "hips"), "chest": ((0, 0, .65 + Z), (0, 0, .79 + Z), "spine"),
-         "head": ((0, 0, .80 + Z), (0, 0, 1.30 + Z), "chest")}
+         "head": ((0, 0, .80 + Z), (0, 0, 1.30 + Z), "chest"),
+         "hair": ((0, 0, HEAD_C[2] + HEAD_R[2] - .03), (0, 0, HEAD_C[2] + HEAD_R[2] + .27), "head")}
     for s, k in ((".L", 1), (".R", -1)):
         m = np.array((k, 1, 1)); a = ARM / np.linalg.norm(ARM)
         e, w = SHOULDER + a * U, SHOULDER + a * (U + F)
@@ -221,9 +222,9 @@ def build(outline=True):
     for v in bolt.data.vertices:
         x, y, z = v.co; v.co = (c * x + sn * z, y - .072, -sn * x + c * z + HEAD_C[2] + HEAD_R[2] - .012)
     bv = bolt.modifiers.new("round", "BEVEL"); bv.width, bv.segments = .024, 4
-    head(bolt)
+    skin(bolt, rig, "hair")
     g = [(-.052, .040), (-.030, .098), (-.012, .124)]
-    head(M("bolt shine", T.tube([(c * x + sn * z, -.080, -sn * x + c * z + HEAD_C[2] + HEAD_R[2] - .012) for x, z in g], [.004, .0075, .003], 10), HAIR_SHINE, line=0, shade=False))
+    (lambda o: skin(o, rig, "hair"))(M("bolt shine", T.tube([(c * x + sn * z, -.080, -sn * x + c * z + HEAD_C[2] + HEAD_R[2] - .012) for x, z in g], [.004, .0075, .003], 10), HAIR_SHINE, line=0, shade=False))
     build_face(rig, col)
 
     # Chest wide, waist narrow. Heights below are before the legs' extra length Z.
