@@ -2,3 +2,5 @@ test/frames/
 test/stills/
 test/bounce.wav
 __pycache__/
+# Reference frames from another channel: for looking at only, never published
+style/

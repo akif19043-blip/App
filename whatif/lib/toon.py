@@ -4,8 +4,9 @@ import bpy
 import addon_utils
 import numpy as np
 
-INK = (0.022, 0.014, 0.035)
-SHADE = (0.50, 0.44, 0.62)        # shadows are cooler and darker, never black
+INK = (0.022, 0.007, 0.060)       # deep plum, used on characters only
+GLOW = 0.10                       # a little of its own colour, so characters never go muddy
+STYLE = "ink"                     # "ink" for characters, "soft" for rooms and scenery
 _mats = {}
 
 
@@ -17,28 +18,28 @@ def srgb(h):
 
 def mat(color, shade=True, glow=1.0):
     """Two-tone material: a flat shadow colour plus a hard-edged lit colour."""
-    key = (color, shade, glow)
+    key = (color, shade, glow, STYLE)
     m = _mats.get(key)
     try:
         if m and m.name: return m
     except ReferenceError:
         pass
     rgb = srgb(color)
-    m = bpy.data.materials.new(f"toon {color}" + ("" if shade else " flat")); m.use_nodes = True
+    m = bpy.data.materials.new(f"{STYLE} {color}" + ("" if shade else " flat")); m.use_nodes = True
     m.diffuse_color = (*rgb, 1)
-    nt = m.node_tree; nt.nodes.clear()
-    out, em = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeEmission")
-    if shade:
-        em.inputs[0].default_value = (*[c * s for c, s in zip(rgb, SHADE)], 1)
-        t, add = nt.nodes.new("ShaderNodeBsdfToon"), nt.nodes.new("ShaderNodeAddShader")
-        t.component = "DIFFUSE"
-        t.inputs["Color"].default_value = (*[c * (1 - s) for c, s in zip(rgb, SHADE)], 1)
-        t.inputs["Size"].default_value, t.inputs["Smooth"].default_value = .90, .05
-        nt.links.new(em.outputs[0], add.inputs[0]); nt.links.new(t.outputs[0], add.inputs[1])
-        nt.links.new(add.outputs[0], out.inputs[0])
+    nt = m.node_tree; nt.nodes.clear(); N, L = nt.nodes.new, nt.links.new
+    out, em = N("ShaderNodeOutputMaterial"), N("ShaderNodeEmission")
+    em.inputs[0].default_value = (*rgb, 1); em.inputs[1].default_value = glow if not shade else GLOW
+    if not shade:
+        L(em.outputs[0], out.inputs[0])
+    elif STYLE == "soft":
+        d = N("ShaderNodeBsdfDiffuse"); d.inputs[0].default_value = (*rgb, 1)
+        L(d.outputs[0], out.inputs[0])
     else:
-        em.inputs[0].default_value = (*rgb, 1); em.inputs[1].default_value = glow
-        nt.links.new(em.outputs[0], out.inputs[0])
+        t, add = N("ShaderNodeBsdfToon"), N("ShaderNodeAddShader")
+        t.component = "DIFFUSE"; t.inputs["Color"].default_value = (*rgb, 1)
+        t.inputs["Size"].default_value, t.inputs["Smooth"].default_value = .80, .30
+        L(em.outputs[0], add.inputs[0]); L(t.outputs[0], add.inputs[1]); L(add.outputs[0], out.inputs[0])
     _mats[key] = m
     return m
 
@@ -100,6 +101,8 @@ def outline(o, width=None):
     for g in o.vertex_groups: 
         if g.name not in h.vertex_groups: h.vertex_groups.new(name=g.name)
     d = h.modifiers.new("ink", "DISPLACE"); d.strength, d.mid_level = w, 0
+    if any(m.type == "ARMATURE" for m in h.modifiers):               # grow first, bend after: no specks in the elbows
+        h.modifiers.move(len(h.modifiers) - 1, 0)
     for i in range(len(o.material_slots)):
         h.material_slots[i].link = "OBJECT"; h.material_slots[i].material = ink()
     h.visible_shadow = h.visible_diffuse = h.visible_glossy = False
@@ -199,7 +202,7 @@ def polygon(name, pts, loc, color, rot=(0, 0, 0), depth=0, line=0, col=None, sha
     if depth:
         import bmesh
         b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(o.data); b.free()
-    if not shade and not line: o.visible_shadow = False              # flat decals never cast shadows
+    if not depth and not line: o.visible_shadow = False              # flat decals never cast shadows
     o.location, o.rotation_euler = loc, rot
     return o
 
@@ -222,32 +225,45 @@ def new_scene(w=1280, h=720, samples=16):
 def setup(s, w, h, samples):
     addon_utils.enable("cycles", default_set=True)
     s.render.engine = "CYCLES"; c = s.cycles
-    c.device, c.samples, c.use_adaptive_sampling, c.use_denoising = "CPU", samples, False, False
-    c.max_bounces, c.transparent_max_bounces = 0, 24       # flat shading needs no bounced light
+    c.device, c.samples, c.use_adaptive_sampling, c.use_denoising = "CPU", samples, False, True
+    c.denoiser, c.denoising_quality, c.denoising_prefilter = "OPENIMAGEDENOISE", "FAST", "FAST"
+    c.max_bounces, c.diffuse_bounces, c.transparent_max_bounces = 3, 3, 24
+    c.caustics_reflective = c.caustics_refractive = False
     s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = w, h, 100
     s.render.fps, s.render.use_persistent_data = 30, True
     s.render.image_settings.file_format = "PNG"
     s.view_settings.view_transform = "Standard"
 
 
-def sun(rot=(math.radians(48), 0, math.radians(-32)), strength=5.7):         # 5.7 makes a lit surface show its exact colour
-    li = bpy.data.lights.new("sun", "SUN"); li.energy, li.angle = strength, math.radians(.6)
+def sun(rot=(math.radians(48), 0, math.radians(-32)), strength=2.7, color=(1, .92, .80), soft=2.5):
+    li = bpy.data.lights.new("sun", "SUN"); li.energy, li.angle, li.color = strength, math.radians(soft), color
     o = link(bpy.data.objects.new("sun", li)); o.rotation_euler = rot
+    walls = [q for q in bpy.context.scene.objects if q.get("no_sun")]          # sunlight passes these, soft light does not
+    if walls:
+        c = bpy.data.collections.new("sun passes")
+        for w in walls: c.objects.link(w)
+        for l in c.collection_objects: l.light_linking.link_state = "EXCLUDE"
+        o.light_linking.blocker_collection = c
     return o
 
 
-def world(color):
+def world(color, ambient=1.0, tint=(.88, .90, 1.0)):
+    """Backdrop colour for the camera, and a separate soft light on everything."""
     w = bpy.data.worlds.new("world"); bpy.context.scene.world = w; w.use_nodes = True
-    next(n for n in w.node_tree.nodes if n.type == "BACKGROUND").inputs[0].default_value = (*srgb(color), 1)
-    v = w.cycles_visibility                                # a backdrop only: it must not light the scene
-    v.diffuse = v.glossy = v.transmission = v.scatter = False
+    nt = w.node_tree; nt.nodes.clear(); N, L = nt.nodes.new, nt.links.new
+    out, mix, lp, a, b = (N("ShaderNode" + n) for n in ("OutputWorld", "MixShader", "LightPath", "Background", "Background"))
+    a.inputs[0].default_value, a.inputs[1].default_value = (*tint, 1), ambient
+    b.inputs[0].default_value = (*srgb(color), 1)
+    L(lp.outputs["Is Camera Ray"], mix.inputs[0]); L(a.outputs[0], mix.inputs[1]); L(b.outputs[0], mix.inputs[2]); L(mix.outputs[0], out.inputs[0])
 
 
-def camera(loc, target, lens=50):
+def camera(loc, target, lens=50, focus=None, blur=2.8):
     from mathutils import Vector
     o = bpy.context.scene.camera or link(bpy.data.objects.new("cam", bpy.data.cameras.new("cam")))
     o.data.lens, o.location = lens, loc
     o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    o.data.dof.use_dof = focus is not None                   # focus: distance that stays sharp
+    if focus: o.data.dof.focus_distance, o.data.dof.aperture_fstop = focus, blur
     bpy.context.scene.camera = o
     return o
 

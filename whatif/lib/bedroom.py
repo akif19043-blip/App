@@ -14,7 +14,9 @@ W, B, H = 2.6, 2.0, 2.75           # half width, back wall, height
 WALL, DOTS, WOOD, WOOD2 = "#8fd0c8", "#a9ded4", "#d9975a", "#b87440"
 
 
-def build(outline=True):
+def build(outline=False):
+    """Scenery has no ink lines, so the hero stands out. T.outline(obj) adds them to a prop he uses."""
+    T.STYLE = "soft"
     random.seed(7)
     col = bpy.data.collections.new("Bedroom"); bpy.context.scene.collection.children.link(col)
     props = {}
@@ -46,21 +48,21 @@ def build(outline=True):
     wx0, wx1, wz0, wz1 = -.62, .62, 1.02, 2.18                                       # window hole
     walls = [("wall a", (wx0 + W, .1, H), ((wx0 - W) / 2, B + .05, H / 2)), ("wall b", (W - wx1, .1, H), ((wx1 + W) / 2, B + .05, H / 2)),
              ("wall c", (wx1 - wx0, .1, wz0), (0, B + .05, wz0 / 2)), ("wall d", (wx1 - wx0, .1, H - wz1), (0, B + .05, (H + wz1) / 2))]
-    for n, s, l in walls: box(n, s, l, WALL, bevel=0, line=0).visible_shadow = False
+    for n, s, l in walls: box(n, s, l, WALL, bevel=0, line=0)["no_sun"] = 1
     for k, c in ((-1, "#7fc3bc"), (1, "#7fc3bc")):
-        box("side wall", (.1, 5.1, H), (k * (W + .05), B - 2.55, H / 2), c, bevel=0, line=0).visible_shadow = False
-    box("ceiling", (2 * W + .2, 5.1, .1), (0, B - 2.55, H + .05), "#f6efe0", bevel=0, line=0).visible_shadow = False
+        box("side wall", (.1, 5.1, H), (k * (W + .05), B - 2.55, H / 2), c, bevel=0, line=0)["no_sun"] = 1
+    box("ceiling", (2 * W + .2, 5.1, .1), (0, B - 2.55, H + .05), "#f6efe0", bevel=0, line=0)["no_sun"] = 1
     # Wallpaper: small suns and drops in rows.
     for i in range(13):
         for j in range(7):
             x, z = -W + .2 + i * .40 + (.2 if j % 2 else 0), .42 + j * .36
             if x > W - .06 or (wx0 - .1 < x < wx1 + .1 and wz0 - .1 < z < wz1 + .1): continue
-            flat("paper", T.star(8, .062, .62) if (i + j) % 2 else T.circle(.028, 14, .044), (x, B - .002, z), DOTS)
+            flat("paper", T.star(8, .062, .62) if (i + j) % 2 else T.circle(.028, 14, .044), (x, B - .002, z), DOTS, shade=True)
     for i in range(12):
         for k in (-1, 1):
             for j in range(7):
                 y = B - .3 - i * .42 - (.2 if j % 2 else 0)
-                flat("paper", T.star(8, .062, .62) if (i + j) % 2 else T.circle(.028, 14, .044), (k * (W - .002), y, .42 + j * .36), "#98d1c9", rot=(0, 0, -k * math.pi / 2))
+                flat("paper", T.star(8, .062, .62) if (i + j) % 2 else T.circle(.028, 14, .044), (k * (W - .002), y, .42 + j * .36), "#a9ded4", shade=True, rot=(0, 0, -k * math.pi / 2))
     box("skirting", (2 * W, .05, .16), (0, B - .025, .08), "#fff4e0", bevel=.01)
     for k in (-1, 1): box("skirting", (.05, 5, .16), (k * (W - .025), B - 2.5, .08), "#fff4e0", bevel=.01)
     box("rail", (2 * W, .04, .07), (0, B - .02, H - .1), "#fff4e0", bevel=.01, line=.006)
@@ -82,7 +84,7 @@ def build(outline=True):
         solid("tree", ball((x, 6.6, 1.36), (.24, .2, .30)), "#3f9a5c", line=.018)
     fr = "#fffaf0"
     for s, l in (((1.40, .12, .10), (0, B - .02, wz1 + .02)), ((.10, .12, 1.22), (wx0 - .02, B - .02, 1.60)), ((.10, .12, 1.22), (wx1 + .02, B - .02, 1.60)),
-                 ((.05, .06, 1.16), (0, B, 1.60)), ((1.24, .06, .05), (0, B, 1.66)), ((1.56, .24, .07), (0, B - .09, wz0 - .03))):
+                 ((.05, .06, 1.16), (0, B, 1.60)), ((1.24, .044, .05), (0, B, 1.66)), ((1.56, .24, .07), (0, B - .09, wz0 - .03))):
         box("window frame", s, l, fr, bevel=.012, line=.009)
     for k in (-1, 1):                                                                # curtains with folds
         n, m = 40, 10; v = []
@@ -106,7 +108,7 @@ def build(outline=True):
     L("blanket", (1.25, 1.36, .27), (0, -.30, .47), "#4f7fd1", bevel=.09); L("blanket fold", (1.27, .24, .29), (0, .43, .475), "#ffe08a", bevel=.09)
     for i in range(4):
         for j in range(4):
-            s = flat("quilt star", T.star(5, .070, .48, .3 * i), (-.42 + i * .28 + (.10 if j % 2 else -.02), -.82 + j * .31, .6075), "#ffe08a" if (i + j) % 2 else "#8fb4ee", p=bed); s.rotation_euler = (-math.pi / 2, 0, 0)
+            s = flat("quilt star", T.star(5, .070, .48, .3 * i), (-.42 + i * .28 + (.10 if j % 2 else -.02), -.82 + j * .31, .6075), "#ffe08a" if (i + j) % 2 else "#8fb4ee", p=bed, shade=True); s.rotation_euler = (-math.pi / 2, 0, 0)
     p = solid("pillow", T.ellipsoid((0, 0, 0), (.43, .23, .12), 40, 20, lambda d: 1 + .10 * abs(d[0] * d[1]) * 4 * (1 - abs(d[2]))), "#ffffff", bed); p.location = (-.02, .74, .67); p.rotation_euler = (math.radians(24), 0, .06)
     bear = group("teddy", (2.06, 1.42, .66)); tb = "#b9784a"                          # teddy on the bed
     solid("teddy body", ball((0, 0, .11), (.10, .085, .12)), tb, bear); solid("teddy belly", ball((0, -.045, .11), (.065, .05, .08)), "#ecc08f", bear, line=0)
@@ -219,8 +221,9 @@ def build(outline=True):
     for k in (0, 1):                                                                  # sun through the two window panes
         for j in (0, 1):
             x0, y0 = -.52 + k * .52 + j * .32, 1.42 - j * .62
-            o = T.mesh("sunbeam", [(x0, y0, .040), (x0 + .46, y0, .040), (x0 + .46 + .29, y0 - .56, .040), (x0 + .29, y0 - .56, .040)], [(0, 3, 2, 1)], "#ffffff", col=col, line=0, material=T.light_patch()); o.visible_shadow = False
+            o = T.mesh("sunbeam", [(x0, y0, .040), (x0 + .46, y0, .040), (x0 + .46 + .29, y0 - .56, .040), (x0 + .29, y0 - .56, .040)], [(0, 3, 2, 1)], "#ffffff", col=col, line=0, material=T.light_patch()); o.visible_shadow = o.visible_diffuse = False
     if outline: T.outline_all(col)
+    T.STYLE = "ink"
     return col
 
 
