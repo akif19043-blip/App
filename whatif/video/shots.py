@@ -17,9 +17,9 @@ def s1():  # Ya oyuncak ayın seni
 def s2():  # 10 yıldır gizlice eğitiyorsa?
     reset(); zeki((.05, -.10, .034), 8, HOLD, face="cool", look=(.9, .3)); bear(loc=(-.02, -.53, .70), turn=8, size=1.02, smirk=True, brow=14, look=(-1, .3), arms=LIMP)
     T.camera((-.22, -2.15, 1.02), (0, -.4, 1.16), 40, focus=1.65, blur=2.6)
-def asleep(size=1.0, at=(BED.x, BED.y), lift=0, yaw=0, aim=SLEEP, **k):
+def asleep(size=1.0, at=(BED.x, BED.y), lift=0, yaw=0, aim=SLEEP, face="neutral", **k):
     show(("bump",)); d = Matrix.Rotation(math.radians(yaw), 3, "Z") @ Vector((0, .70 - 1.435 * size, .72 + lift))
-    return zeki(Vector((*at, 0)) + d, aim=aim, blink=1, size=size, lie=True, yaw=yaw, **k)
+    return zeki(Vector((*at, 0)) + d, aim=aim, face=face, blink=1, size=size, lie=True, yaw=yaw, **k)
 def s3():  # Her gece sen uyurken
     reset(True); asleep(); bear(loc=(1.84, .12, .90), turn=-52, smirk=True, brow=12, look=(-1, .2))
     T.camera((-.35, -1.35, 1.95), (1.50, 1.05, .92), 34)
@@ -52,10 +52,17 @@ def s10():  # Saat duvara gömülüyor
     show(("crack",)); thing("crack").location = (1.22, 1.985, 1.40); c = thing("clock"); c.location = (1.22, 1.985, 1.23); c.scale = (1.55,) * 3; c.rotation_euler = (.10, .32, .12)
     T.camera((.80, -.72, 1.38), (1.44, 1.8, 1.32), 40)
 def drawn(open_):
+    """0 the curtains are shut and hang straight, 1 they are tied back."""
     for o in O["curtain"]:
-        k = -1 if sum(v.co.x for v in o.data.vertices) < 0 else 1; f = 1 + .95 * (1 - open_); o.scale.x = f; o.location.x = k * .98 * (1 - f)
+        me = o.data
+        key = "points of " + o.name
+        if key not in O: O[key] = np.array([v.co for v in me.vertices])
+        c = O[key].copy(); k = np.sign(c[:, 0].mean()); m, n = 10, 40; t, u = np.repeat(np.arange(m) / (m - 1), n), np.tile(np.arange(n) / (n - 1), m)
+        pinch = 1 - .42 * open_ * np.exp(-((t - .58) / .16) ** 2); c[:, 0] = k * (.98 - (2.12 - 1.66 * open_) * u * pinch)
+        me.vertices.foreach_set("co", c.ravel()); me.update()
+
 def s11():  # Perdeyi açıyorsun
-    reset(); drawn(.42); [setattr(o, "hide_render", True) for o in O["tie"]]
+    reset(); drawn(.5); [setattr(o, "hide_render", True) for o in O["tie"]]
     zeki((-.02, 1.30, .0), -150, {"upper_arm.L": (1, -.55, .30), "forearm.L": (.35, -1, .30), "upper_arm.R": (-1, -.55, .30), "forearm.R": (-.35, -1, .30), "head": (0, -.02, 1)}, {".L": .9, ".R": .9}, face="happy", twist={"head": 78})
     bear(loc=(2.0, 1.30, .62), sit=True, turn=-30, look=(-1, 0))
     T.camera((-1.55, -1.05, 1.42), (.10, 1.6, 1.40), 32)

@@ -2,7 +2,7 @@
 import math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT + "/lib")
 import toon as T
-import bpy
+import bpy, mathutils
 import numpy as np
 from mathutils import Matrix, Vector
 import bedroom, coach, zeki as N
@@ -50,25 +50,37 @@ def setup(w, h, samples):
 
 def show(names, on=True):
     for n in names:
-        for o in bpy.data.objects[n].children_recursive: o.hide_render = not on
+        for o in bpy.data.objects[n].children_recursive:
+            if o.hide_render == on: o.hide_render = not on
 
 
 def reset(night=False):
-    for o, (m, h) in base.items(): o.matrix_basis = m.copy(); o.hide_render = h
+    for o, (m, h) in base.items():                                             # touch only what moved: much faster
+        if o.matrix_basis != m: o.matrix_basis = m.copy()
+        if o.hide_render != h: o.hide_render = h
     show(("bump", "cube", "crack"), False)
-    sun = O["sun"].data; sun.energy, sun.color = (1.7, (.58, .70, 1)) if night else (2.7, (1, .92, .80))
+    if O["sun"].data.energy != (1.7 if night else 2.7): O["sun"].data.energy = 1.7 if night else 2.7
+    if O.get("night") == night: return
+    O["night"] = night; sun = O["sun"].data; sun.energy, sun.color = (1.7, (.58, .70, 1)) if night else (2.7, (1, .92, .80))
     T.world("#1d2a5e" if night else "#7fd0f5", .78 if night else 1.0, (.52, .62, 1.0) if night else (.88, .90, 1.0))
     O["lamp"].data.energy = 16 if night else 0
     for c, l in O["sky"].items():
         for o in l: o.data.materials[0] = T.mat(c, shade=False) if night else O["day"][o]
-    for o in O["beam"]: o.hide_render = night
+    for o in O["beam"]: o.hide_render = night; base[o] = (base[o][0], night)
 
 
-def zeki(loc, turn=0, aim=None, curl=None, face="neutral", look=(0, 0), blink=0, talk=0, size=1.0, buff=1.0, lie=0, twist=None, thigh=1.0, arm=1.0, hair=1.0, yaw=0):
+def zeki(loc, turn=0, aim=None, curl=None, face="neutral", look=(0, 0), blink=0, talk=0, size=1.0, buff=1.0, lie=0, twist=None, thigh=1.0, arm=1.0, hair=1.0, yaw=0, squat=0.0, tall=1.0, knees=0.0):
     """size: how big he is. buff: 1 is today's muscle, lower is skinnier. thigh, arm: how far they stretch.
-    hair: below 1 it is pressed flat. lie: on his back, yaw degrees round."""
+    hair: below 1 it is pressed flat. lie: on his back, yaw degrees round.
+    squat: 0 stands, 1 deep, feet stay put. tall: squash and stretch. knees: -1 out, 1 together."""
+    aim = dict(aim or {})
+    if squat or knees:
+        a = squat * math.radians(66); loc = Vector(loc) - Vector((0, 0, .625 * (1 - math.cos(a)) * size))
+        for s, k in ((".L", 1), (".R", -1)):
+            w = .32 * squat * k * (1 - .5 * abs(knees)) - .16 * knees * k
+            aim.setdefault("thigh" + s, (w, -math.sin(a), -math.cos(a))); aim.setdefault("shin" + s, (-w, math.sin(a), -math.cos(a))); aim.setdefault("foot" + s, (.1 * k, -1, -.29))
     r = O["zeki"]; pb = r.pose.bones
-    r.rotation_euler = (math.radians(-90), 0, math.radians(yaw)) if lie else (0, 0, math.radians(turn)); r.location, r.scale = loc, (size,) * 3
+    r.rotation_euler = (math.radians(-90), 0, math.radians(yaw)) if lie else (0, 0, math.radians(turn)); r.location, r.scale = loc, (size * tall ** -.5, size * tall ** -.5, size * tall)
     for b in pb: b.scale = (1, 1, 1); b.bone.inherit_scale = "NONE" if b.name.split(".")[0] in ("upper_arm", "forearm", "hand", "head", "shin", "foot") else "FULL"
     N.pose(r, aim=aim, curl=curl, twist=twist)
     for s in (".L", ".R"):
@@ -77,7 +89,7 @@ def zeki(loc, turn=0, aim=None, curl=None, face="neutral", look=(0, 0), blink=0,
     pb["hair"].scale = (1 + .25 * (1 - hair), hair, 1 + .25 * (1 - hair))
     pb["chest"].scale = (.5 + .5 * buff, 1, .5 + .5 * buff)
     for o in r.children:                                                       # under the blanket the hood strings stay hidden
-        if o.name.startswith("cord"): o.hide_render = bool(lie)
+        if o.name.startswith("cord"): o.hide_render = bool(lie) if o.hide_render != bool(lie) else o.hide_render
     N.face(r, face, look=look, blink=blink, talk=talk); bpy.context.view_layer.update()
     return r
 

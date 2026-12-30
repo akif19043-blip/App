@@ -60,14 +60,17 @@ def build():
 REST = {"L": (.75, -.45, -.75), "R": (-.75, -.45, -.75)}
 
 
-def act(P, loc=(0, 0, 0), turn=0, sit=False, gear=False, wink=False, smirk=False, look=(0, 0), brow=0, arms=None, lean=0, head=(0, 0, 0), size=1.0):
+def act(P, loc=(0, 0, 0), turn=0, sit=False, gear=False, wink=False, smirk=False, look=(0, 0), brow=0, arms=None, lean=0, head=(0, 0, 0), size=1.0, blow=None, squash=0.0):
+    """blow: 0 the whistle hangs on his chest, 1 it is in his mouth. squash: + flat, - tall."""
+    blow = blow if blow is not None else float(gear and not smirk)
     r = math.radians
-    P["whistle"].location = (0, .030, -.066) if gear and smirk else (0, 0, 0)          # smirking: it hangs on his chest
-    P["root"].location, P["root"].rotation_euler, P["root"].scale = loc, (0, 0, r(turn)), (size,) * 3
+    P["whistle"].location = (0, .030 * (1 - blow), -.066 * (1 - blow))
+    P["root"].location, P["root"].rotation_euler, P["root"].scale = loc, (0, 0, r(turn)), (size * (1 + squash * .5), size * (1 + squash * .5), size * (1 - squash))
     P["body"].location.z = .030 if sit else .09; P["body"].rotation_euler = (r(lean), 0, 0); P["head"].rotation_euler = [r(v) for v in head]
     def hide(n, v):                                                           # the part and its ink line
-        P[n].hide_render = v; i = bpy.data.objects.get(P[n].name + " ink")
-        if i: i.hide_render = v
+        i = bpy.data.objects.get(P[n].name + " ink")
+        for o in (P[n], i):
+            if o and o.hide_render != v: o.hide_render = v
     for s, k in (("L", 1), ("R", -1)):
         P["leg" + s].rotation_euler = (r(-78), 0, r(k * 16)) if sit else (0, 0, r(k * 10))
         P["arm" + s].rotation_mode = "QUATERNION"; P["arm" + s].rotation_quaternion = Vector((0, 1, 0)).rotation_difference(Vector({**REST, **(arms or {})}[s]).normalized())
@@ -76,6 +79,6 @@ def act(P, loc=(0, 0, 0), turn=0, sit=False, gear=False, wink=False, smirk=False
         hide("wink" + s, not shut)
         base = P["eye" + s].parent.location; P["pupil" + s].location = (base.x + look[0] * .0085, base.y - .008, base.z + look[1] * .010)
         P["brow" + s].rotation_euler = (0, r(-k * brow), 0)
-    blow = gear and not smirk
-    hide("smile", smirk or blow); hide("smirk", not smirk)
+    mouth = gear and blow > .6
+    hide("smile", smirk or mouth); hide("smirk", not smirk or mouth)
     for n in ("band", "w1", "w2", "w3", "cord"): hide(n, not gear)
