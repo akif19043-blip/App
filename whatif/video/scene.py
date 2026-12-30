@@ -90,6 +90,8 @@ def zeki(loc, turn=0, aim=None, curl=None, face="neutral", look=(0, 0), blink=0,
     pb["chest"].scale = (.5 + .5 * buff, 1, .5 + .5 * buff)
     for o in r.children:                                                       # under the blanket the hood strings stay hidden
         if o.name.startswith("cord"): o.hide_render = bool(lie) if o.hide_render != bool(lie) else o.hide_render
+    for o in r.children:                                                       # shut eyes: only the lash line is left, no white slivers
+        if o.name.split(".")[0] in ("eye", "iris", "pupil", "glint", "glint2") and o.hide_render != (blink > .93): o.hide_render = blink > .93
     N.face(r, face, look=look, blink=blink, talk=talk); bpy.context.view_layer.update()
     return r
 
