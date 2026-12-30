@@ -73,7 +73,7 @@ def skin(o, rig, weights):
             if w > 1e-4:
                 (o.vertex_groups.get(n) or o.vertex_groups.new(name=n)).add([i], w, "REPLACE")
     o.parent = rig
-    o.modifiers.new("rig", "ARMATURE").object = rig
+    m = o.modifiers.new("rig", "ARMATURE"); m.object = rig; m.use_deform_preserve_volume = True      # joints do not pinch
     return o
 
 
@@ -247,7 +247,7 @@ def build(outline=True):
     a, fg = ARM / np.linalg.norm(ARM), fingers()
     for s, k in ((".L", 1), (".R", -1)):
         m = np.array((k, 1, 1)); d, o = a * m, SHOULDER * m; tag = MARK[s]
-        W = along(["upper_arm" + s, "forearm" + s], [U], .055)(o, d)
+        W = along(["upper_arm" + s, "forearm" + s], [U], .095)(o, d)
 
         def limb(name, s0, s1, r, color, seg=26, line=.0125, W=W, o=o, d=d, caps=True):
             t = np.linspace(s0, s1, 30); rr = np.interp(t, np.linspace(s0, s1, len(r)), r)
@@ -267,7 +267,7 @@ def build(outline=True):
         for nm, at, rad, half, bn in (("deltoid line", .100, .085, 40, "upper_arm"),):
             q = np.radians(np.linspace(-half, half, 12)); pts = [o + d * (at + .016 * math.cos(x * 1.5)) + rad * (math.cos(x) * turn + math.sin(x) * np.cross(d, turn)) for x in q]
             skin(M(nm + s, T.tube(pts, .0012 + .0042 * np.sin(np.linspace(.15, math.pi - .15, 12)), 8), SKIN_LINE, line=0, shade=False), rig, bn + s)
-        skin(M("elbow" + s, T.ellipsoid(o + d * U, (.060,) * 3, 28, 18), SKIN, line=0), rig, "forearm" + s)      # hides the ink fold inside a bent elbow
+        skin(M("elbow" + s, T.ellipsoid(o + d * U, (.056,) * 3, 28, 18), SKIN, line=.0125), rig, "forearm" + s)   # keeps a bent elbow round
         limb("band", L0 - .075, L0 - .020, [.056, .053], tag, caps="flat", line=.0105)
         limb("band line", L0 - .056, L0 - .040, [.0590, .0585], TRIM, caps="flat", line=0)
         w = o + d * L0
