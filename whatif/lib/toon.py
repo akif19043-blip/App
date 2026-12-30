@@ -7,6 +7,7 @@ import numpy as np
 INK = (0.022, 0.007, 0.060)       # deep plum, used on characters only
 GLOW = 0.10                       # a little of its own colour, so characters never go muddy
 STYLE = "ink"                     # "ink" for characters, "soft" for rooms and scenery
+BOOST = {"#ffe3bd": 0.24}         # skin keeps its warmth in shadow and indoors
 _mats = {}
 
 
@@ -29,7 +30,7 @@ def mat(color, shade=True, glow=1.0):
     m.diffuse_color = (*rgb, 1)
     nt = m.node_tree; nt.nodes.clear(); N, L = nt.nodes.new, nt.links.new
     out, em = N("ShaderNodeOutputMaterial"), N("ShaderNodeEmission")
-    em.inputs[0].default_value = (*rgb, 1); em.inputs[1].default_value = glow if not shade else GLOW
+    em.inputs[0].default_value = (*rgb, 1); em.inputs[1].default_value = glow if not shade else BOOST.get(color, GLOW)
     if not shade:
         L(em.outputs[0], out.inputs[0])
     elif STYLE == "soft":
