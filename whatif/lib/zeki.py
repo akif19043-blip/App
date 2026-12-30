@@ -138,6 +138,29 @@ def eye_shape(P, s, w, h, cx, cz, grow=0.0, n=40):
     return pts
 
 
+EYE = {                                              # colour, lift, width, height, grow, dx, dz
+    "lash": ("#22162e", .0030, lambda P: P["ew"], lambda P: P["eh"], .0085, 0, 0),
+    "eye": ("#ffffff", .0055, lambda P: P["ew"], lambda P: P["eh"], 0, 0, 0),
+    "iris": ("#0d3f47", .0080, lambda P: P["iris"], lambda P: P["iris"] * 1.12, 0, 0, 0),
+    "pupil": ("#1a1024", .0105, lambda P: P["iris"] * .62, lambda P: P["iris"] * .70, 0, 0, 0),
+    "glint": ("#ffffff", .0130, lambda P: P["iris"] * .27, lambda P: P["iris"] * .30, 0, .019, .024),
+    "glint2": ("#4fc4c4", .0130, lambda P: P["iris"] * .15, lambda P: P["iris"] * .17, 0, -.020, -.026)}
+
+
+def eye_points(name, s, P):
+    _, lift, w, h, grow, dx, dz = EYE[name]
+    cx, cz = (P["ix"] - s * .008 + dx * P["iris"] / .05, P["iz"] + dz * P["iris"] / .05) if name not in ("eye", "lash") else (0, 0)
+    return [on_head(x, z, lift) for x, z in eye_shape(P, s, w(P), h(P), cx, cz, grow)]
+
+
+def eye_params(val):
+    """The eye numbers for a blend of expressions. The blink comes last: it closes whatever is there."""
+    P = {k: BASE[k] + sum(v * (FACES[e].get(k, BASE[k]) - BASE[k]) for e, v in val.items() if e != "blink") for k in ("ew", "eh", "top", "bot", "tilt", "iris", "ix", "iz")}
+    q = min(1, max(0, val["blink"]))
+    for k in ("top", "bot", "tilt"): P[k] += q * (FACES["blink"].get(k, BASE[k]) - P[k])
+    return P
+
+
 def disc_faces(n=40):
     f = []
     for j in range(len(RINGS) - 1):
@@ -185,18 +208,7 @@ def face_part(name, make, faces, color, rig, col, line=0.0, shade=False):
 def build_face(rig, col):
     df = disc_faces()
     for s, t in ((1, ".L"), (-1, ".R")):
-        def patch(name, color, lift, w, h, grow=0, dx=0, dz=0):
-            def make(P):
-                ww, hh = w(P), h(P)
-                cx, cz = (P["ix"] - s * .008 + dx * P["iris"] / .05, P["iz"] + dz * P["iris"] / .05) if name != "eye" and name != "lash" else (0, 0)
-                return [on_head(x, z, lift) for x, z in eye_shape(P, s, ww, hh, cx, cz, grow)]
-            face_part(name + t, make, df, color, rig, col)
-        patch("lash", "#22162e", .0030, lambda P: P["ew"], lambda P: P["eh"], .0085)
-        patch("eye", "#ffffff", .0055, lambda P: P["ew"], lambda P: P["eh"])
-        patch("iris", "#0d3f47", .0080, lambda P: P["iris"], lambda P: P["iris"] * 1.12)
-        patch("pupil", "#1a1024", .0105, lambda P: P["iris"] * .62, lambda P: P["iris"] * .70)
-        patch("glint", "#ffffff", .0130, lambda P: P["iris"] * .27, lambda P: P["iris"] * .30, dx=.019, dz=.024)
-        patch("glint2", "#4fc4c4", .0130, lambda P: P["iris"] * .15, lambda P: P["iris"] * .17, dx=-.020, dz=-.026)
+        for name, (color, *_) in EYE.items(): face_part(name + t, lambda P, name=name: eye_points(name, s, P), df, color, rig, col)
         rad = [.010, .015, .018, .020, .020, .020, .019, .018, .016, .013, .009]
         if s < 0: rad = rad
         mk = lambda P, s=s: T.tube(brow_path(P, s), rad, 12, flat=1)[0]
@@ -310,6 +322,19 @@ def face(rig, name="neutral", frame=None, blink=0.0, look=(0, 0), talk=0.0, amou
         for e, v in val.items():
             sk.key_blocks[e].value = v
             if frame is not None: sk.key_blocks[e].keyframe_insert("value", frame=frame)
+    if frame is None: exact_eyes(rig, val)
+
+
+def exact_eyes(rig, val):
+    """Mixing shape keys tears the lid line when two expressions both move the lids, so the eyes are drawn afresh for the blend."""
+    P = eye_params(val); shut = P["top"] * P["eh"] < -P["bot"] * P["eh"] * (1 - 1.1 * max(0, 1 - P["bot"])) + .006
+    for o in rig.children:
+        n, _, side = o.name.partition(".")
+        if n not in EYE or side not in ("L", "R"): continue
+        kb = o.data.shape_keys.key_blocks; now = kb.get("now") or o.shape_key_add(name="now", from_mix=False)
+        for k in kb[1:]: k.value = 0
+        now.data.foreach_set("co", np.array(eye_points(n, 1 if side == "L" else -1, P), dtype=np.float32).ravel()); now.value = 1; o.data.update()
+        if n != "lash" and o.hide_render != shut: o.hide_render = shut                 # shut eyes: only the lash line is left
 
 
 REST = {}
