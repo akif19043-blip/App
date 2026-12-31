@@ -34,8 +34,10 @@ not a programmer: show pictures and videos, not JSON.
 7. **Deliver** the MP4 and suggest a title and thumbnail: `--sahne <id> --kare 0.5` renders
    one full-quality still, and a shot with a big `yazilar` text makes a good thumbnail.
 
-Rendering time is roughly the number of frames times one to two seconds of a 4-core CPU,
-divided across the cores already. Tell the user the estimate the script prints. For long
+Rendering takes about 2 seconds per 720p frame on 4 cores: the 36-second example took 27 minutes
+at 24 fps, so half that at `"fps": 12`. A draft of it takes about 3 minutes. Tell the user the
+estimate up front (the script's own countdown is only reliable after the first dozen chunks),
+and in a cloud session keep each render under an hour or so, since the machine is temporary. For long
 videos, build one story file per chapter and join the results with ffmpeg.
 
 ## What makes it look right

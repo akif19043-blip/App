@@ -106,7 +106,7 @@ araba, krater (yerde), duvar_krateri (duvarda). `elde`: R, L ya da RL (iki el ar
 ## Yazılar
 
 `{"s":"{1..30}. gün","stil":"etiket","yer":[0.12,0.1],"t":[0.1,0.9],"renk":"#ffd35c","olcek":1,"yatik":-6}`: stil etiket, orta, buyuk, dev.
-`{1..30}` sayaç olarak artar. `yer` ekran oranıdır (yazının ortası). Alt %15'i altyazıya bırakın.
+`{1..30}` sayaç olarak artar; başlıkta kullanmayın, ilk saniyede yanlış sayı okunur. `yer` ekran oranıdır (yazının ortası). Alt %15'i altyazıya bırakın.
 
 ## Sesler
 

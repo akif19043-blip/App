@@ -270,7 +270,8 @@ def main():
                 f.write(f"file '{p['dir']}/{i:05d}.jpg'\nduration {1 / fps:.6f}\n")
     out = a.cikti or os.path.join(base, stem + ('_taslak' if a.taslak else '') + '.mp4')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', wav, '-r', str(max(24, fps)), '-c:v', 'libx264',
-                    '-preset', 'medium', '-crf', '17' if not a.taslak else '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], check=True)
+                    '-preset', 'medium', '-crf', '17' if not a.taslak else '24', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', '-f', 'mp4', out + '.part'], check=True)
+    os.replace(out + '.part', out)              # never leave a half-written video under the final name
     print(out)
 
 

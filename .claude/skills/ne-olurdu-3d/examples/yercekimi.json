@@ -106,7 +106,7 @@
    },
    "yazilar": [
     {
-     "s": "Ya yer çekimi\nher gün {1..2} katına çıksaydı?",
+     "s": "Ya yer çekimi\nher gün 2 katına çıksaydı?",
      "stil": "orta",
      "yer": [
       0.5,
