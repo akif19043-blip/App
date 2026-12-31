@@ -325,6 +325,15 @@ def face(rig, name="neutral", frame=None, blink=0.0, look=(0, 0), talk=0.0, amou
     if frame is None: exact_eyes(rig, val)
 
 
+def shut_arc(s, P, n=40):
+    """A closed eye: one soft arc, thickest in the middle, on the lash mesh."""
+    w = P["ew"] * .98; pts = []
+    for q in RINGS:
+        for i in range(n):
+            t = 2 * math.pi * i / n; u = q * math.cos(t); pts.append((s * EX + w * u, .012 - .44 * P["eh"] + .034 * (1 - u * u) + .0115 * q * math.sin(t) * (1 - .35 * u * u)))
+    return [on_head(x, z, EYE["lash"][1]) for x, z in pts]
+
+
 def exact_eyes(rig, val):
     """Mixing shape keys tears the lid line when two expressions both move the lids, so the eyes are drawn afresh for the blend."""
     P = eye_params(val); shut = P["top"] * P["eh"] < -P["bot"] * P["eh"] * (1 - 1.1 * max(0, 1 - P["bot"])) + .006
@@ -333,7 +342,7 @@ def exact_eyes(rig, val):
         if n not in EYE or side not in ("L", "R"): continue
         kb = o.data.shape_keys.key_blocks; now = kb.get("now") or o.shape_key_add(name="now", from_mix=False)
         for k in kb[1:]: k.value = 0
-        now.data.foreach_set("co", np.array(eye_points(n, 1 if side == "L" else -1, P), dtype=np.float32).ravel()); now.value = 1; o.data.update()
+        now.data.foreach_set("co", np.array(shut_arc(1 if side == "L" else -1, P) if shut and n == "lash" else eye_points(n, 1 if side == "L" else -1, P), dtype=np.float32).ravel()); now.value = 1; o.data.update()
         if n != "lash" and o.hide_render != shut: o.hide_render = shut                 # shut eyes: only the lash line is left
 
 

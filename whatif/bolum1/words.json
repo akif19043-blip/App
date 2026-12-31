@@ -1,0 +1,575 @@
+{
+ "length": 50.043,
+ "lines": [
+  [
+   {
+    "text": "O",
+    "start": 0.074,
+    "end": 0.148
+   },
+   {
+    "text": "gece",
+    "start": 0.222,
+    "end": 0.444
+   },
+   {
+    "text": "uyumuyorsun.",
+    "start": 0.519,
+    "end": 1.306
+   }
+  ],
+  [
+   {
+    "text": "Sadece",
+    "start": 1.481,
+    "end": 1.925
+   },
+   {
+    "text": "uyuyor",
+    "start": 1.999,
+    "end": 2.295
+   },
+   {
+    "text": "gibi",
+    "start": 2.369,
+    "end": 2.518
+   },
+   {
+    "text": "yapıyorsun.",
+    "start": 2.555,
+    "end": 3.181
+   }
+  ],
+  [
+   {
+    "text": "Ayı",
+    "start": 3.424,
+    "end": 3.486
+   },
+   {
+    "text": "kalkıyor,",
+    "start": 3.523,
+    "end": 4.227
+   },
+   {
+    "text": "düdüğünü",
+    "start": 4.338,
+    "end": 4.708
+   },
+   {
+    "text": "takıyor...",
+    "start": 4.745,
+    "end": 5.486
+   }
+  ],
+  [
+   {
+    "text": "ve",
+    "start": 5.523,
+    "end": 5.56
+   },
+   {
+    "text": "bir",
+    "start": 5.634,
+    "end": 5.708
+   },
+   {
+    "text": "liste",
+    "start": 5.856,
+    "end": 6.005
+   },
+   {
+    "text": "açıyor.",
+    "start": 6.079,
+    "end": 6.523
+   }
+  ],
+  [
+   {
+    "text": "Küp,",
+    "start": 6.877,
+    "end": 7.185
+   },
+   {
+    "text": "tamam.",
+    "start": 7.333,
+    "end": 7.778
+   }
+  ],
+  [
+   {
+    "text": "Masa,",
+    "start": 8.039,
+    "end": 8.483
+   },
+   {
+    "text": "tamam.",
+    "start": 8.631,
+    "end": 9.076
+   }
+  ],
+  [
+   {
+    "text": "Yatak,",
+    "start": 9.281,
+    "end": 9.837
+   },
+   {
+    "text": "tamam.",
+    "start": 9.948,
+    "end": 10.376
+   }
+  ],
+  [
+   {
+    "text": "Son",
+    "start": 10.717,
+    "end": 10.746
+   },
+   {
+    "text": "madde:",
+    "start": 10.82,
+    "end": 11.265
+   },
+   {
+    "text": "Ev.",
+    "start": 11.561,
+    "end": 12.006
+   }
+  ],
+  [
+   {
+    "text": "Yataktan",
+    "start": 12.356,
+    "end": 12.663
+   },
+   {
+    "text": "fırlıyorsun:",
+    "start": 12.737,
+    "end": 13.33
+   },
+   {
+    "text": "\"Neden",
+    "start": 13.478,
+    "end": 13.774
+   },
+   {
+    "text": "ben?!\"",
+    "start": 13.885,
+    "end": 14.07
+   }
+  ],
+  [
+   {
+    "text": "Ayı",
+    "start": 14.674,
+    "end": 14.778
+   },
+   {
+    "text": "donup",
+    "start": 14.852,
+    "end": 15.074
+   },
+   {
+    "text": "kalıyor.",
+    "start": 15.148,
+    "end": 15.776
+   }
+  ],
+  [
+   {
+    "text": "Sonra",
+    "start": 15.924,
+    "end": 16.146
+   },
+   {
+    "text": "karnını",
+    "start": 16.22,
+    "end": 16.517
+   },
+   {
+    "text": "gösteriyor.",
+    "start": 16.554,
+    "end": 17.256
+   }
+  ],
+  [
+   {
+    "text": "Düğmesi",
+    "start": 17.404,
+    "end": 17.774
+   },
+   {
+    "text": "yok.",
+    "start": 17.811,
+    "end": 18.07
+   }
+  ],
+  [
+   {
+    "text": "On",
+    "start": 18.539,
+    "end": 18.613
+   },
+   {
+    "text": "yıl",
+    "start": 18.687,
+    "end": 18.761
+   },
+   {
+    "text": "önce",
+    "start": 18.835,
+    "end": 19.057
+   },
+   {
+    "text": "düşmüş.",
+    "start": 19.094,
+    "end": 19.724
+   }
+  ],
+  [
+   {
+    "text": "Yuvarlanmış...",
+    "start": 19.852,
+    "end": 20.815
+   }
+  ],
+  [
+   {
+    "text": "ve",
+    "start": 20.852,
+    "end": 20.889
+   },
+   {
+    "text": "yerdeki",
+    "start": 21.0,
+    "end": 21.259
+   },
+   {
+    "text": "çatlaktan",
+    "start": 21.333,
+    "end": 21.852
+   },
+   {
+    "text": "evin",
+    "start": 21.926,
+    "end": 22.148
+   },
+   {
+    "text": "altına",
+    "start": 22.222,
+    "end": 22.444
+   },
+   {
+    "text": "kaçmış.",
+    "start": 22.519,
+    "end": 23.111
+   }
+  ],
+  [
+   {
+    "text": "Yani",
+    "start": 23.436,
+    "end": 23.669
+   },
+   {
+    "text": "on",
+    "start": 23.817,
+    "end": 23.891
+   },
+   {
+    "text": "yıldır,",
+    "start": 23.965,
+    "end": 24.409
+   },
+   {
+    "text": "tek",
+    "start": 24.483,
+    "end": 24.631
+   },
+   {
+    "text": "bir",
+    "start": 24.706,
+    "end": 24.78
+   },
+   {
+    "text": "düğme",
+    "start": 24.854,
+    "end": 25.076
+   },
+   {
+    "text": "için",
+    "start": 25.113,
+    "end": 25.298
+   },
+   {
+    "text": "çalışıyorsun.",
+    "start": 25.372,
+    "end": 26.15
+   }
+  ],
+  [
+   {
+    "text": "Derin",
+    "start": 26.555,
+    "end": 26.777
+   },
+   {
+    "text": "bir",
+    "start": 26.851,
+    "end": 26.925
+   },
+   {
+    "text": "nefes",
+    "start": 26.962,
+    "end": 27.221
+   },
+   {
+    "text": "alıyorsun.",
+    "start": 27.258,
+    "end": 27.814
+   }
+  ],
+  [
+   {
+    "text": "Çömeliyorsun.",
+    "start": 28.075,
+    "end": 28.89
+   }
+  ],
+  [
+   {
+    "text": "Ve",
+    "start": 29.128,
+    "end": 29.202
+   },
+   {
+    "text": "itiyorsun.",
+    "start": 29.276,
+    "end": 29.943
+   }
+  ],
+  [
+   {
+    "text": "Raflar",
+    "start": 30.301,
+    "end": 30.597
+   },
+   {
+    "text": "titriyor.",
+    "start": 30.671,
+    "end": 31.227
+   }
+  ],
+  [
+   {
+    "text": "Dinozor",
+    "start": 31.336,
+    "end": 31.706
+   },
+   {
+    "text": "düşüyor.",
+    "start": 31.744,
+    "end": 32.262
+   }
+  ],
+  [
+   {
+    "text": "Pencereden",
+    "start": 32.374,
+    "end": 32.819
+   },
+   {
+    "text": "bulutlar",
+    "start": 32.893,
+    "end": 33.263
+   },
+   {
+    "text": "geçiyor.",
+    "start": 33.337,
+    "end": 33.819
+   }
+  ],
+  [
+   {
+    "text": "Evi",
+    "start": 34.067,
+    "end": 34.227
+   },
+   {
+    "text": "kaldırıyorsun!",
+    "start": 34.264,
+    "end": 35.042
+   }
+  ],
+  [
+   {
+    "text": "Ayı",
+    "start": 36.187,
+    "end": 36.254
+   },
+   {
+    "text": "aşağı",
+    "start": 36.291,
+    "end": 36.587
+   },
+   {
+    "text": "atlıyor,",
+    "start": 36.661,
+    "end": 37.18
+   },
+   {
+    "text": "düğmesini",
+    "start": 37.229,
+    "end": 37.624
+   },
+   {
+    "text": "kapıyor...",
+    "start": 37.698,
+    "end": 38.336
+   }
+  ],
+  [
+   {
+    "text": "ve",
+    "start": 38.373,
+    "end": 38.41
+   },
+   {
+    "text": "sana",
+    "start": 38.484,
+    "end": 38.706
+   },
+   {
+    "text": "ilk",
+    "start": 38.855,
+    "end": 39.003
+   },
+   {
+    "text": "kez",
+    "start": 39.077,
+    "end": 39.225
+   },
+   {
+    "text": "sarılıyor.",
+    "start": 39.299,
+    "end": 39.818
+   }
+  ],
+  [
+   {
+    "text": "Evi",
+    "start": 40.686,
+    "end": 40.834
+   },
+   {
+    "text": "yavaşça",
+    "start": 40.908,
+    "end": 41.427
+   },
+   {
+    "text": "yerine",
+    "start": 41.501,
+    "end": 41.723
+   },
+   {
+    "text": "bırakıyorsun.",
+    "start": 41.797,
+    "end": 42.464
+   }
+  ],
+  [
+   {
+    "text": "Tam",
+    "start": 43.123,
+    "end": 43.16
+   },
+   {
+    "text": "o",
+    "start": 43.197,
+    "end": 43.234
+   },
+   {
+    "text": "anda,",
+    "start": 43.382,
+    "end": 43.605
+   },
+   {
+    "text": "düdüğü",
+    "start": 43.642,
+    "end": 43.901
+   },
+   {
+    "text": "çatlaktan",
+    "start": 43.938,
+    "end": 44.345
+   },
+   {
+    "text": "aşağı",
+    "start": 44.419,
+    "end": 44.642
+   },
+   {
+    "text": "düşüyor.",
+    "start": 44.716,
+    "end": 45.234
+   }
+  ],
+  [
+   {
+    "text": "Ayı",
+    "start": 45.826,
+    "end": 45.974
+   },
+   {
+    "text": "sana",
+    "start": 46.048,
+    "end": 46.196
+   },
+   {
+    "text": "bakıyor.",
+    "start": 46.27,
+    "end": 46.789
+   }
+  ],
+  [
+   {
+    "text": "Sen",
+    "start": 47.289,
+    "end": 47.437
+   },
+   {
+    "text": "ayıya",
+    "start": 47.511,
+    "end": 47.807
+   },
+   {
+    "text": "bakıyorsun.",
+    "start": 47.881,
+    "end": 48.793
+   }
+  ],
+  [
+   {
+    "text": "\"Bir",
+    "start": 49.163,
+    "end": 49.2
+   },
+   {
+    "text": "on",
+    "start": 49.274,
+    "end": 49.348
+   },
+   {
+    "text": "yıl",
+    "start": 49.422,
+    "end": 49.57
+   },
+   {
+    "text": "daha?\"",
+    "start": 49.644,
+    "end": 50.043
+   }
+  ]
+ ]
+}
