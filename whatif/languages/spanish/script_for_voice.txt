@@ -1,0 +1,8 @@
+[curious] ¿Y si tu osito llevara diez años entrenándote en secreto?
+[whispers] Mientras duermes, se pone su silbato.
+[calm] La primera noche, levantas un cubo.
+[impressed] Al año, tu escritorio.
+[excited] Al quinto, tu cama... ¡contigo dentro!
+[surprised] Hoy apagas la alarma. El reloj acaba en la pared.
+[nervous] Abres la cortina. Y arrancas la ventana.
+[mischievously] El osito guiña un ojo: "Mañana toca pierna."

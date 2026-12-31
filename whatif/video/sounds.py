@@ -1,8 +1,8 @@
-"""Sound effects, all made here from numbers (no samples), then mixed under the voice: python3 sounds.py -> sound.wav
+"""Sound effects, all made here from numbers (no samples), then mixed under the voice: python3 sounds.py [voice.mp3 sound.wav]
 Only for things you can see. Times match anim.py."""
-import json, os, subprocess
+import json, os, subprocess, sys
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); R = 48000; END = json.load(open(HERE + "/shots.json"))[-1]["end"]; N = int(END * R); fx = np.zeros(N); rnd = np.random.RandomState(3)
+HERE = os.path.dirname(os.path.abspath(__file__)); VOICE, OUT = sys.argv[1:3] if len(sys.argv) > 2 else (HERE + "/voice.mp3", HERE + "/sound.wav"); R = 48000; END = json.load(open(HERE + "/shots.json"))[-1]["end"]; N = int(END * R); fx = np.zeros(N); rnd = np.random.RandomState(3)
 T = lambda d: np.arange(int(d * R)) / R
 def put(t, s, vol):
     i = int(t * R); s = s[: max(0, N - i)] * vol; fx[i:i + len(s)] += s
@@ -38,10 +38,10 @@ for f, a in ((1568, 1), (2093, .8), (3136, .5)): put(17.16 + (f > 1600) * .05, t
 put(18.18, boing(240, 560, .18), .14); put(18.40, thud(120, .16), .22)
 for i in range(11): put(18.52 + i * .0924, click(520 if i % 2 else 640, .04), .11)
 
-raw = subprocess.run(["ffmpeg", "-v", "error", "-i", HERE + "/voice.mp3", "-ac", "1", "-ar", str(R), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+raw = subprocess.run(["ffmpeg", "-v", "error", "-i", VOICE, "-ac", "1", "-ar", str(R), "-f", "f32le", "-"], capture_output=True, check=True).stdout
 v = np.zeros(N); a = np.frombuffer(raw, np.float32)[:N]; v[:len(a)] = a
 env = np.sqrt(np.convolve(v ** 2, np.ones(4800) / 4800, "same")); duck = 1 - .45 * np.clip(env / .10, 0, 1)            # effects step back while he speaks
 fx *= duck; m = v + fx; fade = np.minimum(1, (N - np.arange(N)) / (.12 * R)); m = np.tanh(m * fade / .92) * .92
 talk = env > .03; db = lambda s: 20 * np.log10(np.sqrt((s ** 2).mean()) + 1e-9)
 print(f"voice {db(v[talk]):.1f} dB, effects while he speaks {db(fx[talk]):.1f} dB, peak {np.abs(m).max():.2f}, length {END}")
-(np.repeat(m[:, None], 2, 1) * 32767).astype("<i2").tofile("/tmp/zeki_mix.raw"); subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(R), "-ac", "2", "-i", "/tmp/zeki_mix.raw", HERE + "/sound.wav"], check=True); os.remove("/tmp/zeki_mix.raw")
+(np.repeat(m[:, None], 2, 1) * 32767).astype("<i2").tofile("/tmp/zeki_mix.raw"); subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(R), "-ac", "2", "-i", "/tmp/zeki_mix.raw", OUT], check=True); os.remove("/tmp/zeki_mix.raw")
