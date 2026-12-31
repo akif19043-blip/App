@@ -1,0 +1,1197 @@
+{
+ "baslik": "Ya Yer Çekimi Her Gün 2 KATINA Çıksaydı?",
+ "boyut": [
+  1280,
+  720
+ ],
+ "altyazi": true,
+ "anlatici": {
+  "model": "fahrettin",
+  "hiz": 1.08
+ },
+ "kadro": {
+  "kahraman": {
+   "base": "kahraman"
+  },
+  "esnaf": {
+   "base": "insan",
+   "hair": "kel",
+   "beard": true,
+   "skin": "#d9a077",
+   "hair_color": "#4a2c1a",
+   "top": "#c9533d",
+   "top_style": "kisa",
+   "pants": "#3a4a6b",
+   "muscle": 0.7
+  },
+  "kadin": {
+   "base": "insan",
+   "hair": "topuz",
+   "hair_color": "#5a2f1c",
+   "skin": "#f0c39d",
+   "top": "#f2b63c",
+   "pants": "#2f3f6e",
+   "muscle": 0.05
+  },
+  "genc": {
+   "base": "insan",
+   "hair": "dagin",
+   "hair_color": "#20202c",
+   "skin": "#c98f66",
+   "top": "#5a9be0",
+   "pants": "#2c3048",
+   "glasses": true,
+   "muscle": 0.1
+  },
+  "zorg": {
+   "base": "uzayli",
+   "scale": 1.18,
+   "ses": {
+    "model": "fettah",
+    "hiz": 0.95,
+    "perde": 0.8
+   }
+  },
+  "nobetci": {
+   "base": "uzayli",
+   "skin": "#7fb4e0",
+   "top": "#36406e"
+  }
+ },
+ "sahneler": [
+  {
+   "id": "acilis",
+   "dunya": "sehir",
+   "isik": "gunduz",
+   "muzik": "gizem",
+   "anlat": "Ya dünyada yer çekimi, her gün iki katına çıksaydı?",
+   "oyuncular": [
+    {
+     "kim": "kahraman",
+     "yer": [
+      0,
+      0
+     ],
+     "hareket": "yukari_bak",
+     "duygu": "supheli",
+     "ruzgar": 0.7
+    }
+   ],
+   "kamera": {
+    "konum": [
+     [
+      1.6,
+      -5.2,
+      0.5
+     ],
+     [
+      0.7,
+      -3.6,
+      0.75
+     ]
+    ],
+    "bak": [
+     [
+      0,
+      6,
+      4.2
+     ],
+     [
+      0,
+      0,
+      1.5
+     ]
+    ],
+    "lens": 28
+   },
+   "yazilar": [
+    {
+     "s": "Ya yer çekimi\nher gün {1..2} katına çıksaydı?",
+     "stil": "orta",
+     "yer": [
+      0.5,
+      0.2
+     ],
+     "t": [
+      0.08,
+      1.01
+     ],
+     "renk": "#ffd35c"
+    }
+   ],
+   "sesler": [
+    [
+     0.08,
+     "pop"
+    ]
+   ],
+   "gecis": "ac"
+  },
+  {
+   "id": "gun1",
+   "dunya": "oda",
+   "isik": "ic",
+   "muzik": "komik",
+   "anlat": "Birinci gün. Bacakların biraz ağır. Dün çok yürüdüm herhalde, diyorsun.",
+   "oyuncular": [
+    {
+     "kim": "kahraman",
+     "yer": [
+      0.2,
+      0.9
+     ],
+     "git": [
+      0.2,
+      -0.5
+     ],
+     "git_t": [
+      0,
+      0.5
+     ],
+     "hareket": [
+      [
+       0,
+       "yuru"
+      ],
+      [
+       0.5,
+       "yorgun"
+      ],
+      [
+       0.78,
+       "omuz_silk"
+      ]
+     ],
+     "duygu": [
+      [
+       0,
+       "yorgun"
+      ],
+      [
+       0.78,
+       "normal"
+      ]
+     ]
+    }
+   ],
+   "kamera": {
+    "kadraj": "boy",
+    "az": -22,
+    "el": 8,
+    "hareket": "yaklas",
+    "takip": false,
+    "uzaklik": 5.6
+   },
+   "yazilar": [
+    {
+     "s": "1. gün",
+     "stil": "etiket",
+     "yer": [
+      0.12,
+      0.1
+     ],
+     "renk": "#ffd35c"
+    }
+   ],
+   "sesler": [
+    [
+     0.0,
+     "cin",
+     0.6
+    ],
+    [
+     0.1,
+     "adim"
+    ],
+    [
+     0.24,
+     "adim"
+    ],
+    [
+     0.38,
+     "adim"
+    ]
+   ]
+  },
+  {
+   "id": "gun5",
+   "dunya": "sehir",
+   "isik": "gunduz",
+   "anlat": "Beşinci gün, kimse ayakta duramıyor. Sokakta koşan tek kişi, sensin.",
+   "oyuncular": [
+    {
+     "kim": "kahraman",
+     "yer": [
+      -6.5,
+      0.2
+     ],
+     "git": [
+      4.2,
+      0.2
+     ],
+     "hareket": "kos",
+     "duygu": "havali",
+     "kameraya": 0.7
+    },
+    {
+     "kim": "esnaf",
+     "yer": [
+      -2.3,
+      2.3
+     ],
+     "yon": 10,
+     "hareket": "yorgun",
+     "duygu": "aci"
+    },
+    {
+     "kim": "kadin",
+     "yer": [
+      0.6,
+      2.9
+     ],
+     "yon": 70,
+     "hareket": "yat",
+     "duygu": "korku"
+    },
+    {
+     "kim": "genc",
+     "yer": [
+      2.9,
+      2.2
+     ],
+     "yon": -30,
+     "hareket": "sinav",
+     "duygu": "aci",
+     "ayar": {
+      "hiz": 0.7
+     }
+    }
+   ],
+   "kamera": {
+    "konum": [
+     [
+      -3.2,
+      -5.6,
+      1.5
+     ],
+     [
+      2.0,
+      -5.6,
+      1.2
+     ]
+    ],
+    "bak": [
+     [
+      -2.4,
+      1,
+      0.95
+     ],
+     [
+      1.7,
+      1,
+      0.95
+     ]
+    ],
+    "lens": 32,
+    "yumusak": false
+   },
+   "yazilar": [
+    {
+     "s": "5. gün",
+     "stil": "etiket",
+     "yer": [
+      0.12,
+      0.1
+     ],
+     "renk": "#ffd35c"
+    },
+    {
+     "s": "{1..16}x",
+     "stil": "orta",
+     "yer": [
+      0.87,
+      0.13
+     ],
+     "renk": "#ff6a2b"
+    }
+   ],
+   "sesler": [
+    [
+     0.02,
+     "cin",
+     0.6
+    ],
+    [
+     0.3,
+     "vinn"
+    ],
+    [
+     0.62,
+     "gulme",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "idman",
+   "dunya": "spor_salonu",
+   "isik": "ic",
+   "muzik": "epik",
+   "anlat": "Durursan ezileceksin. O yüzden hiç durmuyorsun.",
+   "oyuncular": [
+    {
+     "kim": "kahraman",
+     "yer": [
+      0,
+      0
+     ],
+     "yon": 52,
+     "hareket": "antrenman",
+     "duygu": "kararli",
+     "kas": [
+      0.3,
+      0.8
+     ],
+     "gorunum": {
+      "top_style": "atlet"
+     },
+     "ayar": {
+      "hiz": 2.6
+     }
+    }
+   ],
+   "esyalar": [
+    {
+     "tip": "gulle",
+     "yer": [
+      1.25,
+      0.6,
+      1.15
+     ],
+     "olcek": 0.42,
+     "vurus": {
+      "hiz": 2.6,
+      "guc": 0.3,
+      "yon": [
+       0.8,
+       0.6,
+       0.05
+      ]
+     }
+    }
+   ],
+   "kamera": {
+    "kadraj": "orta",
+    "az": -14,
+    "el": 2,
+    "hareket": "don",
+    "uzaklik": 3.9,
+    "kay": [
+     0.35,
+     0,
+     -0.1
+    ]
+   },
+   "efektler": [
+    {
+     "tip": "sarsinti",
+     "t": 0.1,
+     "guc": 0.5,
+     "sure": 0.3
+    },
+    {
+     "tip": "sarsinti",
+     "t": 0.45,
+     "guc": 0.6,
+     "sure": 0.3
+    }
+   ],
+   "yazilar": [
+    {
+     "s": "{5..29}. gün",
+     "stil": "buyuk",
+     "yer": [
+      0.2,
+      0.2
+     ],
+     "renk": "#ffffff"
+    }
+   ],
+   "sesler": [
+    [
+     0.05,
+     "yumruk"
+    ],
+    [
+     0.17,
+     "yumruk"
+    ],
+    [
+     0.29,
+     "yumruk"
+    ],
+    [
+     0.41,
+     "yumruk"
+    ],
+    [
+     0.53,
+     "yumruk"
+    ],
+    [
+     0.65,
+     "yumruk"
+    ],
+    [
+     0.77,
+     "yumruk"
+    ],
+    [
+     0.89,
+     "yumruk"
+    ]
+   ]
+  },
+  {
+   "id": "darbe",
+   "dunya": "spor_salonu",
+   "dunya_ayar": {
+    "torba": false
+   },
+   "isik": "alarm",
+   "sure": 2.0,
+   "oyuncular": [
+    {
+     "kim": "kahraman",
+     "yer": [
+      1.4,
+      8.85
+     ],
+     "yon": 176,
+     "hareket": "yumruk",
+     "duygu": "guc",
+     "kas": 0.9,
+     "gorunum": {
+      "top_style": "atlet"
+     },
+     "ayar": {
+      "hit": 0.3
+     },
+     "kameraya": 0
+    }
+   ],
+   "kamera": {
+    "konum": [
+     [
+      -1.9,
+      4.6,
+      0.9
+     ],
+     [
+      -1.2,
+      5.2,
+      1.0
+     ]
+    ],
+    "bak": [
+     [
+      1.4,
+      9,
+      1.5
+     ],
+     [
+      1.4,
+      9,
+      1.45
+     ]
+    ],
+    "lens": 28
+   },
+   "efektler": [
+    {
+     "tip": "moloz",
+     "t": 0.3,
+     "yer": [
+      1.5,
+      9.4,
+      1.6
+     ],
+     "yon": [
+      0,
+      -1.6,
+      0.4
+     ],
+     "guc": 1.4,
+     "adet": 34
+    },
+    {
+     "tip": "toz",
+     "t": 0.3,
+     "yer": [
+      1.5,
+      9.3,
+      0.5
+     ],
+     "guc": 1.0,
+     "renk": "#b98a93"
+    },
+    {
+     "tip": "sarsinti",
+     "t": 0.3,
+     "guc": 2.2,
+     "sure": 0.8
+    },
+    {
+     "tip": "negatif",
+     "t": 0.3
+    },
+    {
+     "tip": "hizcizgi",
+     "t": 0.3,
+     "sure": 0.45,
+     "merkez": [
+      0.52,
+      0.45
+     ]
+    }
+   ],
+   "sesler": [
+    [
+     0.12,
+     "vinn"
+    ],
+    [
+     0.3,
+     "patlama"
+    ]
+   ],
+   "esyalar": [
+    {
+     "tip": "duvar_krateri",
+     "yer": [
+      1.55,
+      9.7,
+      1.5
+     ],
+     "olcek": 1.45,
+     "bas": 0.3
+    }
+   ]
+  },
+  {
+   "id": "ufo",
+   "dunya": "sehir",
+   "isik": "mor",
+   "muzik": "gergin",
+   "anlat": "Otuzuncu gün, gökyüzü yarılıyor. Meğer düğmeyi çeviren, onlarmış.",
+   "oyuncular": [
+    {
+     "kim": "kahraman",
+     "yer": [
+      0.4,
+      0
+     ],
+     "yon": 180,
+     "hareket": "yukari_bak",
+     "duygu": "saskin",
+     "kas": 0.8,
+     "ruzgar": 0.95
+    }
+   ],
+   "esyalar": [
+    {
+     "tip": "ufo",
+     "yer": [
+      0,
+      34,
+      40
+     ],
+     "git": [
+      0,
+      26,
+      13.5
+     ],
+     "git_t": [
+      0,
+      0.7
+     ],
+     "olcek": 2.5,
+     "ayar": 0,
+     "hiz": [
+      0,
+      0,
+      40
+     ],
+     "salin": 0.2,
+     "isin": true
+    }
+   ],
+   "kamera": {
+    "konum": [
+     [
+      -0.7,
+      -3.4,
+      0.45
+     ],
+     [
+      -0.5,
+      -2.7,
+      0.6
+     ]
+    ],
+    "bak": [
+     [
+      0.4,
+      8,
+      4.6
+     ],
+     [
+      0.4,
+      8,
+      4.1
+     ]
+    ],
+    "lens": 26
+   },
+   "yazilar": [
+    {
+     "s": "30. gün",
+     "stil": "etiket",
+     "yer": [
+      0.12,
+      0.1
+     ],
+     "renk": "#ffd35c"
+    }
+   ],
+   "efektler": [
+    {
+     "tip": "sarsinti",
+     "t": 0.05,
+     "guc": 0.7,
+     "sure": 1.6
+    }
+   ],
+   "sesler": [
+    [
+     0.0,
+     "ufo"
+    ],
+    [
+     0.45,
+     "ufo"
+    ],
+    [
+     0.05,
+     "patlama",
+     0.6
+    ]
+   ]
+  },
+  {
+   "id": "zorg",
+   "dunya": "gemi",
+   "isik": "uzay",
+   "anlat": [
+    {
+     "kim": "zorg",
+     "metin": "Sen! Neden hâlâ ayaktasın?"
+    }
+   ],
+   "oyuncular": [
+    {
+     "kim": "zorg",
+     "yer": [
+      0,
+      2.6
+     ],
+     "yon": -8,
+     "hareket": [
+      [
+       0,
+       "dur"
+      ],
+      [
+       0.12,
+       "isaret"
+      ]
+     ],
+     "duygu": "kizgin",
+     "konusuyor": true
+    },
+    {
+     "kim": "nobetci",
+     "ad": "n1",
+     "yer": [
+      -2.1,
+      4.4
+     ],
+     "yon": 14,
+     "hareket": "kol_kavustur",
+     "duygu": "supheli"
+    },
+    {
+     "kim": "nobetci",
+     "ad": "n2",
+     "yer": [
+      2.2,
+      4.4
+     ],
+     "yon": -20,
+     "hareket": "kol_kavustur",
+     "duygu": "supheli"
+    }
+   ],
+   "kamera": {
+    "konum": [
+     [
+      0.9,
+      -2.2,
+      0.9
+     ],
+     [
+      0.55,
+      -1.2,
+      1.15
+     ]
+    ],
+    "bak": [
+     [
+      0,
+      3,
+      1.55
+     ],
+     [
+      0,
+      2.6,
+      1.7
+     ]
+    ],
+    "lens": 32
+   },
+   "sesler": [
+    [
+     0.0,
+     "alarm",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "gulumse",
+   "dunya": "gemi",
+   "isik": "uzay",
+   "sure": 1.9,
+   "oyuncular": [
+    {
+     "kim": "kahraman",
+     "yer": [
+      0,
+      3.2
+     ],
+     "yon": 4,
+     "hareket": "kol_kavustur",
+     "duygu": [
+      [
+       0,
+       "normal"
+      ],
+      [
+       0.42,
+       "havali"
+      ]
+     ],
+     "kas": 0.8,
+     "bakis": [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       0.42,
+       0.7,
+       0
+      ]
+     ]
+    }
+   ],
+   "kamera": {
+    "kadraj": "yakin",
+    "az": 12,
+    "el": -3,
+    "hareket": "yaklas",
+    "miktar": 1.6,
+    "kay": [
+     0,
+     0,
+     -0.08
+    ]
+   },
+   "sesler": [
+    [
+     0.42,
+     "cin"
+    ]
+   ]
+  },
+  {
+   "id": "guc",
+   "dunya": "sehir",
+   "dunya_ayar": {
+    "yikik": true,
+    "araba": false
+   },
+   "isik": "gece",
+   "muzik": "epik",
+   "anlat": "Çünkü yer çekimi, seni artık tutamıyor.",
+   "oyuncular": [
+    {
+     "kim": "kahraman",
+     "yer": [
+      0,
+      0
+     ],
+     "yon": 0,
+     "hareket": [
+      [
+       0,
+       "guc_topla"
+      ]
+     ],
+     "duygu": "guc",
+     "kas": [
+      0.8,
+      1.0
+     ],
+     "ruzgar": 1.0
+    }
+   ],
+   "esyalar": [
+    {
+     "tip": "krater",
+     "yer": [
+      0,
+      0,
+      0
+     ],
+     "olcek": 1.5
+    }
+   ],
+   "efektler": [
+    {
+     "tip": "aura",
+     "kim": "kahraman",
+     "t": 0.12,
+     "renk": "#5ff0e0",
+     "guc": 1.1
+    },
+    {
+     "tip": "simsek",
+     "kim": "kahraman",
+     "t": 0.3,
+     "guc": 1.3
+    },
+    {
+     "tip": "yuzen_tas",
+     "yer": [
+      0,
+      0,
+      0
+     ],
+     "t": 0.1,
+     "guc": 1.4
+    },
+    {
+     "tip": "sok",
+     "yer": [
+      0,
+      0,
+      0
+     ],
+     "t": 0.12,
+     "renk": "#5ff0e0"
+    },
+    {
+     "tip": "flas",
+     "t": 0.12,
+     "guc": 0.7,
+     "renk": "#c9fff8"
+    },
+    {
+     "tip": "sarsinti",
+     "t": 0.12,
+     "guc": 0.8,
+     "sure": 2.4
+    }
+   ],
+   "kamera": {
+    "kadraj": "boy",
+    "az": -10,
+    "el": -5,
+    "hareket": "don",
+    "miktar": 0.7,
+    "uzaklik": 4.7
+   },
+   "parlama": 1.0,
+   "sesler": [
+    [
+     0.0,
+     "yuksel"
+    ],
+    [
+     0.12,
+     "enerji"
+    ],
+    [
+     0.55,
+     "enerji"
+    ],
+    [
+     0.12,
+     "patlama",
+     0.7
+    ],
+    [
+     0.4,
+     "simsek"
+    ]
+   ]
+  },
+  {
+   "id": "ucus",
+   "dunya": "uzay",
+   "isik": "uzay",
+   "sure": 2.6,
+   "oyuncular": [
+    {
+     "kim": "kahraman",
+     "yer": [
+      -4.5,
+      1.5,
+      -1.6
+     ],
+     "git": [
+      2.6,
+      -0.8,
+      0.5
+     ],
+     "yon": 72,
+     "hareket": "uc",
+     "duygu": "kararli",
+     "kas": 1.0,
+     "ruzgar": 1.0,
+     "kameraya": 0.8
+    }
+   ],
+   "kamera": {
+    "konum": [
+     [
+      -0.6,
+      -6.4,
+      0.6
+     ],
+     [
+      0.4,
+      -5.6,
+      0.7
+     ]
+    ],
+    "bak": [
+     [
+      -1.8,
+      0,
+      0.4
+     ],
+     [
+      1.2,
+      0,
+      1.2
+     ]
+    ],
+    "lens": 32
+   },
+   "efektler": [
+    {
+     "tip": "yol",
+     "guc": 1.1,
+     "renk": "#a8fff4"
+    },
+    {
+     "tip": "hizcizgi",
+     "t": 0.35,
+     "guc": 0.55,
+     "merkez": [
+      0.62,
+      0.42
+     ]
+    }
+   ],
+   "sesler": [
+    [
+     0.0,
+     "vinn",
+     1.2
+    ],
+    [
+     0.1,
+     "patlama",
+     0.5
+    ],
+    [
+     0.5,
+     "vinn"
+    ]
+   ]
+  },
+  {
+   "id": "inis",
+   "dunya": "uzayli_gezegen",
+   "isik": "mor",
+   "anlat": "Ve bu sefer, sen onların gezegenine iniyorsun.",
+   "ses_bas": 0.9,
+   "bekle": 0.9,
+   "oyuncular": [
+    {
+     "kim": "kahraman",
+     "yer": [
+      0,
+      0
+     ],
+     "yon": 20,
+     "hareket": [
+      [
+       0,
+       "inis"
+      ],
+      [
+       0.62,
+       "kol_kavustur"
+      ]
+     ],
+     "duygu": [
+      [
+       0,
+       "kararli"
+      ],
+      [
+       0.64,
+       "havali"
+      ]
+     ],
+     "kas": 1.0,
+     "ruzgar": 0.8,
+     "ayar": {
+      "hit": 0.323,
+      "yukseklik": 7
+     }
+    }
+   ],
+   "esyalar": [
+    {
+     "tip": "krater",
+     "yer": [
+      0,
+      0,
+      0
+     ],
+     "olcek": 1.5,
+     "renk": "#8d63c4",
+     "bas": 0.2
+    }
+   ],
+   "kamera": {
+    "konum": [
+     [
+      -2.6,
+      -6.0,
+      0.7
+     ],
+     [
+      -1.5,
+      -3.9,
+      0.8
+     ]
+    ],
+    "bak": [
+     [
+      0.6,
+      4,
+      2.5
+     ],
+     [
+      0.35,
+      2,
+      1.75
+     ]
+    ],
+    "lens": 28
+   },
+   "efektler": [
+    {
+     "tip": "sok",
+     "t": 0.2,
+     "guc": 1.6,
+     "renk": "#c9fff8"
+    },
+    {
+     "tip": "toz",
+     "t": 0.2,
+     "guc": 1.7,
+     "adet": 22,
+     "renk": "#c9a6ee"
+    },
+    {
+     "tip": "moloz",
+     "t": 0.2,
+     "guc": 1.4,
+     "renkler": [
+      "#8d63c4",
+      "#6a429f"
+     ]
+    },
+    {
+     "tip": "sarsinti",
+     "t": 0.2,
+     "guc": 2.0,
+     "sure": 0.8
+    },
+    {
+     "tip": "flas",
+     "t": 0.2,
+     "guc": 0.6
+    }
+   ],
+   "yazilar": [
+    {
+     "s": "Devam edecek...",
+     "stil": "buyuk",
+     "yer": [
+      0.5,
+      0.14
+     ],
+     "t": [
+      0.68,
+      1.01
+     ],
+     "renk": "#ffd35c"
+    }
+   ],
+   "sesler": [
+    [
+     0.0,
+     "dusus"
+    ],
+    [
+     0.2,
+     "patlama"
+    ],
+    [
+     0.68,
+     "pop"
+    ]
+   ],
+   "gecis": "karart"
+  }
+ ]
+}

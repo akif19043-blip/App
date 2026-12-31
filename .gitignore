@@ -23,3 +23,8 @@ android/local.properties
 android/keystore.properties
 *.keystore
 *.jks
+
+# Videos made with the ne-olurdu-3d skill: keep the story files, not the renders
+videolar/**/*.mp4
+videolar/**/*_onizleme.png
+videolar/**/*_calisma/
