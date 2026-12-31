@@ -51,7 +51,7 @@ def listing(g, **k):
 def b4(g):  # ve bir liste açıyor.
     reset(True); listing(g); u = pop(g, 5.98, 6.40, 1.2); w = ring(g, 6.35, 3, 5)
     bear(loc=PERCH, turn=-14, gear=True, blow=1, brow=12, look=(-.1, -.6 * go(g, 6.0, 6.3)), arms=pbear(HIDE, PAPER, go(g, 5.80, 6.0)), squash=.05 * w - .04 * go(g, 5.7, 5.95) * (g < 6), head=(6 * go(g, 6.1, 6.4), 0, 0))
-    if g > 5.90: hold_list(max(.04, u), -14, tilt=.10 * w)
+    if g > 5.90: hold_list(max(.04, u), -14, tilt=-.10 * abs(w))
     if g > 6.2: lid("L", "neutral", (.4, -1), 1 - .7 * go(g, 6.25, 6.4))
     cam(g, (1.02, -2.35, 1.02), (1.72, .10, .74), (1.12, -2.05, .98), (1.76, .10, .68), 33)
 def tickface(g, times): return 6 * toot(g, *times)
@@ -78,10 +78,10 @@ def b8(g):  # Yataktan fırlıyorsun:
     reset(True); t = 12.50; d = .46; u = min(1, max(0, (g - t) / d)); land = ring(g, t + d, 3.2, 6)
     if g < t: k = go(g, 12.3, 12.46); asleep(aim={**breathe(g), "head": (.0, -.50 + .3 * k, 1)}, face={"scared": .8}); [lid(s, {"scared": .8}, (.5, -.6), 0) for s in "LR"]
     else:
-        x, y = mix(1.55, .42, u), mix(.20, -.42, u); z = .62 * (1 - u) + 4 * .36 * u * (1 - u); a = pmix(FLAIL, {**SHRUG, "head": (0, 0, 1)}, go(g, t + d - .06, t + d + .16)); a = {k: v for k, v in a.items() if u < 1 or k.split(".")[0] not in ("thigh", "shin")}
+        x, y = mix(1.55, .42, u), mix(.20, -.42, u); z = .62 * (1 - u) + 4 * .28 * u * (1 - u); a = pmix(FLAIL, {**SHRUG, "head": (0, 0, 1)}, go(g, t + d - .06, t + d + .16)); a = {k: v for k, v in a.items() if u < 1 or k.split(".")[0] not in ("thigh", "shin")}
         zeki((x, y, z), mix(-30, 14, u), {**a, "hair": (.2 * land, .5 * (1 - u) + .3 * land, 1), "chest": (0, .05, 1)}, {".L": -.1, ".R": -.1}, {"scared": 1 - .6 * go(g, t + d, t + d + .2), "surprised": .6 * go(g, t + d, t + d + .2)}, look=(.8 * u, -.3), squat=(.30 * abs(land) if u >= 1 else 0), tall=1 + .08 * (u < 1) * sin(pi * u) - .06 * abs(land)); bump_flies(g, t)
-    f = max(0, g - t); bear(loc=(PERCH[0], PERCH[1], PERCH[2] + .10 * abs(ring(g, t, 3, 6))), turn=-14 - 20 * go(g, t + .1, t + .4), gear=True, blow=1 - go(g, t + .1, t + .3), brow=-10 * go(g, t, t + .15), look=(-1 * go(g, t, t + .2), .3), arms=PAPER, lean=-8 * ring(g, t, 2, 5)); hold_list(1, -14 - 20 * go(g, t + .1, t + .4), 3, 1, tilt=.25 * ring(g, t, 2.4, 4))
-    cam(g, (.18, -4.05, 1.30), (1.00, .10, 1.16), (-.02, -4.05, 1.20), (.90, .05, 1.08), 30, shake=.014 * toot(g, t + d))
+    f = max(0, g - t); bear(loc=(PERCH[0], PERCH[1], PERCH[2] + .10 * abs(ring(g, t, 3, 6))), turn=-14 - 20 * go(g, t + .1, t + .4), gear=True, blow=1 - go(g, t + .1, t + .3), brow=-10 * go(g, t, t + .15), look=(-1 * go(g, t, t + .2), .3), arms=PAPER, lean=-8 * ring(g, t, 2, 5)); hold_list(1, -14 - 20 * go(g, t + .1, t + .4), 3, 1, tilt=-.22 * abs(ring(g, t, 2.4, 4)))
+    cam(g, (.18, -4.15, 1.34), (1.00, .10, 1.34), (-.02, -4.05, 1.20), (.90, .05, 1.08), 30, shake=.014 * toot(g, t + d))
 def b9(g):  # "Neden ben?!"
     reset(True); show(("bump",), False); say = go(g, 13.44, 13.50) * (1 - go(g, 14.06, 14.16)); jaw = say * (.45 + .55 * abs(sin(g * 13))); e = go(g, 13.80, 13.92); sh = sin(g * 40) * .012 * e
     zeki((.42, -.42, .034), 22, {**pmix(MINE, SHRUG, pop(g, 13.80, 14.0, 1.4)), "head": (.10 * sin(g * 6) + sh, -.06 - .08 * e, 1), "chest": (.04 * sin(g * 7), .03, 1), "hair": (.25 * ring(g, 13.85, 4, 5) + sh * 2, 0, 1)}, {".L": .15, ".R": .15}, {"surprised": .55, "scared": .35}, look=(.75, -.10), talk=jaw, squat=.05 + .04 * sin(g * 8), tall=1 + .03 * e)
