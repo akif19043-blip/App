@@ -23,3 +23,6 @@ android/local.properties
 android/keystore.properties
 *.keystore
 *.jks
+
+# Videos and clips made with the youtube-klip skill
+/klipler/
