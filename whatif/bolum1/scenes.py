@@ -48,6 +48,8 @@ def b3(g):  # Ayı kalkıyor, düdüğünü takıyor
 def listing(g, **k):
     """He stands on the foot of the bed with the list; Zeki lies behind him."""
     asleep(aim=breathe(g), **{q: v for q, v in k.items() if q in ("face", "look")})
+    for o in thing("bump").children_recursive:                                     # seen edge-on from down here the stars are only dark slivers
+        if o.name.startswith("bump star"): o.hide_render = True
 def b4(g):  # ve bir liste açıyor.
     reset(True); listing(g); u = pop(g, 5.98, 6.40, 1.2); w = ring(g, 6.35, 3, 5)
     bear(loc=PERCH, turn=-14, gear=True, blow=1, brow=12, look=(-.1, -.6 * go(g, 6.0, 6.3)), arms=pbear(HIDE, PAPER, go(g, 5.80, 6.0)), squash=.05 * w - .04 * go(g, 5.7, 5.95) * (g < 6), head=(6 * go(g, 6.1, 6.4), 0, 0))
@@ -105,7 +107,7 @@ def b12(g):  # Düğmesi yok.
 BABY = (-.05, -.15, .034)
 def b13(g):  # On yıl önce düşmüş.
     reset(); t = 19.12; sq = go(g, 18.80, t) * (1 - go(g, t + .02, t + .2)); sw = sin(g * 5) * 6; lk = go(g, t + .05, t + .25)
-    zeki(BABY, 6 + sw, {"upper_arm.L": (.55, -.85, -.35), "forearm.L": (-.55 - .4 * sq, -1, .0), "upper_arm.R": (-.55, -.85, -.35), "forearm.R": (.55 + .4 * sq, -1, .0), "head": (.10 * sin(g * 5) * (1 - lk), -.08 - .12 * lk, 1), "chest": (.03 * sin(g * 5), .02, 1)}, {".L": .3, ".R": .3}, {"happy": 1 - lk, "surprised": .8 * lk}, look=(.3 * lk, -1 * lk), blink=sq, size=.50, buff=.42, arm=1.05, hair=.6, squat=.05 + .05 * sin(g * 10) ** 2)
+    zeki(BABY, 6 + sw, {"upper_arm.L": (.75, -.45, -.95), "forearm.L": (-.15 - .25 * sq, -1, -.30), "upper_arm.R": (-.75, -.45, -.95), "forearm.R": (.15 + .25 * sq, -1, -.30), "head": (.10 * sin(g * 5) * (1 - lk), -.08 - .12 * lk, 1), "chest": (.03 * sin(g * 5), .02, 1)}, {".L": .3, ".R": .3}, {"happy": 1 - lk, "surprised": .8 * lk}, look=(.3 * lk, -1 * lk), blink=sq, size=.50, buff=.42, arm=1.05, hair=.6, squat=.05 + .05 * sin(g * 10) ** 2)
     a = math.radians(6 + sw); c = Vector(BABY) + Vector((sin(a) * .21, -cos(a) * .21, 0)); r = 1 + .10 * sq
     bear(loc=(c.x, c.y, .17 + .012 * sin(g * 10) ** 2), turn=6 + sw, arms=CHEER if lk > .5 else LIMP, size=.80, squash=-.12 * sq + .05 * ring(g, t, 4, 7), brow=-14 * lk, look=(0, -1 * lk)); mouth("oh" if lk > .3 else "grin" if sq < .3 else "oh")
     if g < t: show(("worn button",)); s = thing("worn button"); s.location = (0, -.0975 - .012 * sq, .088)
@@ -190,14 +192,14 @@ def under(g, z=None, tilt=0, x=0.0):
 def b25(g):  # Evi kaldırıyorsun!
     outside(); u = pop(g, 34.20, 34.78, 1.35); sq = mix(.85, .02, min(1, u)) + .10 * abs(ring(g, 34.8, 2, 4)); wob = .035 * ring(g, 34.75, 1.6, 2.0) + .006 * sin(g * 30); cheer = go(g, 35.0, 35.3)
     show([f"low cloud{i}" for i in range(4)]); z0 = 0
-    zeki(out((0, 0, 0)), 0, {**UP, "head": (wob, .05 * u, 1), "chest": (-wob, .02, 1), "hair": (0, .35, 1)}, {".L": -.1, ".R": -.1}, {"sad": 1 - go(g, 34.5, 34.8), "happy": go(g, 34.6, 34.9)}, look=(0, 0), blink=.8 * (1 - go(g, 34.5, 34.75)), squat=min(1, max(0, sq)), buff=1.0, arm=mix(1.0, 1.42, min(1, u)), hair=.7)
+    zeki(out((0, 0, 0)), 0, {**UP, "head": (wob, .05 * u, 1), "chest": (-wob, .02, 1), "hair": (0, .35, 1)}, {".L": -.1, ".R": -.1}, {"sad": 1 - go(g, 34.5, 34.8), "happy": go(g, 34.6, 34.9)}, look=(0, 0), blink=.8 * (1 - go(g, 34.5, 34.75)), squat=min(1, max(0, sq)), buff=1.0, arm=mix(1.0, 1.54, min(1, u)), hair=.7)
     hz = ((hand(".L") + hand(".R")) / 2).z + .045; under(g, hz + max(0, u - 1) * .5, wob)
     for i in range(4): c = thing(f"low cloud{i}"); c.location.x += (g - 34) * (.10 if i % 2 else -.10); k = pop(g, 34.45 + .06 * i, 34.9 + .06 * i, 1.2); c.scale = tuple(v * k for v in base[c][0].to_scale())
     show(("thread",)); bear(loc=out((.69, -1.36, hz + .15)), turn=0, gear=True, blow=0, brow=-6, arms=pbear(LIMP, CHEER, .5 + .5 * sin(g * 14)), look=(-.2, -.6)); mouth("oh")
-    ocam(g, (-1.0, -6.6, .75), (0, 0, 1.95), (-1.5, -9.6, 1.05), (0, 0, 2.55), 31, shake=.028 * toot(g, 34.75))
+    ocam(g, (-1.0, -6.6, .75), (0, 0, 2.05), (-1.5, -9.8, 1.05), (0, 0, 2.63), 31, shake=.028 * toot(g, 34.75))
 def holding(g, **k):
     s = .5 + .5 * sin(g * 6); a = {**UP, "head": (0, 0, 1), "chest": (.01 * sin(g * 9), .02, 1), "hair": (0, .35, 1), **k.pop("aim", {})}
-    zeki(out((0, 0, 0)), k.pop("turn", 0), a, {".L": -.1, ".R": -.1}, squat=.03 + .02 * s, arm=1.42, hair=.7, **k); hz = ((hand(".L") + hand(".R")) / 2).z + .045; under(g, hz, .004 * sin(g * 8)); return hz
+    zeki(out((0, 0, 0)), k.pop("turn", 0), a, {".L": -.1, ".R": -.1}, squat=.03 + .02 * s, arm=1.54, hair=.7, **k); hz = ((hand(".L") + hand(".R")) / 2).z + .045; under(g, hz, .004 * sin(g * 8)); return hz
 def b26(g):  # Ayı aşağı atlıyor,
     outside(); hz = holding(g, face={"happy": .5, "surprised": .3 * go(g, 36.5, 36.7)}, look=keys(g, (36.2, (.8, 0)), (36.4, (.9, .5)), (36.95, (.7, -1))), aim={"head": (.12, -.10, 1)}); t, d = 36.42, .50; u = min(1, max(0, (g - t) / d)); z0 = hz + .15; j = go(g, 36.2, 36.38); land = ring(g, t + d, 4, 7)
     z = z0 if g < t else z0 * (1 - u * u) + .30 * 4 * u * (1 - u) * .6
