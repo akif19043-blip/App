@@ -225,23 +225,25 @@ def b29(g):  # Evi yavaşça yerine bırakıyorsun.
     show(("worn button",)); bear(loc=out((-2.60, -1.95, .035 * abs(sin(g * 5)))), turn=48, gear=True, blow=0, brow=6, look=(.4, .3), arms={"L": (.55, -.9, mix(.6, -.3, u)), "R": (-.55, -.9, mix(.6, -.3, u))}, head=(0, 0, 5 * sin(g * 3))); mouth("grin" if u > .9 else "oh")
     ocam(g, (-2.75, -5.3, .85), (-1.35, -1.1, 1.05), (-2.65, -4.9, .80), (-1.45, -1.1, .90), 32, shake=.006 * toot(g, t))
 SPOT = (.36, -.86, 0)
+def proud(g):  # he stands on the rug, hands on hips; the two next shots keep his last pose, whatever frame a render starts from
+    zeki((-.42, -.35, .034), 22, {**HIPS, "head": (.08 * sin(g * 5), -.06, 1), "chest": (.03 * sin(g * 5), .02, 1)}, {".L": .8, ".R": .8}, {"happy": .7, "cool": .3}, look=(.6, -.8), squat=.05 + .03 * sin(g * 9))
 def b30(g):  # Tam o anda, düdüğü
     reset(True); show(("gap", "worn button")); thing("ball").location.x = 4; thing("bump"); h = abs(sin((g - 42.85) * 8.5)); off = 43.62; w = go(g, off, off + .10)
     bear(loc=(SPOT[0], SPOT[1], .10 * h * (1 - go(g, 43.7, 43.85))), turn=14 + 10 * sin(g * 6), gear=True, blow=0, brow=mix(6, -12, w), look=keys(g, (43.6, (0, .2)), (43.78, (.8, -.6))), arms=pbear(CHEER, {"L": (.8, -.9, .1), "R": (-.8, -.7, .4)}, go(g, 43.68, 43.85)), squash=.10 * (1 - h) - .04, head=(0, 8 * sin(g * 8), 0)); mouth("grin" if g < 43.7 else "oh")
-    zeki((-.42, -.35, .034), 22, {**HIPS, "head": (.08 * sin(g * 5), -.06, 1), "chest": (.03 * sin(g * 5), .02, 1)}, {".L": .8, ".R": .8}, {"happy": .7, "cool": .3}, look=(.6, -.8), squat=.05 + .03 * sin(g * 9))
+    proud(g)
     if g > off: no_whistle(); loose(g - off, Vector((SPOT[0] + .05, SPOT[1] - .16, .30)), Vector((.60, -1.02, .04)), .60)
     cam(g, (.55, -3.60, .95), (.0, -.60, .84), (.62, -3.05, .72), (.10, -.66, .74), 32)
 def loose(v, a, b, T1):
     show(("whistle loose",)); w = thing("whistle loose"); u = min(1, v / T1); w.location = a.lerp(b, u); w.location.z = mix(a.z, b.z, u * u) + .10 * 4 * u * (1 - u) * (u < 1); w.rotation_euler = (3.5 * v, 6 * v, 2 * v)
 def b31(g):  # çatlaktan aşağı düşüyor.
-    reset(True); show(("gap", "worn button")); thing("ball").location.x = 4; t = 44.74; reach = go(g, 44.05, 44.5); A, B2 = Vector((.44, -1.03, .20)), Vector((.60, -1.02, .034))
+    reset(True); show(("gap", "worn button")); thing("ball").location.x = 4; proud(1316 / 30); t = 44.74; reach = go(g, 44.05, 44.5); A, B2 = Vector((.44, -1.03, .20)), Vector((.60, -1.02, .034))
     no = go(g, 44.95, 45.2); bear(loc=(mix(.20, .30, reach), -.84, 0), turn=50, gear=True, blow=0, brow=-16, look=(.35, -1), arms={"L": (.5, -1, -.15 - .3 * reach), "R": (-.3, -1, -.15 - .3 * reach)}, lean=20 * reach - 6 * no, head=(14 * reach, 0, 0), squash=.05 * ring(g, t + .15, 3, 5)); no_whistle(); mouth("oh")
     show(("whistle loose",)); w = thing("whistle loose"); u = min(1, (g - 43.9) / .30); hop = min(1, max(0, (g - 44.2) / .26)); v = max(0, g - t); w.location = A.lerp(B2, u) if u < 1 else B2 + Vector((.02 * hop, 0, .07 * 4 * hop * (1 - hop))); w.location.z -= 3.0 * v * v
     w.rotation_euler = (.3 + 2.5 * (1 - u), .35 * sin((g - 44.46) * 18) * (hop >= 1) * (1 - go(g, 44.5, t + .1)) + 4 * (1 - u) + 1.3 * go(g, t - .05, t + .2), .4)
     if g > t + .28: show(("whistle loose",), False)
     cam(g, (.84, -1.98, .62), (.50, -.95, .13), (.80, -1.78, .56), (.48, -.94, .15), 38, shake=.004 * toot(g, t + .3))
 def b32(g):  # Ayı sana bakıyor.
-    reset(True); show(("gap", "worn button")); thing("ball").location.x = 4; u = go(g, 46.05, 46.55); sm = g > 46.75
+    reset(True); show(("gap", "worn button")); thing("ball").location.x = 4; proud(1316 / 30); u = go(g, 46.05, 46.55); sm = g > 46.75
     bear(loc=(.30, -.84, 0), turn=mix(40, -6, u), gear=True, blow=0, smirk=sm, brow=mix(-14, -4, u), look=(mix(.35, -.15, u), mix(-1, .65, u)), head=(mix(14, -8, u), 0, 6 * go(g, 46.6, 46.8)), squash=.01 * sin(g * 5), arms=pbear({}, {"L": (.35, -1, -.35), "R": (-.35, -1, -.35)}, go(g, 46.5, 46.75))); no_whistle(); mouth("frown") if not sm else None
     if .3 < blinks(g, 46.02, 46.68): bear_eyes(True)
     cam(g, (.24, -1.82, .52), (.30, -.84, .28), (.24, -1.52, .47), (.30, -.84, .30), 40, focus=.82, blur=4.5)
@@ -268,6 +270,9 @@ if __name__ == "__main__":
     if len(sys.argv) > 6 and sys.argv[6] == "at": todo = [round(float(v) * fps) for v in sys.argv[7:]]
     else: a, b = (float(v) for v in sys.argv[6:8]) if len(sys.argv) > 7 else (0, END); todo = [f for f in range(n) if a <= f / fps < b]
     cut = [len(todo) * i // parts for i in range(parts + 1)]; ready2(*size, sp)
+    mine = [f for f in todo[cut[part - 1]:cut[part]] if not os.path.exists(f"{out_dir}/f{f:05d}.png")]
+    for s in SHOT:                                                     # some shots keep what an earlier shot left standing: play every earlier shot's last frame first
+        if mine and s["end"] * fps <= mine[0] + 1e-6: draw((math.ceil(s["end"] * fps - 1e-6) - 1) / fps)
     for f in todo[cut[part - 1]:cut[part]]:
         p = f"{out_dir}/f{f:05d}.png"
         if os.path.exists(p): continue
